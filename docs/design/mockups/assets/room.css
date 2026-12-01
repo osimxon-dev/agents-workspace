@@ -138,6 +138,7 @@ details[open] > summary .chev { transform: rotate(180deg); }
 
 /* Banners are one plain line here, without a coloured edge. */
 .roombar, .tabs, #banners { flex: none; }
+.room .banner { padding: 0 var(--space-4); min-height: var(--size-target); border-left: 0; background: var(--color-surface-2); font-size: var(--text-sm); }
 .room .banner { padding: var(--space-1) var(--space-4); min-height: var(--size-target); border-left: 0; background: var(--color-surface-2); font-size: var(--text-sm); }
 .room .banner strong { font-weight: 400; }
 .room .banner p { flex: 1 1 200px; }

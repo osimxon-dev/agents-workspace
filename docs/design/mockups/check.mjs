@@ -270,6 +270,7 @@ await expect('7b plan edits survived to the end', `document.querySelector('[data
 await click('#menubtn');
 await expect('menu holds files, bots, invite, approval, voice, spend, settings, rooms', `['artifact.html', 'bot.html?', 'settings.html', 'world.html'].every((u) => document.querySelector('#menu a[href^="' + u + '"]')) && document.querySelector('#menu #invite') && document.querySelector('#menu #approval') && document.querySelectorAll('#menu select').length === 2 && document.querySelector('#menu input[type=checkbox]') && document.querySelector('#menu .fact').textContent.includes('158')`);
 await click('#menubtn');
+await click('.msg.result a[href="artifact.html?lang=uz"] ');
 await click('.msg.result a[href^="artifact.html?lang=uz"]');
 await expect('7c HTML artifact opens sandboxed', `document.querySelector('iframe.preview')?.getAttribute('sandbox') === 'allow-scripts'`);
 
