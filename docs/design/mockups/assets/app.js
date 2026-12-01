@@ -28,7 +28,7 @@
     const [path, search = ''] = url.split('?');
     const p = new URLSearchParams(search);
     if (q.get('lang')) p.set('lang', lang);
-    if (theme) p.set('theme', theme);
+    if (q.get('theme')) p.set('theme', theme);
     const s = p.toString();
     return s ? `${path}?${s}` : path;
   }

@@ -8,3 +8,11 @@
 | 4 | Ovoz bilan buyruq: voice faqat `chat.reply` qo'yadi; yozish maydoniga diktovka uchun STT yo'li yo'q | diktovka endpointi yoki transkriptni mijozga qaytarib, `message.send` ni odam bosishi | diktovka tugmasi 08 ga bog'liq |
 | 5 | "Botni bo'lib qo'yish" uchun mijoz xabari belgilanmagan | 08 LiveKit data xabarini `packages/shared` da belgilash | aniqlanmagan |
 | 6 | Xonada aynan bitta koordinator: rol qaysi so'rov bilan ko'chishi aytilmagan | `PATCH /bots/:id {isCoordinator:true}` eskisidan bitta tranzaksiyada oladi; yagona koordinatorni o'chirish `conflict` | forma shunday ishlaydi deb olingan |
+
+## Qaror (01, desktop)
+1. Qabul: `question` qo'shildi; `handoff` rad (`claim` yetadi).
+2. Kechiktirildi: navbatdagi buyruq soni uchun maydon hali yo'q, 04/05 taklif qiladi.
+3. Eskirdi: endpoint o'rniga IPC `change.list`.
+4. Kechiktirildi: ovoz ixtiyoriy bosqich (08).
+5. Kechiktirildi: 08 bilan birga.
+6. Qabul: shartnoma §8.
