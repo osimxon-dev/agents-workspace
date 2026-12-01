@@ -1,7 +1,8 @@
-/* Room mockup. Everything shown is derived from one `view` object, so the world,
-   the team list, the chat and the task board can never disagree. */
+/* Room mockup. Everything shown is derived from one `view` object, so the office,
+   the bot row, the chat and the plan card can never disagree. */
 (() => {
-  const { q, pick, t, esc, translate, href, banner, blank, applyState, toolbar } = window.Olam;
+  const { q, pick, t, esc, translate, href, banner, applyState, toolbar } = window.Olam;
+  const Office = window.OlamOffice;
   const $ = (id) => document.getElementById(id);
 
   const STEPS = ['new', 'planning', 'approval', 'running', 'reviewing', 'review', 'summarizing', 'done', 'cancelled', 'failed', 'long'];
@@ -17,12 +18,12 @@
     usta: { name: 'Usta' },
     sinchi: { name: 'Sinchi' },
   };
-  const HOME = { oqil: [8, 6], navo: [60, 6], usta: [8, 52], sinchi: [60, 52] };
   const TASKS = [
     { id: 't1', title: 'demo.t1', owner: 'navo', reviewer: 'sinchi', deps: [] },
     { id: 't2', title: 'demo.t2', owner: 'usta', reviewer: 'sinchi', deps: ['t1'] },
     { id: 't3', title: 'demo.t3', owner: 'sinchi', reviewer: 'oqil', deps: ['t2'] },
   ];
+  const LIMIT = 200000;
 
   /* status per bot, task status, attempt, tokens, and who walked to whom */
   const VIEWS = {
@@ -43,12 +44,15 @@
   const removed = new Set();
   const owners = Object.fromEntries(TASKS.map((x) => [x.id, x.owner]));
   const ACTIVE = ['planning', 'awaiting_approval', 'running', 'summarizing', 'paused'];
-  let mode = step === 'new' ? 'command' : 'chat';
+  const active = () => ACTIVE.includes(view.run);
   let selected = null;
   let micOn = false;
-  let speaking = false;
+  let speaking = null;
+  let queued = false;
+  let approval = q.get('approval') === 'auto' ? 'auto' : 'manual';
   let playing = q.get('play') === '1';
   let timer;
+  const opened = {}; // task streams the person opened or closed by hand
   // The real product is driven by events; the mockup stands in with a timer.
   const NEXT = { running: 'reviewing', reviewing: 'review', review: 'summarizing', summarizing: 'done' };
   const PACE = 3000;
@@ -56,16 +60,16 @@
   function enter(next) {
     step = next;
     view = structuredClone(VIEWS[step]);
-    if (state === 'budget') Object.assign(view, { run: 'paused', used: 200000, bots: {} });
+    if (state === 'budget') Object.assign(view, { run: 'paused', used: LIMIT, bots: {}, near: null });
+    if (state === 'offline') Object.assign(view, { bots: {}, near: null }); // unknown, so nobody is shown working
     // Whoever the human gave a task to is the one who is seen doing it.
     const as = { navo: owners.t1, usta: owners.t2 };
     view.bots = Object.fromEntries(Object.entries(view.bots).map(([id, s]) => [as[id] || id, s]));
     if (view.near) view.near = view.near.map((id) => as[id] || id);
-    if (view.near && view.near[0] === view.near[1]) {
-      view.bots[view.near[0]] = 'working';
-      delete view.near;
-    }
-    speaking = step === 'running' && state === 'normal';
+    if (view.near && view.near[0] === view.near[1]) view.near = null;
+    speaking = step === 'running' && state === 'normal' ? owners.t2 : null;
+    if (speaking) micOn = true;
+    if (!active()) queued = false;
   }
 
   function go(next) {
@@ -90,273 +94,384 @@
     if (state !== 'normal' || q.get('hold')) return;
     if (step === 'planning') {
       timer = setTimeout(() => {
-        const auto = $('approval').value === 'auto';
-        playing = playing || auto;
-        go(auto ? 'running' : 'approval');
+        playing = playing || approval === 'auto';
+        go(approval === 'auto' ? 'running' : 'approval');
       }, 1800);
     } else if (playing && NEXT[step]) timer = setTimeout(() => go(NEXT[step]), PACE);
   }
+
   const botName = (id) => BOTS[id].name;
   const botStatus = (id) => view.bots[id] || 'idle';
-  const statusLabel = (id) => `<span class="status ${botStatus(id)}">${esc(t('status.' + botStatus(id)))}</span>`;
-  const pill = (el, kind, key) => { el.className = 'pill ' + kind; el.textContent = t(key); };
+  const fill = (key, values) => Object.entries(values).reduce((s, [k, v]) => s.replace(`{${k}}`, v), t(key));
+  const chev = '<svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
+  /* --- chat --- */
   function msg(kind, who, textKey, { label = 'kind.' + kind, extra = '' } = {}) {
     const author = who === 'me'
       ? `<strong>${esc(t('demo.user'))}</strong>`
       : who ? `<button type="button" class="author" data-bot="${who}" aria-pressed="false">${botName(who)}</button>` : '';
-    const coord = BOTS[who]?.coordinator ? `<span class="coord">${esc(t('room.coordinator'))}</span>` : '';
-    const kindLabel = label === 'kind.chat' ? '' : `<span class="kind">${esc(t(label))}</span>`;
-    return `<article class="msg ${kind}${who === 'me' ? ' me' : ''}" ${who && who !== 'me' ? `data-from="${who}"` : ''}>
-      <header>${author}${coord}${kindLabel}</header><p>${esc(t(textKey))}</p>${extra}</article>`;
+    const kindLabel = ['kind.chat', 'kind.system'].includes(label) ? '' : `<span class="meta">${esc(t(label))}</span>`;
+    return `<article class="msg ${kind}" data-from="${who ?? ''}">
+      ${author ? `<header>${author}${kindLabel}</header>` : ''}<p>${esc(t(textKey))}</p>${extra}</article>`;
   }
 
-  const fileLink = (key, owner) =>
-    `<a class="btn" href="${href('artifact.html' + (key === 'demo.fileText' ? '?kind=md' : ''))}">${esc(t(key))}</a>
-     <span class="hint">${esc(t('files.by'))}: ${botName(owner)} · ${esc(t('files.version'))} ${key === 'demo.fileHtml' && view.attempt > 1 ? 2 : 1}</span>`;
+  const FILES = () => [
+    ['demo.fileText', owners.t1, 0, 'artifact.html?kind=md', 1],
+    ['demo.fileHtml', owners.t2, 1, 'artifact.html', view.attempt > 1 ? 2 : 1],
+  ].filter(([, , i]) => view.tasks[i] === 'done' && !removed.has(TASKS[i].id));
+  const files = () => FILES().map(([key, owner, , url, version]) =>
+    `<a href="${href(url)}"><span>${esc(t(key))}</span><span class="meta">${botName(owner)} · v${version}</span></a>`).join('');
 
-  /* One collapsible stream per task keeps long runs readable. */
+  /* One collapsible stream per task keeps long runs readable. Its status lives in the plan card. */
   function thread(i, messages, open) {
     const task = TASKS[i];
-    const status = view.tasks[i];
-    return `<details class="thread" ${open ? 'open' : ''} data-task="${task.id}"><summary>
-      <strong>${esc(t(task.title))}</strong>
-      <span class="pill ${status}">${esc(t('task.' + status))}</span>
-      <span class="hint">${messages.length} ${esc(t('task.messages'))}</span></summary>
+    const isOpen = opened[task.id] ?? open;
+    return `<details class="thread" ${isOpen ? 'open' : ''} data-task="${task.id}"><summary>${chev}
+      <span>${esc(t(task.title))} · ${messages.length} ${esc(t('task.messages'))}</span></summary>
       <div>${messages.length > 3
-        ? `<details class="thread earlier"><summary>${messages.length - 3} ${esc(t('task.earlier'))}</summary><div>${messages.slice(0, -3).join('')}</div></details>`
+        ? `<details class="thread earlier"><summary>${chev}<span>${messages.length - 3} ${esc(t('task.earlier'))}</span></summary><div>${messages.slice(0, -3).join('')}</div></details>`
         : ''}${messages.slice(-3).join('')}</div></details>`;
   }
 
+  /* The only task board: statuses change in place after approval. */
   function planCard() {
     const editable = view.run === 'awaiting_approval' && state !== 'readonly';
     const items = TASKS.map((task, i) => {
       const gone = removed.has(task.id);
-      const deps = task.deps.filter((d) => !removed.has(d)).map((d) => t(TASKS.find((x) => x.id === d).title));
-      const owner = editable && !gone
-        ? `<select data-owner="${task.id}" aria-label="${esc(t('task.owner') + ': ' + t(task.title))}">${Object.keys(BOTS)
-            .map((b) => `<option value="${b}" ${owners[task.id] === b ? 'selected' : ''}>${botName(b)}</option>`).join('')}</select>`
-        : `<strong>${botName(owners[task.id])}</strong>`;
-      return `<li class="${gone ? 'removed' : ''}">
-        <div class="title">${i + 1}. ${esc(t(task.title))}</div>
-        <div class="row"><span class="hint">${esc(t('task.owner'))}:</span> ${owner}
-          <span class="hint">${esc(t('task.reviewer'))}: ${botName(task.reviewer)}</span>
-          ${editable ? `<button type="button" class="btn" data-remove="${task.id}">${esc(t(gone ? 'task.restore' : 'task.remove'))}</button>` : ''}</div>
-        ${deps.length ? `<div class="hint">${esc(t('task.dependsOn'))}: ${esc(deps.join(', '))}</div>` : ''}</li>`;
+      const status = gone ? 'cancelled' : view.tasks[i];
+      const deps = task.deps.filter((d) => !removed.has(d)).map((d) => TASKS.findIndex((x) => x.id === d) + 1);
+      let body;
+      if (editable) {
+        body = `<div class="edit">
+          ${gone ? '' : `<select data-owner="${task.id}" aria-label="${esc(t('task.owner') + ': ' + t(task.title))}">${Object.keys(BOTS)
+            .map((b) => `<option value="${b}" ${owners[task.id] === b ? 'selected' : ''}>${botName(b)}</option>`).join('')}</select>`}
+          <span class="facts">${gone ? '' : `<span>${esc(t('task.reviewer'))}: ${botName(task.reviewer)}</span>
+            ${deps.length ? `<span>${esc(t('task.dependsOn'))}: ${deps.join(', ')}</span>` : ''}`}</span>
+          <button type="button" class="btn quiet" data-remove="${task.id}" aria-label="${esc(t(gone ? 'task.restore' : 'task.remove') + ': ' + t(task.title))}" title="${esc(t(gone ? 'task.restore' : 'task.remove'))}">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${gone ? 'M9 7L4 12l5 5M4 12h11a5 5 0 010 10' : 'M6 6l12 12M18 6L6 18'}"/></svg></button></div>`;
+      } else {
+        const tone = ['running', 'review'].includes(status) ? 'now' : ['failed', 'blocked'].includes(status) ? 'bad' : '';
+        const attempt = i === 1 && view.attempt && !gone ? `<span>${esc(t('task.attempt'))} ${view.attempt}/3</span>` : '';
+        body = `<div class="facts"><span>${botName(owners[task.id])}</span><span class="${tone}" data-status="${status}">${esc(t('task.' + status))}</span>${attempt}</div>`;
+      }
+      return `<li class="${gone ? 'removed' : ''}" data-plan="${task.id}"><span class="n">${i + 1}</span><div><div class="title">${esc(t(task.title))}</div>${body}</div></li>`;
     }).join('');
+    const none = removed.size === TASKS.length;
     const footer = editable
-      ? `${removed.size ? `<p class="hint">${esc(t('plan.removedNote'))}</p>` : ''}
-         ${removed.size === TASKS.length ? `<p class="error-text" role="alert">${esc(t('plan.needOne'))}</p>` : ''}
-         <button type="button" class="btn primary" id="approve" data-write ${removed.size === TASKS.length || state === 'offline' ? 'disabled' : ''}>${esc(t('plan.approve'))}</button>`
+      ? `${none ? `<p class="error-text note" role="alert">${esc(t('plan.needOne'))}</p>` : removed.size ? `<p class="hint note">${esc(t('plan.removedNote'))}</p>` : ''}
+         <button type="button" class="btn primary approve" id="approve" data-write ${none || state === 'offline' ? 'disabled' : ''}>${esc(t('plan.approve'))}</button>`
       : '';
-    // Once approved the card folds away, so it does not push the work out of view.
-    return view.run === 'awaiting_approval'
-      ? `<section class="plan"><h3>${esc(t('plan.title'))}</h3><ol>${items}</ol>${footer}</section>`
-      : `<details class="thread"><summary><strong>${esc(t('plan.title'))}</strong><span class="hint">${esc(t('plan.approved'))}</span></summary><div class="plan"><ol>${items}</ol></div></details>`;
+    return `<section class="plan" id="plan" aria-label="${esc(t('kind.plan'))}"><ol>${items}</ol>${footer}</section>`;
   }
 
   function feed() {
-    if (step === 'new') return blank('room.empty.title', 'room.empty.body');
+    if (step === 'new') return '';
     let html = msg('command', 'me', 'demo.command');
-    if (step === 'planning') return html;
+    if (step === 'planning') return html + `<p class="msg wait">${esc(t('run.planning'))}…</p>`;
     html += msg('chat', 'oqil', 'demo.planIntro', { label: 'kind.plan' }) + planCard();
     if (step === 'approval') return html + msg('claim', owners.t1, 'demo.claim1') + msg('claim', owners.t2, 'demo.claim2');
 
     const t1 = [msg('claim', owners.t1, 'demo.claim1')];
     const t2 = [msg('claim', owners.t2, 'demo.claim2')];
-    if (['running', 'reviewing'].includes(step)) t2.push(msg('question', owners.t2, 'demo.question'), msg('chat', 'oqil', 'demo.answer'));
-    else t1.push(msg('question', owners.t2, 'demo.question'), msg('chat', 'oqil', 'demo.answer'));
+    const asked = [msg('question', owners.t2, 'demo.question'), msg('chat', 'oqil', 'demo.answer')];
+    (['running', 'reviewing'].includes(step) ? t2 : t1).push(...asked);
     if (['review', 'summarizing', 'done', 'failed'].includes(step)) t2.push(msg('review', 'sinchi', 'demo.review'));
     if (['summarizing', 'done'].includes(step)) t2.push(msg('chat', owners.t2, 'demo.fix'));
     if (step === 'long') for (let i = 0; i < 36; i++) t2.push(msg('chat', owners.t2, 'demo.long'));
 
-    const open = { running: 't2', reviewing: 't2', review: 't2', failed: 't2', long: 't2' }[step];
-    html += thread(0, t1, step === 'running') + thread(1, t2, open === 't2');
+    const openT2 = ['running', 'reviewing', 'review', 'failed', 'long'].includes(step);
+    html += thread(0, t1, false) + thread(1, t2, openT2);
     if (step === 'running') html += msg('voice_transcript', 'me', 'demo.voiceAsk');
-    if (step === 'done') html += msg('result', 'oqil', 'demo.result',
-      { extra: `<div class="row">${fileLink('demo.fileText', owners.t1)}</div><div class="row">${fileLink('demo.fileHtml', owners.t2)}</div>` });
+    if (step === 'summarizing') html += `<p class="msg wait">${esc(t('run.summarizing'))}…</p>`;
+    if (step === 'done') html += msg('result', 'oqil', 'demo.result', { extra: `<div class="files">${files()}</div>` });
     if (step === 'cancelled') html += msg('system', null, 'demo.stopped');
     if (step === 'failed') html += msg('system', null, 'demo.failed');
     return html;
   }
 
-  function board() {
-    if (!view.tasks.length) return `<p class="hint">${esc(t('run.' + view.run))}</p>`;
-    return TASKS.map((task, i) => {
-      const status = removed.has(task.id) ? 'cancelled' : view.tasks[i];
-      const attempt = i === 1 && view.attempt && status !== 'claimed' ? ` · ${t('task.attempt')} ${view.attempt}/3` : '';
-      return `<article class="taskcard"><strong>${esc(t(task.title))}</strong>
-        <div class="row"><span class="pill ${status}">${esc(t('task.' + status))}</span>
-        <span class="hint">${botName(owners[task.id])}${esc(attempt)}</span></div></article>`;
-    }).join('');
-  }
-
-  function results() {
-    const files = [];
-    if (view.tasks[0] === 'done') files.push(fileLink('demo.fileText', owners.t1));
-    if (view.tasks[1] === 'done') files.push(fileLink('demo.fileHtml', owners.t2));
-    if (!files.length) return `<p class="hint">${esc(t('files.empty'))}. ${esc(t('room.resultHere'))}</p>`;
-    return files.map((f) => `<div class="taskcard row">${f}</div>`).join('');
-  }
-
-  function openWorld(open) {
-    $('worldcol').classList.toggle('open', open);
-    $('worldtoggle').setAttribute('aria-expanded', String(open));
-    $('worldtoggle').textContent = t(open ? 'room.hideWorld' : 'room.showWorld');
-  }
-
-  function drawWorld() {
-    if (!$('world').childElementCount) $('world').innerHTML = Object.entries(HOME).map(([, [x, y]]) => `<span class="desk" style="left:${x + 4}%;top:${y + 26}%"></span>`).join('')
-      + Object.keys(BOTS).map((id) =>
-        `<button type="button" class="sprite" data-bot="${id}" aria-pressed="false"><b>${botName(id)}</b><i></i></button>`).join('');
-    for (const id of Object.keys(BOTS)) {
-      let [x, y] = HOME[id];
-      if (view.near?.[0] === id) { const [tx, ty] = HOME[view.near[1]]; x = tx + 18; y = ty; }
-      const sprite = $('world').querySelector(`.sprite[data-bot="${id}"]`);
-      Object.assign(sprite.style, { left: x + '%', top: y + '%' });
-      sprite.setAttribute('aria-label', `${botName(id)}, ${t('status.' + botStatus(id))}`);
+  /* Picking a character, a row or an author narrows the chat to that bot. */
+  function applyFilter() {
+    document.querySelectorAll('[data-bot]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bot === selected)));
+    document.querySelectorAll('.tag').forEach((g) => g.classList.toggle('selected', g.dataset.tag === selected));
+    $('feed').classList.toggle('filtered', Boolean(selected));
+    const all = [...$('feed').querySelectorAll('.msg')];
+    all.forEach((m) => { m.hidden = Boolean(selected) && m.dataset.from !== selected; });
+    $('feed').querySelectorAll('.thread').forEach((d) => {
+      const has = [...d.querySelectorAll('.msg')].some((m) => !m.hidden);
+      d.hidden = Boolean(selected) && !has;
+      // Opening it here is only for the filter; it is not the person's own choice.
+      if (selected && has) d.open = true;
+    });
+    const plan = $('plan');
+    // A plan that waits for the person is never filtered away.
+    if (plan) plan.hidden = Boolean(selected) && view.run !== 'awaiting_approval';
+    $('filter').hidden = !selected;
+    if (selected) {
+      const some = all.some((m) => !m.hidden);
+      $('filter').innerHTML = `<span>${esc(fill(some ? 'room.filter' : 'room.filterEmpty', { name: botName(selected) }))}</span>
+        <button type="button" class="btn quiet" id="showall">${esc(t('room.showAll'))}</button>`;
     }
-    $('team').innerHTML = Object.keys(BOTS).map((id) =>
-      `<li><button type="button" class="btn" data-bot="${id}" aria-pressed="false">
-        <span>${botName(id)} ${BOTS[id].coordinator ? `<span class="coord">${esc(t('room.coordinator'))}</span>` : ''}</span>
-        ${statusLabel(id)}</button></li>`).join('');
+  }
+
+  function scrollFeed() {
+    const el = $('feed');
+    if (view.run === 'awaiting_approval' && !selected) el.scrollTop = Math.max(0, $('plan').offsetTop - el.offsetTop - 64);
+    else el.scrollTop = el.scrollHeight;
+  }
+
+  /* --- bot row: the text copy of the office --- */
+  function drawBots() {
+    const total = Object.keys(BOTS).length;
+    const busy = Object.keys(BOTS).filter((id) => !['idle', 'blocked'].includes(botStatus(id))).length;
+    $('botsummary').innerHTML = `<span>${esc(fill(busy ? 'room.summary' : 'room.summaryIdle', { total, busy }))}</span>${chev}`;
+    $('botlist').innerHTML = Object.keys(BOTS).map((id) =>
+      `<li><button type="button" data-bot="${id}" aria-pressed="false">
+        <span>${botName(id)}${BOTS[id].coordinator ? ` <span class="meta">${esc(t('room.coordinator'))}</span>` : ''}</span>
+        <span class="meta">${esc(t('status.' + botStatus(id)))}</span></button></li>`).join('');
+  }
+
+  /* --- office --- */
+  let room;
+  let frame = false;
+  function drawOffice() {
+    const box = $('office').getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    room = Office.layout(box.width, box.height);
+    Office.paintRoom($('floor'), $('desks'), room, getComputedStyle(document.body));
+    if (!$('sprites').childElementCount) {
+      $('sprites').innerHTML = Object.keys(BOTS).map((id) =>
+        `<button type="button" class="sprite" data-bot="${id}" aria-pressed="false"><canvas></canvas></button>`).join('');
+      $('tags').innerHTML = Object.keys(BOTS).map((id) => `<div class="tag" data-tag="${id}"></div>`).join('');
+    }
+    for (const id of Object.keys(BOTS)) {
+      const near = view.near?.[0] === id ? view.near[1] : null;
+      const at = Office.spot(room, id, near);
+      const w = Office.SPRITE_W * room.scale;
+      const h = Office.SPRITE_H * room.scale;
+      const hit = Math.max(w, 44);
+      const x = Math.round(at.x) * room.scale;
+      const y = Math.round(at.y) * room.scale;
+      const status = botStatus(id);
+      const sprite = $('sprites').querySelector(`[data-bot="${id}"]`);
+      sprite.setAttribute('aria-label', `${botName(id)}, ${t('status.' + status)}`);
+      Object.assign(sprite.style, { width: hit + 'px', height: h + 'px', transform: `translate(${x - (hit - w) / 2}px, ${y}px)` });
+      const cv = sprite.firstChild;
+      Object.assign(cv.style, { width: w + 'px', height: h + 'px' });
+      cv.dataset.typing = String(at.seated && status === 'working');
+      cv.dataset.seated = String(at.seated);
+      Office.paintSprite(cv, id, { seated: at.seated });
+
+      const tag = $('tags').querySelector(`[data-tag="${id}"]`);
+      tag.className = `tag ${status}`;
+      tag.style.transform = `translate(${x + w / 2}px, ${y}px)`;
+      // The name sits on the desk front, or under the feet of a visitor.
+      const nameAt = (at.seated ? 34 : Office.SPRITE_H + 1) * room.scale;
+      const ring = 26 * room.scale;
+      tag.innerHTML = `${speaking === id ? `<span class="ring" style="width:${ring}px;height:${ring}px;top:${-5 * room.scale}px"></span>` : ''}
+        ${status === 'idle' ? '' : `<span class="bubble" style="top:${(speaking === id ? -6 : -1) * room.scale - 4}px">${Office.icon(status)}</span>`}
+        <b style="top:${nameAt}px">${botName(id)}</b>`;
+    }
+  }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setInterval(() => {
+      if (document.hidden) return;
+      frame = !frame;
+      document.querySelectorAll('.sprite canvas[data-typing="true"]').forEach((cv) =>
+        Office.paintSprite(cv, cv.parentElement.dataset.bot, { seated: true, typing: frame }));
+    }, 320);
+  }
+
+  /* --- one-line notices --- */
+  function drawNotice() {
+    const pct = Math.round((view.used / LIMIT) * 100);
+    const parts = [];
+    if (view.run === 'failed') parts.push(t('room.needsFailed'));
+    if (queued) parts.push(t('room.queued'));
+    if (view.run !== 'paused' && pct >= 80) parts.push(fill('room.budgetLow', { n: pct }));
+    $('notice').hidden = !parts.length || state === 'readonly';
+    $('notice').innerHTML = `<p>${esc(parts.join(' '))}</p>`;
   }
 
   function drawVoice() {
-    const el = $('voicebody');
-    if (state === 'mic') {
-      el.innerHTML = `<div class="banner danger" role="alert"><p><strong>${esc(t('state.mic.title'))}</strong> ${esc(t('state.mic.body'))}</p></div>`;
-      $('dictate').disabled = true;
-      return;
-    }
-    el.innerHTML = `<button type="button" class="btn" id="mic" aria-pressed="${micOn}" data-write>${esc(t(micOn ? 'voice.micOn' : 'voice.micOff'))}</button>
-      ${speaking ? `<p><span class="status talking">Usta ${esc(t('voice.speaking'))}</span></p>
-        <p class="transcript"><span class="hint">${esc(t('voice.transcript'))}:</span><br>${esc(t('demo.question'))}</p>
-        <button type="button" class="btn" id="interrupt">${esc(t('voice.interrupt'))}</button>` : ''}`;
-    $('mic').onclick = () => { micOn = !micOn; drawVoice(); $('mic').focus(); };
-    if (speaking) $('interrupt').onclick = () => { speaking = false; drawVoice(); $('mic').focus(); };
+    const line = $('voiceline');
+    $('mic').setAttribute('aria-pressed', String(micOn));
+    $('mic').setAttribute('aria-label', t(micOn ? 'voice.micOn' : 'voice.micOff'));
+    line.className = 'line' + (state === 'mic' ? ' error' : '');
+    line.hidden = state === 'readonly' || !(state === 'mic' || micOn);
+    if (state === 'mic') line.innerHTML = `<p>${esc(t('state.mic.title'))}. ${esc(t('state.mic.body'))}</p>`;
+    else if (speaking) {
+      line.innerHTML = `<p class="one">${botName(speaking)}: ${esc(t('demo.question'))}</p>
+        <button type="button" class="btn quiet" id="interrupt" aria-label="${esc(t('voice.interrupt'))}" title="${esc(t('voice.interrupt'))}">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9l4 6M21 9l-4 6"/></svg></button>`;
+    } else line.innerHTML = `<p>${esc(t('voice.micOn'))}. ${esc(t('voice.privacy'))}</p>`;
+    drawComposer();
   }
 
-  function drawNeeds() {
-    const key = view.run === 'awaiting_approval' ? 'room.needsApproval'
-      : view.run === 'failed' ? 'room.needsFailed'
-        : view.run === 'paused' ? 'state.budget.title' : 'room.needsNothing';
-    $('needs').className = 'needs' + (key === 'room.needsNothing' ? ' calm' : '');
-    $('needs').innerHTML = `<strong>${esc(t('room.needsYou'))}:</strong> <span>${esc(t(key))}</span>`;
+  /* Contract §7 is unchanged: command starts a run, chat does not.
+     No active work: the main button starts work, "message only" is the small way out.
+     Active work: the main button sends a message, queueing a command is the small way out. */
+  function drawComposer() {
+    const typed = Boolean($('composer-text').value.trim());
+    const main = active() ? 'chat' : 'command';
+    $('send').textContent = t(main === 'command' ? 'composer.start' : 'composer.send');
+    $('send').dataset.mode = main;
+    $('alt').textContent = t(main === 'command' ? 'composer.onlyMessage' : 'composer.queue');
+    $('alt').dataset.mode = main === 'command' ? 'chat' : 'command';
+    $('alt').hidden = !typed;
+    $('sendrow').hidden = active() && !typed;
+    $('mic').hidden = typed && !micOn;
+    $('mic').disabled = state === 'mic' || state === 'offline';
+    $('send').disabled = !typed || state === 'offline';
   }
 
-  function setMode(next) {
-    mode = next;
-    document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
-    $('composer').classList.toggle('command', mode === 'command');
-    $('modehint').textContent = t(mode === 'command' ? 'composer.commandHint' : 'composer.chatHint');
-    $('send').textContent = t(mode === 'command' ? 'composer.start' : 'composer.send');
+  /* --- menu: everything that used to have its own panel --- */
+  function drawMenu() {
+    const member = state !== 'readonly';
+    const list = files();
+    const link = (url, key) => `<a href="${href(url)}">${esc(t(key))}</a>`;
+    $('menu').innerHTML = `
+      ${list ? `<details open><summary>${esc(t('room.files'))}${chev}</summary><div>${list}</div></details>` : ''}
+      ${member ? `<details><summary>${esc(t('room.bots'))}${chev}</summary><div>
+        ${Object.values(BOTS).map((b) => `<a href="${href('bot.html')}">${b.name}</a>`).join('')}${link('bot.html?new=1', 'bot.new')}</div></details>
+      <button type="button" id="invite">${esc(t('room.invite'))}</button>
+      <label class="stacked"><span>${esc(t('room.approval'))}</span><select id="approval">
+        ${['manual', 'auto'].map((v) => `<option value="${v}" ${approval === v ? 'selected' : ''}>${esc(t('approval.' + v))}</option>`).join('')}</select></label>
+      <details><summary>${esc(t('voice.title'))}${chev}</summary><div>
+        <label class="stacked"><span>${esc(t('settings.input'))}</span><select><option>${esc(t('settings.defaultDevice'))}</option></select></label>
+        <label><input type="checkbox" checked> ${esc(t('settings.botSpeech'))}</label></div></details>
+      <p class="fact"><span>${esc(t('room.spent'))}</span><span class="meta">${view.used.toLocaleString('ru-RU')} / 200 000 ${esc(t('room.tokens'))}</span></p>` : ''}
+      <hr>
+      ${member ? link('settings.html', 'nav.settings') : ''}${link('world.html', 'nav.rooms')}`;
+  }
+  function openMenu(open) {
+    if (open) drawMenu();
+    $('menu').hidden = !open;
+    $('menubtn').setAttribute('aria-expanded', String(open));
+  }
+
+  function drawTabs() {
+    const needs = view.run === 'awaiting_approval' && state !== 'readonly';
+    const tab = $('tabs').querySelector('[data-tab=chat]');
+    tab.textContent = t('room.chat') + (needs ? ' · 1' : '');
+    if (needs) tab.setAttribute('aria-label', `${t('room.chat')}: ${t('room.needsApproval')}`);
+    else tab.removeAttribute('aria-label');
   }
 
   function draw() {
-    pill($('runpill'), view.run, 'run.' + view.run);
-    $('used').textContent = `${view.used.toLocaleString('ru-RU')} / 200 000 ${t('room.tokens')}`;
-    $('budget').value = view.used;
-    // Stop stays visible at all times; it is only inert when there is nothing to stop.
-    $('stop').disabled = !ACTIVE.includes(view.run) || state === 'offline';
+    $('stop').hidden = !active() || state === 'readonly';
+    $('stop').disabled = state === 'offline';
     $('feed').innerHTML = feed();
-    $('board').innerHTML = board();
-    $('results').innerHTML = results();
-    drawWorld();
+    drawBots();
+    drawOffice();
+    drawNotice();
     drawVoice();
-    drawNeeds();
-    highlight();
-    // Newest message first in view; a plan waiting for approval is read from its top.
-    const feedEl = $('feed');
-    if (view.run === 'awaiting_approval') feedEl.querySelector('.plan').scrollIntoView({ block: 'start' });
-    else feedEl.scrollTop = feedEl.scrollHeight;
+    drawTabs();
+    if (!$('menu').hidden) drawMenu();
+    applyFilter();
+    scrollFeed();
     if (state === 'offline') document.querySelectorAll('[data-write]').forEach((el) => { el.disabled = true; });
   }
 
-  /* Selecting a bot marks its messages; selecting it in chat marks it in the world. */
-  function highlight() {
-    document.querySelectorAll('[data-bot]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bot === selected)));
-    document.querySelectorAll('.msg').forEach((m) => m.classList.toggle('hl', m.dataset.from === selected));
+  function showTab(name) {
+    document.querySelector('.roomgrid').dataset.tab = name;
+    $('tabs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === name)));
+    drawOffice();
+    applyFilter();
+    if (name === 'chat') scrollFeed();
+  }
+
+  function select(id) {
+    selected = selected === id ? null : id;
+    if (!selected) $('feed').innerHTML = feed();
+    applyFilter();
+    scrollFeed();
   }
 
   document.addEventListener('click', (e) => {
     const el = e.target.closest('button');
+    if (!e.target.closest('#menu, #menubtn')) openMenu(false);
+    const stream = e.target.closest('.thread[data-task] > summary')?.parentElement;
+    if (stream && !selected) opened[stream.dataset.task] = !stream.open;
     if (!el) return;
     if (el.dataset.bot) {
-      selected = selected === el.dataset.bot ? null : el.dataset.bot;
-      highlight();
-      for (let d = document.querySelector('.msg.hl')?.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
-      if (selected && el.classList.contains('author') && matchMedia('(max-width: 760px)').matches) openWorld(true);
-      if (!el.classList.contains('author')) document.querySelector('.msg.hl')?.scrollIntoView({ block: 'nearest' });
-    } else if (el.dataset.remove) {
+      select(el.dataset.bot);
+      if (selected && el.classList.contains('sprite') && phone.matches) showTab('chat');
+      if (!document.contains(el) || !el.checkVisibility()) $('showall')?.focus();
+    } else if (el.id === 'showall') { select(selected); $('feed').focus(); }
+    else if (el.dataset.remove) {
       const id = el.dataset.remove;
       removed.has(id) ? removed.delete(id) : removed.add(id);
       draw();
       document.querySelector(`[data-remove="${id}"]`).focus();
-    } else if (el.id === 'approve') { playing = true; go('running'); }
-    else if (el.id === 'stop') go('cancelled');
-    else if (el.id === 'invite' || el.id === 'invite2') $('invitedlg').showModal();
-    else if (el.dataset.mode) setMode(el.dataset.mode);
-    else if (el.id === 'dictate') {
-      setMode('command');
-      $('composer-text').value = t('demo.command');
-      $('composer-text').focus();
-    } else if (el.dataset.tab) {
-      document.querySelector('.roomgrid').dataset.tab = el.dataset.tab;
-      $('tabs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
-    } else if (el.id === 'worldtoggle') openWorld(!$('worldcol').classList.contains('open'));
+    } else if (el.id === 'approve') { playing = true; go('running'); $('feed').focus(); }
+    else if (el.id === 'stop') { go('cancelled'); $('feed').focus(); }
+    else if (el.id === 'menubtn') openMenu($('menu').hidden);
+    else if (el.id === 'invite') { openMenu(false); $('invitedlg').showModal(); }
+    else if (el.id === 'mic') { micOn = !micOn; if (!micOn) speaking = null; drawOffice(); drawVoice(); applyFilter(); }
+    else if (el.id === 'interrupt') { speaking = null; drawOffice(); drawVoice(); applyFilter(); $('mic').focus(); }
+    else if (el.dataset.tab) showTab(el.dataset.tab);
     else if (el.id === 'addbudget') go('running');
   });
-  document.addEventListener('change', (e) => {
-    if (e.target.dataset.owner) { owners[e.target.dataset.owner] = e.target.value; $('board').innerHTML = board(); }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('menu').hidden) { openMenu(false); $('menubtn').focus(); }
   });
+  document.addEventListener('change', (e) => {
+    if (e.target.dataset.owner) owners[e.target.dataset.owner] = e.target.value;
+    if (e.target.id === 'approval') {
+      approval = e.target.value;
+      const p = new URLSearchParams(location.search);
+      p.set('approval', approval);
+      history.replaceState(null, '', '?' + p);
+    }
+  });
+  $('composer-text').addEventListener('input', drawComposer);
 
   $('composer').addEventListener('submit', (e) => {
     e.preventDefault();
     const text = $('composer-text').value.trim();
     if (!text || state === 'offline') return;
+    const mode = (e.submitter ?? $('send')).dataset.mode;
+    $('composer-text').value = '';
+    $('composer-text').focus();
     if (mode === 'command') {
-      if (ACTIVE.includes(view.run)) { $('queued').hidden = false; $('composer-text').value = ''; return; }
+      if (active()) { queued = true; drawNotice(); drawComposer(); return; }
       go('planning');
     } else {
+      selected = null;
       $('feed').insertAdjacentHTML('beforeend',
-        `<article class="msg me"><header><strong>${esc(t('demo.user'))}</strong></header><p>${esc(text)}</p></article>`);
-      $('composer-text').value = '';
+        `<article class="msg chat" data-from="me"><header><strong>${esc(t('demo.user'))}</strong></header><p>${esc(text)}</p></article>`);
+      drawComposer();
+      applyFilter();
+      $('feed').scrollTop = $('feed').scrollHeight;
     }
   });
 
   translate();
   document.querySelectorAll('a[data-keep]').forEach((a) => a.setAttribute('href', href(a.getAttribute('href'))));
-  $('mention').innerHTML = `<option value="">@ ${esc(t('composer.mention'))}</option>`
-    + Object.values(BOTS).map((b) => `<option>${b.name}</option>`).join('');
-  $('approval').value = q.get('approval') === 'auto' ? 'auto' : 'manual';
-  $('approval').addEventListener('change', (e) => {
-    const p = new URLSearchParams(location.search);
-    p.set('approval', e.target.value);
-    history.replaceState(null, '', '?' + p);
-  });
-  setMode(mode);
-  // On a phone the room is collapsed, so voice lives next to the composer instead.
-  const phone = matchMedia('(max-width: 760px)');
-  const voiceHome = $('voice').parentElement;
-  const placeVoice = () => (phone.matches ? $('needs').before($('voice')) : voiceHome.append($('voice')));
-  phone.addEventListener('change', placeVoice);
-  placeVoice();
+  // On a phone the bot row belongs to the office tab, above the canvas.
+  const phone = matchMedia('(max-width: 900px)');
+  const bots = $('bots');
+  const chatcol = bots.parentElement;
+  const officecol = $('officecol');
+  const placeBots = () => (phone.matches ? officecol : chatcol).prepend(bots);
+  phone.addEventListener('change', () => { placeBots(); drawOffice(); });
+  placeBots();
   enter(step);
-  draw();
-  if (step === 'new' && state === 'normal') $('composer-text').value = t('demo.command');
+  if (step === 'new' && state === 'normal' && !q.get('blank')) $('composer-text').value = t('demo.command');
 
   if (state === 'readonly') document.querySelectorAll('[data-member]').forEach((el) => { el.hidden = true; });
   if (state === 'readonly') $('banners').innerHTML = banner('', 'state.readonly');
   if (state === 'offline') $('banners').innerHTML = banner('warning', 'state.offline');
-  document.body.classList.toggle('budget-out', state === 'budget');
-  if (state === 'budget') $('banners').innerHTML = banner('danger', 'state.budget.title', 'state.budget.body',
-    `<button type="button" class="btn primary" id="addbudget">${esc(t('state.budget.add'))}</button>`);
+  if (state === 'budget') $('banners').innerHTML = banner('danger', 'state.budget.title', '',
+    `<button type="button" class="btn" id="addbudget">${esc(t('state.budget.add'))}</button>`);
   if (['loading', 'error', 'forbidden'].includes(state)) {
-    document.querySelectorAll('.roombar .budget, .roombar [data-member], #runpill').forEach((el) => { el.hidden = true; });
+    document.querySelectorAll('.roombar [data-member], #menubtn, #tabs').forEach((el) => { el.hidden = true; });
     applyState(state);
+  } else {
+    draw();
+    schedule();
+    new ResizeObserver(() => { drawOffice(); applyFilter(); }).observe($('office'));
   }
-  schedule();
 
   toolbar([
     { name: 'step', options: STEPS, value: step },
