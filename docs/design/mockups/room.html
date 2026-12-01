@@ -5,88 +5,60 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Olam: room</title>
 <link rel="stylesheet" href="assets/ui.css">
+<link rel="stylesheet" href="assets/room.css">
 </head>
 <body class="room">
 <a class="skip" href="#composer-text" data-i18n="common.skip"></a>
 
 <header class="roombar">
-  <div class="grow">
-    <a class="btn" data-keep href="world.html" data-i18n-aria-label="nav.rooms">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-    </a>
-    <h1 data-i18n="room.name"></h1>
-    <span class="pill" id="runpill" role="status"></span>
-    <span class="pill none" id="queued" role="status" data-i18n="room.queued" hidden></span>
-  </div>
-  <div class="budget">
-    <span><span data-i18n="room.budget"></span>: <span id="used"></span></span>
-    <progress id="budget" max="200000" data-i18n-aria-label="room.budget"></progress>
-  </div>
-  <button class="btn hide-mobile" type="button" id="invite" data-i18n="room.invite" data-member></button>
-  <a class="btn hide-mobile" data-keep href="settings.html" data-i18n="nav.settings" data-member></a>
-  <button class="btn danger" type="button" id="stop" data-member data-write>
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12"/></svg>
+  <h1 data-i18n="room.name"></h1>
+  <button class="btn stop" type="button" id="stop" data-member data-write hidden>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" fill="currentColor"/></svg>
     <span data-i18n="room.stop"></span>
   </button>
+  <button class="btn quiet" type="button" id="menubtn" aria-expanded="false" aria-controls="menu" data-i18n-aria-label="room.menu">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>
+  </button>
+  <div class="menu" id="menu" hidden></div>
 </header>
+
+<nav class="tabs" id="tabs">
+  <button type="button" data-tab="chat" aria-pressed="true"></button>
+  <button type="button" data-tab="office" aria-pressed="false" data-i18n="room.office"></button>
+</nav>
+
 <div id="banners"></div>
 
 <main class="roomgrid" data-tab="chat" data-main>
-  <section class="col worldcol" id="worldcol">
-    <button class="btn worldtoggle" type="button" id="worldtoggle" aria-expanded="false" data-i18n="room.showWorld"></button>
-    <div class="worldbody">
-      <div class="world" id="world" data-i18n-aria-label="room.world" role="group"></div>
-      <h2 class="hint" data-i18n="room.team"></h2>
-      <ul class="team" id="team"></ul>
-      <p data-member><a data-keep href="bot.html?new=1" data-i18n="bot.new"></a></p>
-      <section class="card voice" id="voice" data-member>
-        <h2 data-i18n="voice.title"></h2>
-        <div id="voicebody"></div>
-        <p class="hint" data-i18n="voice.privacy"></p>
-      </section>
-    </div>
-  </section>
-
-  <nav class="tabs" id="tabs">
-    <button class="btn" type="button" data-tab="chat" aria-pressed="true" data-i18n="room.chat"></button>
-    <button class="btn" type="button" data-tab="tasks" aria-pressed="false" data-i18n="room.tasks"></button>
-    <button class="btn" type="button" data-tab="results" aria-pressed="false" data-i18n="room.results"></button>
-  </nav>
-
-  <section class="col chatcol" data-i18n-aria-label="room.chat">
-    <div class="feed" id="feed" role="log" aria-live="polite" tabindex="0"></div>
-    <div class="needs" id="needs" data-member></div>
+  <section class="chatcol" data-i18n-aria-label="room.chat">
+    <details class="bots" id="bots">
+      <summary id="botsummary"></summary>
+      <ul id="botlist"></ul>
+    </details>
+    <div class="filter" id="filter" hidden></div>
+    <div class="feed" id="feed" role="log" aria-live="polite" tabindex="0" data-i18n-aria-label="room.chat"></div>
+    <div class="line" id="notice" role="status" hidden></div>
+    <div class="line" id="voiceline" role="status" hidden></div>
     <form class="composer" id="composer" data-member>
-      <div class="row spread">
-        <div class="segment" role="group" data-i18n-aria-label="composer.mode">
-          <button class="btn" type="button" data-mode="chat" data-i18n="composer.chat"></button>
-          <button class="btn" type="button" data-mode="command" data-i18n="composer.command"></button>
-        </div>
-        <button class="btn" type="button" id="dictate" data-i18n-aria-label="voice.dictate" data-write>
+      <div class="entry">
+        <textarea id="composer-text" rows="1" data-i18n-placeholder="composer.placeholder" data-i18n-aria-label="composer.placeholder"></textarea>
+        <button class="btn quiet" type="button" id="mic" aria-pressed="false" data-write>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
         </button>
       </div>
-      <p class="hint" id="modehint"></p>
-      <textarea id="composer-text" rows="2" data-i18n-placeholder="composer.placeholder" data-i18n-aria-label="composer.placeholder"></textarea>
-      <div class="row spread">
-        <select id="mention" data-i18n-aria-label="composer.mention"></select>
+      <div class="send" id="sendrow">
+        <button class="btn quiet" type="submit" id="alt" data-write></button>
         <button class="btn primary" type="submit" id="send" data-write></button>
       </div>
     </form>
   </section>
 
-  <section class="col sidecol">
-    <div class="taskbox"><h2 data-i18n="room.tasks"></h2><div id="board"></div></div>
-    <div class="resultbox"><h2 data-i18n="room.results"></h2><div id="results"></div></div>
-    <div data-member>
-      <label class="field"><span data-i18n="room.approval"></span>
-        <select id="approval">
-          <option value="manual" data-i18n="approval.manual"></option>
-          <option value="auto" data-i18n="approval.auto"></option>
-        </select>
-      </label>
-      <p class="row"><button class="btn" type="button" id="invite2" data-i18n="room.invite"></button>
-        <a class="btn" data-keep href="settings.html" data-i18n="nav.settings"></a></p>
+  <section class="officecol" id="officecol" data-i18n-aria-label="room.office">
+    <div class="office" id="office">
+      <canvas id="floor" aria-hidden="true"></canvas>
+      <div id="sprites"></div>
+      <canvas id="desks" aria-hidden="true"></canvas>
+      <div id="tags" aria-hidden="true"></div>
     </div>
   </section>
 </main>
@@ -103,6 +75,7 @@
 
 <script src="assets/i18n.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/office.js"></script>
 <script src="assets/room.js"></script>
 </body>
 </html>

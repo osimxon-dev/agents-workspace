@@ -3,7 +3,7 @@
   const q = new URLSearchParams(location.search);
   const pick = (name, allowed, fallback) => (allowed.includes(q.get(name)) ? q.get(name) : fallback);
   const lang = pick('lang', ['uz', 'en', 'ru'], 'uz');
-  const theme = pick('theme', ['light', 'dark'], null);
+  const theme = pick('theme', ['light', 'dark'], 'dark');
   const dict = window.OLAM_I18N[lang];
   const t = (key) => {
     if (!(key in dict)) console.error('missing i18n key: ' + key);
@@ -71,7 +71,7 @@
     bar.className = 'mockbar';
     bar.innerHTML = '<summary>mockup</summary>';
     const all = [...controls, { name: 'lang', options: ['uz', 'en', 'ru'], value: lang },
-      { name: 'theme', options: ['light', 'dark'], value: theme ?? 'light' }];
+      { name: 'theme', options: ['light', 'dark'], value: theme }];
     for (const c of all) {
       const label = document.createElement('label');
       label.textContent = c.name + ' ';
