@@ -18,3 +18,18 @@ portlar yozdi: `apps/worker/src/domain.ts`, `src/ports.ts`, `src/jobs.ts`. `pack
 | 11 | `Bot.tools[]` qiymatlari: `web_search`, `run_code` (qolgan asboblar hamma botda) | 01, 04 | shunday deb olingan |
 | 12 | `Task` da natija va tavsiya etilgan bot maydoni yo'q. Natija `kind=result` xabarda (`clientMsgId = task:{id}:result:{attempt}`) saqlanadi | 01 | shu yechim |
 | 13 | `question`/`handoff` uchun `Message.kind` yo'q (02 ham so'ragan) | 01 | savol-javob `chat` + `mentions` |
+
+## Qaror (01, desktop)
+1. Qabul: `packages/shared` (`ports.ts`, `models.ts`). `BotRuntime` worker ichida qoladi, `SandboxRunner` eskirdi.
+2. Qabul, o'zgarish bilan: artefakt funksiyalari o'rniga fayl o'zgarishlari va `ToolHost`.
+3. Qabul: `Run.activeMs`.
+4. Qabul: `Store.createMessage` kafolati; bajaradi 04.
+5. Qabul: bajaradi 04.
+6. Qabul: dastur ochilganda ochiq zaxiralar bo'shatiladi; bajaradi 04.
+7. Eskirdi qisman: demo kunlik limit yo'q; `BudgetScope` imzosi o'zgarmaydi.
+8. Eskirdi: navbat yo'q.
+9. Almashdi: `LlmResolver(roomId)`, kalit main'da `safeStorage` dan.
+10. Eskirdi: sandbox serveri yo'q; `run_command` ruxsat bilan (§3).
+11. O'zgardi: `Bot.tools[]` da faqat `web_search`.
+12. Rad: alohida maydon qo'shilmaydi, hozirgi yechim qoladi.
+13. Qabul: `question`; `handoff` rad.
