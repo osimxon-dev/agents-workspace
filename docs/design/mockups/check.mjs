@@ -271,6 +271,7 @@ await click('#menubtn');
 await expect('menu holds files, bots, invite, approval, voice, spend, settings, rooms', `['artifact.html', 'bot.html?', 'settings.html', 'world.html'].every((u) => document.querySelector('#menu a[href^="' + u + '"]')) && document.querySelector('#menu #invite') && document.querySelector('#menu #approval') && document.querySelectorAll('#menu select').length === 2 && document.querySelector('#menu input[type=checkbox]') && document.querySelector('#menu .fact').textContent.includes('158')`);
 await click('#menubtn');
 await click('.msg.result a[href="artifact.html?lang=uz"] ');
+await click('.msg.result a[href^="artifact.html?lang=uz"]');
 await expect('7c HTML artifact opens sandboxed', `document.querySelector('iframe.preview')?.getAttribute('sandbox') === 'allow-scripts'`);
 
 // Stop in the middle of the same chain.
@@ -297,6 +298,13 @@ await expect('without canvas every bot name and status is text', `['Oqil', 'Navo
 await open('room.html?step=new&blank=1&lang=uz');
 await click('#mic');
 await expect('turning the mic on says audio is not saved', `document.querySelector('#voiceline').textContent.includes('saqlanmaydi')`);
+// Reported, not asserted: the one reachable state the URL renders above do not cover.
+await size(375, 740);
+await open('room.html?step=new&blank=1&lang=uz');
+await click('#mic');
+await evaluate(`(() => { const c = document.querySelector('#composer-text'); c.value = 'x'; c.dispatchEvent(new Event('input')); })()`);
+await evaluate(RULES);
+console.log(`controls with no work, 375px, mic on and text typed: ${await evaluate('window.chrome_')}`);
 report('scenario', logs);
 console.log(`most controls with no work: 1440px ${idle[1440]}, 375px chat tab ${idle[375]}`);
 

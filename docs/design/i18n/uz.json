@@ -88,7 +88,7 @@
   "room.needsYou": "Sizdan kerak",
   "room.needsApproval": "Ish boshlanishi uchun rejani tasdiqlang.",
   "room.needsNothing": "Hozir sizdan hech narsa talab qilinmaydi.",
-  "room.needsFailed": "Vazifa uch marta bajarilmadi. Batafsilroq yangi buyruq bering.",
+  "room.needsFailed": "Batafsilroq yangi buyruq bering.",
   "room.empty.title": "Jamoa tayyor",
   "room.empty.body": "Buyruq bering, koordinator rejani shu yerga tashlaydi.",
   "room.queued": "1 ta buyruq navbatda",
