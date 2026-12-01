@@ -1,6 +1,6 @@
 // Opens every mockup in headless Chrome (DevTools protocol, no dependencies) and
 // checks: console errors, horizontal overflow, unnamed or unfocusable controls,
-// target size, and the clickable 7-step scenario.
+// target size, the measurable room rules from promptlar/dizayn-v2, and the 7-step scenario.
 // Usage: node check.mjs [screenshot-dir]
 import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
@@ -51,7 +51,8 @@ const AUDIT = `(() => {
   const w = document.documentElement.clientWidth;
   if (document.documentElement.scrollWidth > w) out.push('page scrolls sideways: ' + document.documentElement.scrollWidth);
   for (const el of document.querySelectorAll('body *')) {
-    if (!visible(el) || el.closest('.mockbar, .skip, pre')) continue;
+    // The office canvas is whole art pixels, so its last column is clipped by .office on purpose.
+    if (!visible(el) || el.closest('.mockbar, .skip, pre, .office > canvas')) continue;
     const r = el.getBoundingClientRect();
     if (r.right > w + 1 || r.left < -1) { out.push('outside viewport: ' + el.tagName + '.' + el.className); break; }
   }
@@ -68,11 +69,63 @@ const AUDIT = `(() => {
   if (feed && visible(feed) && innerWidth < 500) {
     const need = /state=(budget|offline|readonly|mic)/.test(location.search) ? 0.22 : 0.3;
     if (feed.clientHeight < innerHeight * need) out.push('chat too short: ' + feed.clientHeight + 'px');
-    const voice = document.getElementById('voice');
-    if (!/state=(readonly|empty)/.test(location.search) && !visible(voice)) out.push('voice hidden on phone');
+    const typed = document.getElementById('composer-text').value.trim();
+    if (!/state=readonly/.test(location.search) && !typed && !visible(document.getElementById('mic'))) out.push('mic hidden on phone');
   }
   for (const el of document.querySelectorAll('[onclick]')) out.push('inline handler on ' + el.tagName);
   return [...new Set(out)];
+})()`;
+
+/* Measurable rules of 00-minimal-yonalish.md. Every rule reports what it found, so a pass is a count and not an opinion. */
+const RULES = `(() => {
+  const visible = (el) => el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 0;
+  const all = [...document.querySelectorAll('body *')].filter((el) => visible(el) && !el.closest('.mockbar, .skip, script'));
+  const css = (el) => getComputedStyle(el);
+  const desc = (el) => el.tagName + (el.id ? '#' + el.id : '') + '.' + (el.getAttribute('class') ?? '');
+  const out = [];
+  const control = 'button, a[href], input, select, textarea, summary';
+  const controls = all.filter((el) => el.matches(control));
+  const head = controls.filter((el) => el.closest('.roombar') && !el.closest('.menu'));
+  if (head.length > 3) out.push('header controls: ' + head.length);
+
+  const ownText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || el.matches('input, select, textarea');
+  const sizes = new Set(all.filter(ownText).map((el) => css(el).fontSize));
+  if (sizes.size > 4) out.push('text sizes: ' + [...sizes].join(' '));
+
+  const framed = (el) => ['Top', 'Right', 'Bottom', 'Left'].every((s) => parseFloat(css(el)['border' + s + 'Width']) > 0 && css(el)['border' + s + 'Style'] !== 'none' && css(el)['border' + s + 'Color'] !== 'rgba(0, 0, 0, 0)');
+  for (const el of all.filter((x) => x.closest('#feed') && !x.matches('.plan'))) {
+    if (framed(el) && !el.matches(control)) out.push('frame in chat: ' + desc(el));
+  }
+  for (const el of all.filter((x) => x.matches('.msg'))) {
+    if (css(el).backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(css(el).borderLeftWidth) > 0) out.push('message has fill or edge: ' + desc(el));
+  }
+  for (const el of all) {
+    if (css(el).backgroundImage.includes('gradient')) out.push('gradient: ' + desc(el));
+    if (css(el).boxShadow !== 'none') out.push('shadow: ' + desc(el));
+    if (ownText(el) && /\\p{Extended_Pictographic}/u.test(el.textContent)) out.push('emoji: ' + desc(el));
+  }
+
+  const rgb = (name) => { const s = document.createElement('i'); s.style.color = 'var(--color-' + name + ')'; document.body.append(s); const v = css(s).color; s.remove(); return v; };
+  const uses = (el, v) => (ownText(el) && css(el).color === v) || css(el).backgroundColor === v || (parseFloat(css(el).borderTopWidth) > 0 && css(el).borderTopColor === v);
+  const red = rgb('danger');
+  for (const el of all) if (uses(el, red) && !el.closest('#stop, .bad, .blocked, .line.error, .error-text')) out.push('red outside Stop and errors: ' + desc(el));
+  for (const name of ['warning', 'success', 'info', 'status-talking']) {
+    const v = rgb(name);
+    for (const el of all) if (uses(el, v)) out.push('second accent ' + name + ': ' + desc(el));
+  }
+
+  // Controls of the room itself. Characters are excluded by the brief; chat content (authors, files, streams) is content.
+  const chrome = controls.filter((el) => !el.closest('#feed, #sprites'));
+  const label = (el) => (el.getAttribute('aria-label') || el.textContent || '').trim();
+  const names = chrome.map(label).filter(Boolean);
+  for (const n of new Set(names)) if (names.filter((x) => x === n).length > 1) out.push('control shown twice: ' + n);
+  const stop = document.getElementById('stop');
+  window.chrome_ = chrome.length;
+  if (stop.hidden && chrome.length > 6) out.push('controls with no work: ' + chrome.length + ' (' + chrome.map(desc).join(', ') + ')');
+  const statuses = [...document.querySelectorAll('[data-plan]')].filter((li) => li.querySelectorAll('[data-status]').length > 1);
+  if (statuses.length) out.push('task status repeated');
+  for (const h of all.filter((x) => x.matches('#feed h2, #feed h3'))) out.push('section heading in chat: ' + desc(h));
+  return out;
 })()`;
 
 const pages = ['index.html?', 'auth.html?', 'auth.html?at=room&', 'auth.html?at=team&', 'auth.html?at=command&', 'auth.html?invite=1&',
@@ -106,9 +159,10 @@ const tabWalk = async () => {
   for (let i = 0; i < total + 60 && seen.size < total; i++) {
     await key('keyDown');
     await key('keyUp');
-    const at = await evaluate(`(() => { const el = document.activeElement; return el?.dataset?.tab_ === undefined ? null : [Number(el.dataset.tab_), getComputedStyle(el).outlineStyle]; })()`);
+    const at = await evaluate(`(() => { const el = document.activeElement; return el?.dataset?.tab_ === undefined ? null : [Number(el.dataset.tab_), el.tagName === 'IFRAME' ? 'inner' : getComputedStyle(el).outlineStyle]; })()`);
     if (!at) continue;
     seen.add(at[0]);
+    // Inside an iframe the ring is drawn by the inner page, not by the frame element.
     if (at[1] === 'none') noRing.add(at[0]);
   }
   const expected = await evaluate('window.expected_');
@@ -123,14 +177,26 @@ let problems = 0;
 let checked = 0;
 const report = (where, list) => { for (const p of list) { problems++; console.log(`${where}: ${p}`); } };
 
-for (const [width, height] of [[1280, 800], [375, 740]]) {
+const idle = { 1440: 0, 375: 0 };
+for (const [width, height] of [[1440, 900], [1280, 800], [901, 700], [900, 700], [375, 740]]) {
   await size(width, height);
   for (const lang of ['uz', 'en', 'ru']) {
     for (const url of urls) {
+      if (![1280, 375].includes(width) && !url.startsWith('room.html')) continue;
       const full = `${url}lang=${lang}`;
       await open(full);
       const found = await evaluate(AUDIT);
-      report(`${width}px ${full}`, [...found, ...logs]);
+      const inRoom = url.startsWith('room.html') && !/state=(loading|error|forbidden)/.test(url);
+      const broken = inRoom ? await evaluate(RULES) : [];
+      report(`${width}px ${full}`, [...found, ...broken, ...logs]);
+      if (inRoom && width in idle && await evaluate(`document.getElementById('stop').hidden`)) {
+        idle[width] = Math.max(idle[width], await evaluate('window.chrome_'));
+      }
+      if (inRoom && width <= 900) {
+        await evaluate(`document.querySelector('[data-tab=office]').click()`);
+        report(`${width}px office tab ${full}`, await evaluate(AUDIT));
+        report(`${width}px office tab ${full}`, await evaluate(RULES));
+      }
       checked++;
       if (lang === 'en') {
         await open(full);
@@ -171,35 +237,39 @@ await click('#google');
 await click('[data-step="room"] button');
 await click('[data-step="team"] button');
 await click('[data-step="command"] button');
-await expect('1 sign in, room, 4-bot team', `location.pathname.endsWith('room.html') && document.querySelectorAll('#team li').length === 4`);
-await expect('2 command typed in command mode', `document.querySelector('[data-mode=command]').ariaPressed === 'true' && document.querySelector('#composer-text').value.length > 0`);
+await expect('1 sign in, room, 4-bot team', `location.pathname.endsWith('room.html') && document.querySelectorAll('#botlist li').length === 4`);
+await expect('2 command is ready, main button starts work', `document.querySelector('#send').dataset.mode === 'command' && document.querySelector('#alt').dataset.mode === 'chat' && document.querySelector('#composer-text').value.length > 0`);
+await expect('2b Stop is absent while nothing runs', `!document.querySelector('#stop').checkVisibility()`);
 await click('#send');
 await sleep(2200);
 await expect('3 coordinator posts a plan with dependencies', `${at('approval')} && document.querySelectorAll('.plan li').length === 3`);
+await expect('3b approve button is on screen at 375px', `(() => { const b = document.querySelector('#approve').getBoundingClientRect(), f = document.querySelector('#feed').getBoundingClientRect(); return b.top >= f.top && b.bottom <= f.bottom + 1; })()`);
 await click('[data-remove="t3"]');
 await evaluate(`(() => { const s = document.querySelector('[data-owner="t2"]'); s.value = 'navo'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-await expect('4a plan can be edited', `document.querySelectorAll('.plan li.removed').length === 1 && document.querySelector('#board').textContent.includes('Navo')`);
 await click('#approve');
 const waitFor = async (what, expression) => {
   for (let i = 0; i < 40 && !(await evaluate(expression)); i++) await sleep(200);
   await expect(what, expression);
 };
-await expect('4b approved, work runs', `${at('running')} && !document.querySelector('#stop').disabled`);
-await click('#worldtoggle');
-await click('.sprite[data-bot="usta"]');
-await expect('5a world selects chat messages', `document.querySelectorAll('.msg.hl').length > 0`);
-await click('.sprite[data-bot="usta"]');
-await click('#worldtoggle');
-await click('.msg .author[data-bot="oqil"]');
-await expect('5b chat author opens and selects the sprite', `document.querySelector('.sprite[data-bot=oqil]').ariaPressed === 'true' && document.querySelector('.sprite[data-bot=oqil]').checkVisibility()`);
-await click('[data-mode="command"]');
-await evaluate(`document.querySelector('#composer-text').value = 'x'`);
-await click('#send');
-await expect('5c second command is queued', `!document.querySelector('#queued').hidden`);
-await waitFor('5d a bot reviews', `${at('reviewing')} && !!document.querySelector('.status.reviewing')`);
-await waitFor('6 review returns defects, attempt 2/3', `!!document.querySelector('.msg.review') && document.querySelector('#board').textContent.includes('2/3')`);
+await expect('4a plan edits are kept after approval', `document.querySelector('[data-plan=t3].removed') && document.querySelector('[data-plan=t2]').textContent.includes('Navo')`);
+await expect('4b approved, work runs, Stop appears', `${at('running')} && document.querySelector('#stop').checkVisibility()`);
+await expect('4c during work the main button sends a message', `document.querySelector('#send').dataset.mode === 'chat'`);
+await click('[data-tab="office"]');
+await expect('5 Stop stays on the office tab', `document.querySelector('#stop').checkVisibility()`);
+await click('.sprite[data-bot="oqil"]');
+await expect('5a a character filters the chat', `[...document.querySelectorAll('.msg')].filter((m) => m.checkVisibility()).every((m) => m.dataset.from === 'oqil') && document.querySelector('#showall').checkVisibility()`);
+await click('#showall');
+await expect('5b the filter is cleared', `!document.querySelector('#filter').checkVisibility() && !document.querySelector('.msg[hidden]')`);
+await evaluate(`(() => { const c = document.querySelector('#composer-text'); c.value = 'x'; c.dispatchEvent(new Event('input')); })()`);
+await click('#alt');
+await expect('5c second command is queued', `document.querySelector('#notice').checkVisibility() && document.querySelector('#notice').textContent.includes('navbatda')`);
+await waitFor('5d a bot reviews, also without canvas', `${at('reviewing')} && document.querySelector('#botlist').textContent.includes('Tekshiryapti')`);
+await waitFor('6 review returns defects, attempt 2/3 in the plan card', `!!document.querySelector('.msg.review') && document.querySelector('[data-plan=t2]').textContent.includes('2/3')`);
 await waitFor('7a result and files announced', `!!document.querySelector('.msg.result a[href^="artifact.html"]')`);
-await expect('7b plan edits survived to the end', `document.querySelector('#board').textContent.includes('Bekor qilingan') && !document.querySelector('#results').textContent.includes('Usta')`);
+await expect('7b plan edits survived to the end', `document.querySelector('[data-plan=t3]').textContent.includes('Bekor qilingan') && !document.querySelector('.msg.result .files').textContent.includes('Usta')`);
+await click('#menubtn');
+await expect('menu holds files, bots, invite, approval, voice, spend, settings, rooms', `['artifact.html', 'bot.html?', 'settings.html', 'world.html'].every((u) => document.querySelector('#menu a[href^="' + u + '"]')) && document.querySelector('#menu #invite') && document.querySelector('#menu #approval') && document.querySelectorAll('#menu select').length === 2 && document.querySelector('#menu input[type=checkbox]') && document.querySelector('#menu .fact').textContent.includes('158')`);
+await click('#menubtn');
 await click('.msg.result a[href="artifact.html?lang=uz"] ');
 await expect('7c HTML artifact opens sandboxed', `document.querySelector('iframe.preview')?.getAttribute('sandbox') === 'allow-scripts'`);
 
@@ -208,17 +278,32 @@ await open('room.html?step=approval&lang=uz');
 await click('#approve');
 await waitFor('work reaches review', `!!document.querySelector('.msg.review')`);
 await click('#stop');
-await expect('7d Stop cancels during review', `${at('cancelled')} && document.querySelector('#stop').disabled`);
+await expect('7d Stop cancels during review', `${at('cancelled')} && !document.querySelector('#stop').checkVisibility()`);
 await sleep(3500);
 await expect('7e nothing advances after Stop', at('cancelled'));
 
 await open('room.html?step=long&lang=uz');
 await expect('long run: open task shows only its newest messages', `document.querySelector('[data-task=t2]').open && [...document.querySelectorAll('.msg')].filter((m) => m.checkVisibility()).length <= 6`);
+await size(1440, 900);
+await open('room.html?step=failed&lang=uz');
+await expect('budget line above 80%', `document.querySelector('#notice').textContent.includes('92%')`);
+await open('room.html?step=done&lang=uz');
+await expect('no budget line below 80%', `document.querySelector('#notice').hidden`);
+await open('room.html?step=running&lang=uz');
+await expect('desktop: character click filters in place', `(() => { document.querySelector('.sprite[data-bot=usta]').click(); return document.querySelector('.tag.selected')?.dataset.tag === 'usta' && document.querySelector('#showall').checkVisibility(); })()`);
+await open('room.html?step=running&lang=uz');
+await evaluate(`document.querySelector('#officecol').style.display = 'none'; document.querySelector('#bots').open = true;`);
+await expect('without canvas every bot name and status is text', `['Oqil', 'Navo', 'Usta', 'Sinchi', 'Ishlayapti', 'Gaplashyapti'].every((x) => document.querySelector('#botlist').innerText.includes(x))`);
+await open('room.html?step=new&blank=1&lang=uz');
+await click('#mic');
+await expect('turning the mic on says audio is not saved', `document.querySelector('#voiceline').textContent.includes('saqlanmaydi')`);
 report('scenario', logs);
+console.log(`most controls with no work: 1440px ${idle[1440]}, 375px chat tab ${idle[375]}`);
 
 console.log(`${checked} page renders and ${walked} keyboard walks checked, ${problems} problems`);
 ws.close();
 chrome.kill();
 await new Promise((r) => chrome.on('exit', r));
-rmSync(profile, { recursive: true, force: true });
+// Chrome helpers can still be writing here; a leftover temp profile must not fail the run.
+try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch {}
 process.exit(problems ? 1 : 0);
