@@ -61,6 +61,10 @@
     const as = { navo: owners.t1, usta: owners.t2 };
     view.bots = Object.fromEntries(Object.entries(view.bots).map(([id, s]) => [as[id] || id, s]));
     if (view.near) view.near = view.near.map((id) => as[id] || id);
+    if (view.near && view.near[0] === view.near[1]) {
+      view.bots[view.near[0]] = 'working';
+      delete view.near;
+    }
     speaking = step === 'running' && state === 'normal';
   }
 

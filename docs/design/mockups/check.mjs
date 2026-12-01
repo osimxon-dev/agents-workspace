@@ -151,6 +151,49 @@ for (const [width, height] of [[1280, 800], [375, 740]]) {
   }
 }
 
+/* Rendered contrast in both themes, which token pairs alone cannot prove. */
+const CONTRAST = `(() => {
+  const rgb = (c) => c.match(/[\\d.]+/g).map(Number);
+  const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const backdrop = (el) => {
+    for (; el; el = el.parentElement) { const c = rgb(getComputedStyle(el).backgroundColor); if (c[3] !== 0) return c; }
+    return [255, 255, 255];
+  };
+  const out = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (!el.checkVisibility() || el.closest('.mockbar, .world, :disabled, option')) continue;
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const style = getComputedStyle(el);
+    const [hi, lo] = [lum(rgb(style.color)), lum(backdrop(el))].sort((a, b) => b - a);
+    const size = parseFloat(style.fontSize);
+    const need = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
+    const ratio = (hi + 0.05) / (lo + 0.05);
+    if (ratio < need) out.push('contrast ' + ratio.toFixed(2) + ': ' + el.tagName + '.' + el.className);
+  }
+  return [...new Set(out)];
+})()`;
+let themed = 0;
+await size(375, 740);
+for (const theme of ['light', 'dark']) {
+  for (const url of urls) {
+    const full = `${url}lang=uz&theme=${theme}`;
+    await open(full);
+    report(`contrast ${full}`, await evaluate(CONTRAST));
+    themed++;
+  }
+}
+console.log(`${themed} renders checked for rendered contrast`);
+
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+for (const [url, selector] of [['room.html?step=running&lang=uz', '.sprite'], ['room.html?state=loading&lang=uz', '.skeleton']]) {
+  await open(url);
+  const still = await evaluate(`(() => { const s = getComputedStyle(document.querySelector('${selector}')); return s.animationName === 'none' && parseFloat(s.transitionDuration) <= 0.001; })()`);
+  if (!still) report('reduced motion', [selector + ' still moves']);
+  console.log(`reduced motion ${still ? 'ok  ' : 'FAIL'} ${selector}`);
+}
+await send('Emulation.setEmulatedMedia', { features: [] });
+
 // The scenario, by clicking only.
 await size(375, 740);
 const click = async (selector) => {
@@ -186,9 +229,11 @@ const waitFor = async (what, expression) => {
 };
 await expect('4b approved, work runs', `${at('running')} && !document.querySelector('#stop').disabled`);
 await click('#worldtoggle');
-await click('.sprite[data-bot="usta"]');
-await expect('5a world selects chat messages', `document.querySelectorAll('.msg.hl').length > 0`);
-await click('.sprite[data-bot="usta"]');
+// Step 4a handed Usta's task to Navo, so Navo is the one with messages and nobody walks to themselves.
+await expect('5 one owner for both tasks stays at the desk', `document.querySelector('.sprite[data-bot=navo]').getAttribute('aria-label').includes('Ishlayapti') && document.querySelector('.sprite[data-bot=navo]').style.left === '60%'`);
+await click('.sprite[data-bot="navo"]');
+await expect('5a world selects chat messages', `document.querySelectorAll('.msg.hl[data-from=navo]').length > 0`);
+await click('.sprite[data-bot="navo"]');
 await click('#worldtoggle');
 await click('.msg .author[data-bot="oqil"]');
 await expect('5b chat author opens and selects the sprite', `document.querySelector('.sprite[data-bot=oqil]').ariaPressed === 'true' && document.querySelector('.sprite[data-bot=oqil]').checkVisibility()`);
@@ -220,5 +265,5 @@ console.log(`${checked} page renders and ${walked} keyboard walks checked, ${pro
 ws.close();
 chrome.kill();
 await new Promise((r) => chrome.on('exit', r));
-rmSync(profile, { recursive: true, force: true });
+rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 process.exit(problems ? 1 : 0);
