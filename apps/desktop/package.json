@@ -1,0 +1,23 @@
+{
+  "name": "@olam/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Olam desktop app",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "electron-vite build",
+    "smoke": "install-electron && electron .",
+    "postinstall": "install-electron"
+  },
+  "devDependencies": {
+    "@olam/shared": "workspace:*",
+    "@olam/tokens": "workspace:*",
+    "@types/node": "^22.20.7",
+    "electron": "45.5.0",
+    "electron-vite": "6.0.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8"
+  }
+}

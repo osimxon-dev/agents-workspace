@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Dependency install scripts are blocked unless listed. Electron downloads its binary here.
+allowBuilds:
+  electron: true
+  esbuild: true
+  # Optional native speed-up pulled in by bullmq; the JS fallback is enough.
+  msgpackr-extract: false
+
+minimumReleaseAgeExclude:
+  - '@anthropic-ai/sdk@1.15.0'
