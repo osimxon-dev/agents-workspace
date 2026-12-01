@@ -1,0 +1,155 @@
+/* Room v2: chat on the left, office on the right, nothing else.
+   Type sizes: xs (office labels), sm (meta), md (text). One accent. Red = Stop and errors. */
+
+body.room {
+  --office-floor: #cfc3ad; --office-seam: #c8bba4; --office-wall: #b6c1ba; --office-trim: #93a199;
+  --office-shade: #a89c86; --office-glass: #dde8ea; --office-wood: #b08d66; --office-wood-light: #c2a27c;
+  --office-wood-dark: #8d6d4b; --office-chair: #6f7671; --office-laptop: #565d5b; --office-paper: #ece7db;
+  --office-rug: #bcc0ac; --office-rug-edge: #a9ae98; --office-leaf: #6f8c6b; --office-leaf-light: #84a07e;
+  --office-pot: #a8775a; --office-book-a: #8b9a93; --office-book-b: #b3a184;
+  height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--color-surface);
+}
+:root[data-theme="dark"] body.room {
+  --office-floor: #121212; --office-seam: #1a1a1a; --office-wall: #0a0a0a; --office-trim: #262626;
+  --office-shade: #050505; --office-glass: #1c1c1c; --office-wood: #6b543b; --office-wood-light: #7d6448;
+  --office-wood-dark: #523f2c; --office-chair: #4a504d; --office-laptop: #868e8b; --office-paper: #a39c8c;
+  --office-rug: #1d1d1d; --office-rug-edge: #2a2a2a; --office-leaf: #4a6149; --office-leaf-light: #587257;
+  --office-pot: #7a5642; --office-book-a: #56635d; --office-book-b: #6f6350;
+}
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) body.room {
+  --office-floor: #121212; --office-seam: #1a1a1a; --office-wall: #0a0a0a; --office-trim: #262626;
+  --office-shade: #050505; --office-glass: #1c1c1c; --office-wood: #6b543b; --office-wood-light: #7d6448;
+  --office-wood-dark: #523f2c; --office-chair: #4a504d; --office-laptop: #868e8b; --office-paper: #a39c8c;
+  --office-rug: #1d1d1d; --office-rug-edge: #2a2a2a; --office-leaf: #4a6149; --office-leaf-light: #587257;
+  --office-pot: #7a5642; --office-book-a: #56635d; --office-book-b: #6f6350;
+}
+}
+
+.room .btn { font-size: var(--text-sm); padding: var(--space-1) var(--space-3); }
+.room .btn.quiet { border-color: transparent; background: none; }
+.room .btn.quiet:hover { background: var(--color-surface-2); }
+.room .btn.quiet[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); }
+.room .btn.stop { border-color: var(--color-danger); color: var(--color-danger); background: none; font-weight: 600; }
+.room .btn.stop .icon { width: 16px; height: 16px; }
+.room h2 { font-size: var(--text-md); }
+
+/* Header: room name, Stop when there is something to stop, menu. */
+.roombar { position: relative; display: flex; align-items: center; gap: var(--space-2); padding: 6px var(--space-2) 6px var(--space-4); border-bottom: 1px solid var(--color-border); }
+.roombar h1 { flex: 1; min-width: 0; margin: 0; font-size: var(--text-md); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#menubtn .icon { stroke-width: 3.5; }
+
+.menu { position: absolute; z-index: 10; top: 100%; right: var(--space-2); width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 80px); overflow: auto; padding: var(--space-2); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); font-size: var(--text-sm); }
+.menu a, .menu button, .menu summary, .menu label { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--size-target); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text); text-decoration: none; text-align: left; cursor: pointer; }
+.menu a:hover, .menu button:hover, .menu summary:hover { background: var(--color-surface-2); }
+.menu summary { justify-content: space-between; list-style: none; }
+.menu summary::-webkit-details-marker, .bots summary::-webkit-details-marker, .thread summary::-webkit-details-marker { display: none; }
+.menu details > div { padding-left: var(--space-3); }
+.menu .stacked { flex-direction: column; align-items: stretch; gap: var(--space-1); padding: var(--space-2); cursor: default; }
+.menu .fact { display: flex; justify-content: space-between; gap: var(--space-2); margin: 0; padding: var(--space-3) var(--space-2); font-variant-numeric: tabular-nums; }
+.menu hr { border: 0; border-top: 1px solid var(--color-border); margin: var(--space-1) 0; }
+.menu .meta { margin-left: auto; }
+
+.meta { color: var(--color-text-muted); font-size: var(--text-sm); }
+.chev { width: 16px; height: 16px; color: var(--color-text-muted); }
+details[open] > summary .chev { transform: rotate(180deg); }
+
+/* Two panels. */
+.roomgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(380px, 28vw, 420px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.chatcol { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-right: 1px solid var(--color-border); }
+.tabs { display: none; }
+
+.bots { border-bottom: 1px solid var(--color-border); font-size: var(--text-sm); }
+.bots summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--size-target); padding: 0 var(--space-4); cursor: pointer; list-style: none; color: var(--color-text-muted); }
+.bots ul { list-style: none; margin: 0; padding: 0 var(--space-2) var(--space-2); }
+.bots li button { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--size-target); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; text-align: left; }
+.bots li button:hover { background: var(--color-surface-2); }
+.bots li button[aria-pressed="true"] { background: var(--color-accent-soft); }
+
+.filter, .line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--size-target); padding: 0 var(--space-2) 0 var(--space-4); font-size: var(--text-sm); }
+.filter { border-bottom: 1px solid var(--color-border); }
+.line { border-top: 1px solid var(--color-border); color: var(--color-text-muted); }
+.line p { margin: 0; padding: var(--space-2) 0; min-width: 0; }
+.line .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.line.error { color: var(--color-danger); }
+.line .btn { flex: none; }
+
+.feed { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4); }
+.feed > :not([hidden]) ~ * { margin-top: var(--space-4); }
+/* Filtered: one flat list, so a stream's message count never contradicts what is shown. */
+.feed.filtered .thread summary { display: none; }
+.msg header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); font-size: var(--text-sm); }
+.msg p { margin: 0; }
+.msg .author { min-width: 24px; min-height: 24px; padding: 0; border: 0; background: none; font-weight: 600; cursor: pointer; text-align: left; }
+.msg .author:hover { text-decoration: underline; }
+.msg.system, .msg.wait { color: var(--color-text-muted); font-size: var(--text-sm); }
+.files { display: flex; flex-direction: column; }
+.files a { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--size-target); }
+
+/* One quiet, unframed stream per task. */
+.thread summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-target); cursor: pointer; list-style: none; color: var(--color-text-muted); font-size: var(--text-sm); }
+.thread summary .chev { flex: none; }
+.thread > div > :not([hidden]) ~ * { margin-top: var(--space-4); }
+
+/* The plan card is the task board. The only framed thing in the chat. */
+.plan { border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); padding: var(--space-1) var(--space-3); }
+.plan ol { list-style: none; margin: 0; padding: 0; }
+.plan li { display: grid; grid-template-columns: 20px minmax(0, 1fr); padding: var(--space-2) 0; }
+.plan li + li { border-top: 1px solid var(--color-border); }
+.plan .title { font-weight: 600; font-size: var(--text-sm); }
+.plan .n { color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.plan .facts { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); }
+.plan .facts .now { color: var(--color-text); font-weight: 600; }
+.plan .facts .bad { color: var(--color-danger); font-weight: 600; }
+.plan .edit { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--color-text-muted); }
+.plan .edit select { width: auto; border-color: transparent; padding: 0; background: none; color: var(--color-text); text-decoration: underline; text-underline-offset: 3px; }
+.plan .edit .facts { flex: 1; min-width: 0; flex-direction: column; }
+.plan .edit .btn { margin-right: calc(-1 * var(--space-2)); }
+.plan li.removed .title { text-decoration: line-through; color: var(--color-text-muted); font-weight: 400; }
+.plan .approve { width: 100%; margin: var(--space-1) 0 var(--space-2); }
+.plan .note { margin: 0 0 var(--space-2); }
+
+.composer { border-top: 1px solid var(--color-border); padding: var(--space-2); }
+.entry { display: flex; align-items: flex-end; gap: var(--space-1); }
+.composer textarea::placeholder { color: var(--color-text-muted); opacity: 1; }
+.composer textarea { flex: 1; min-width: 0; max-height: 132px; resize: none; field-sizing: content; }
+.send { display: flex; justify-content: flex-end; gap: var(--space-1); margin-top: var(--space-2); }
+.send .primary { min-width: 120px; }
+
+/* Office. Everything on it is a character; no controls. */
+.officecol { min-width: 0; min-height: 0; }
+.office { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--office-floor); }
+.office canvas { display: block; image-rendering: pixelated; }
+#floor, #desks { position: absolute; left: 0; top: 0; }
+#desks, #tags { pointer-events: none; }
+#sprites, #tags { position: absolute; inset: 0; }
+.sprite { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; cursor: pointer; min-width: var(--size-target); min-height: var(--size-target); display: flex; justify-content: center; }
+.sprite, .tag { transition: transform 600ms steps(10); }
+.sprite:focus-visible { outline-offset: 4px; }
+.tag { position: absolute; left: 0; top: 0; width: 0; font-family: var(--font-world-pixel); font-size: var(--text-xs); line-height: var(--leading-tight); }
+.tag b { position: absolute; top: 0; transform: translateX(-50%); padding: 1px 6px; background: var(--color-surface); color: var(--color-text); font-weight: 400; white-space: nowrap; }
+.tag.selected b { background: var(--color-accent); color: var(--color-on-accent); }
+.tag .bubble { position: absolute; transform: translate(-50%, -100%); padding: 6px 8px; background: var(--color-surface); color: var(--color-text); border: 2px solid var(--color-text); line-height: 0; }
+.tag .bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 6px; height: 6px; margin-left: -3px; background: var(--color-text); }
+.tag .bubble svg { display: block; fill: currentColor; }
+.tag.blocked .bubble { color: var(--color-danger); border-color: var(--color-danger); }
+.tag.blocked .bubble::after { background: var(--color-danger); }
+.tag .ring { position: absolute; transform: translateX(-50%); border: 3px solid var(--color-accent); border-radius: 50%; }
+
+/* Banners are one plain line here, without a coloured edge. */
+.roombar, .tabs, #banners { flex: none; }
+.room .banner { padding: 0 var(--space-4); min-height: var(--size-target); border-left: 0; background: var(--color-surface-2); font-size: var(--text-sm); }
+.room .banner strong { font-weight: 400; }
+.room .banner p { flex: 1 1 200px; }
+.room .banner .btn { background: var(--color-surface); }
+
+@media (max-width: 900px) {
+  .tabs { display: flex; border-bottom: 1px solid var(--color-border); }
+  .tabs button { flex: 1; min-height: var(--size-target); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--color-text-muted); font-size: var(--text-sm); cursor: pointer; }
+  .tabs button[aria-pressed="true"] { color: var(--color-text); border-color: var(--color-accent); font-weight: 600; }
+  .roomgrid { display: flex; flex-direction: column; }
+  .chatcol { flex: 1; border-right: 0; }
+  .officecol { flex: 1; display: flex; flex-direction: column; }
+  .office { flex: 1; height: auto; min-height: 0; }
+  .roomgrid[data-tab="chat"] > .officecol, .roomgrid[data-tab="office"] > .chatcol { display: none; }
+}
