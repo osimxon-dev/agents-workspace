@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olam: sign in</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<header class="appbar"><a class="brand" data-keep href="index.html" data-i18n="app.name"></a></header>
+<main class="page narrow" data-main>
+  <section data-step="signin" class="stack">
+    <h1 data-i18n="auth.title"></h1>
+    <p class="banner" id="invitenote" data-i18n="auth.invite" hidden></p>
+    <button class="btn primary" type="button" id="google" data-i18n="auth.google" data-write></button>
+    <form id="emailform" novalidate>
+      <label class="field"><span data-i18n="auth.email"></span><input type="email" id="email" autocomplete="email"></label>
+      <p class="error-text" id="emailerror" role="alert" data-i18n="auth.emailError" hidden></p>
+      <p role="status" id="sent" data-i18n="auth.emailSent" hidden></p>
+      <button class="btn" data-i18n="auth.emailSend" data-write></button>
+    </form>
+  </section>
+
+  <form data-step="room" class="stack" hidden>
+    <p class="hint"><span data-i18n="onboard.step"></span> 1 / 3</p>
+    <h1 tabindex="-1" data-i18n="onboard.room.title"></h1>
+    <label class="field"><span data-i18n="onboard.room.label"></span><input type="text" required data-i18n-value="onboard.room.default"></label>
+    <fieldset><legend data-i18n="onboard.visibility"></legend>
+      <label class="choice"><input type="radio" name="vis" checked><span data-i18n="visibility.private"></span></label>
+      <label class="choice"><input type="radio" name="vis"><span data-i18n="visibility.link"></span></label>
+      <label class="choice"><input type="radio" name="vis"><span data-i18n="visibility.public"></span></label>
+    </fieldset>
+    <button class="btn primary" data-i18n="common.continue" data-write></button>
+  </form>
+
+  <form data-step="team" class="stack" hidden>
+    <p class="hint"><span data-i18n="onboard.step"></span> 2 / 3</p>
+    <h1 tabindex="-1" data-i18n="onboard.team.title"></h1>
+    <label class="choice"><input type="radio" name="team" checked><span><strong data-i18n="onboard.team.web"></strong><br><span class="hint" data-i18n="onboard.team.webDesc"></span></span></label>
+    <label class="choice"><input type="radio" name="team"><span><strong data-i18n="onboard.team.text"></strong><br><span class="hint" data-i18n="onboard.team.textDesc"></span></span></label>
+    <button class="btn primary" data-i18n="common.continue" data-write></button>
+  </form>
+
+  <form data-step="command" class="stack" hidden>
+    <p class="hint"><span data-i18n="onboard.step"></span> 3 / 3</p>
+    <h1 tabindex="-1" data-i18n="onboard.command.title"></h1>
+    <p data-i18n="onboard.command.hint"></p>
+    <textarea rows="3" id="first" data-i18n-aria-label="onboard.command.title"></textarea>
+    <button class="btn primary" data-i18n="onboard.enter" data-write></button>
+  </form>
+</main>
+<script src="assets/i18n.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const state = Olam.page({ states: ['loading', 'error', 'offline'] });
+  if (state === 'normal' || state === 'offline') {
+    const $ = (id) => document.getElementById(id);
+    const show = (name) => {
+      document.querySelectorAll('[data-step]').forEach((s) => { s.hidden = s.dataset.step !== name; });
+      document.querySelector(`[data-step="${name}"] h1`).focus();
+    };
+    const invited = Olam.q.get('invite') === '1';
+    $('invitenote').hidden = !invited;
+    // An invited person joins the existing room and skips setup.
+    const signedIn = () => (invited ? location.assign(Olam.href('room.html?step=approval')) : show('room'));
+    $('google').onclick = signedIn;
+    $('emailform').onsubmit = (e) => {
+      e.preventDefault();
+      const ok = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('email').value);
+      $('emailerror').hidden = ok;
+      $('sent').hidden = !ok;
+      $('email').setAttribute('aria-invalid', String(!ok));
+      if (!ok) $('email').focus();
+      else setTimeout(signedIn, 1200); // stands in for opening the emailed link
+    };
+    const next = { room: 'team', team: 'command' };
+    document.querySelectorAll('form[data-step]').forEach((form) => {
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        if (next[form.dataset.step]) show(next[form.dataset.step]);
+        else location.assign(Olam.href('room.html?step=new'));
+      };
+    });
+    $('first').value = Olam.t('demo.command');
+    if (Olam.q.get('at')) show(Olam.pick('at', ['room', 'team', 'command'], 'room'));
+  }
+</script>
+</body>
+</html>

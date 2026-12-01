@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olam: settings</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<header class="appbar">
+  <a class="brand" data-keep href="index.html" data-i18n="app.name"></a>
+  <nav><a data-keep href="world.html" data-i18n="nav.rooms"></a></nav>
+</header>
+<main class="page stack" data-main>
+  <h1 data-i18n="settings.title"></h1>
+  <div id="statebanner"></div>
+
+  <section class="card">
+    <h2 data-i18n="settings.keys"></h2>
+    <p class="hint" data-i18n="settings.keyHint"></p>
+    <div class="row spread" id="saved"><code>anthropic ····7Q2f</code>
+      <button class="btn" type="button" id="delkey" data-i18n="common.delete" data-write></button></div>
+    <p class="hint" id="demo" data-i18n="settings.keyDemo" hidden></p>
+    <label class="field"><span data-i18n="settings.keyNew"></span><input type="password" autocomplete="off"></label>
+    <button class="btn" type="button" data-i18n="settings.keyAdd" data-write></button>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="settings.usage"></h2>
+    <table id="usage">
+      <thead><tr><th scope="col" data-i18n="settings.usageKind"></th><th scope="col" data-i18n="room.tokens"></th><th scope="col" data-i18n="settings.usageCost"></th></tr></thead>
+      <tbody><tr><td>LLM</td><td>158 900</td><td>0.84</td></tr><tr><td>TTS</td><td>0</td><td>0.00</td></tr></tbody>
+    </table>
+    <p class="hint" id="nousage" data-i18n="settings.usageEmpty" hidden></p>
+  </section>
+
+  <section class="card">
+    <label class="field"><span data-i18n="settings.language"></span>
+      <select id="language"><option value="uz">Oʻzbekcha</option><option value="en">English</option><option value="ru">Русский</option></select></label>
+    <label class="field"><span data-i18n="settings.theme"></span>
+      <select id="themesel"><option value="" data-i18n="settings.themeSystem"></option><option value="light" data-i18n="settings.themeLight"></option><option value="dark" data-i18n="settings.themeDark"></option></select></label>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="settings.voice"></h2>
+    <div id="micbanner"></div>
+    <label class="field"><span data-i18n="settings.input"></span><select id="device"><option data-i18n="settings.defaultDevice"></option></select></label>
+    <label class="choice"><input type="checkbox" checked><span data-i18n="settings.botSpeech"></span></label>
+    <p class="hint" data-i18n="voice.privacy"></p>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="settings.account"></h2>
+    <button class="btn danger" type="button" id="delaccount" data-i18n="settings.deleteAccount" data-write></button>
+  </section>
+
+  <dialog id="confirm" aria-labelledby="confirmtext">
+    <p id="confirmtext" data-i18n="settings.deleteConfirm"></p>
+    <form method="dialog" class="row spread">
+      <button class="btn" data-i18n="common.cancel" autofocus></button>
+      <button class="btn danger" data-i18n="common.delete"></button>
+    </form>
+  </dialog>
+</main>
+<script src="assets/i18n.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const state = Olam.page({ states: ['empty', 'loading', 'error', 'offline', 'budget', 'mic'] });
+  const $ = (id) => document.getElementById(id);
+  if ($('language')) {
+    $('language').value = Olam.lang;
+    $('language').onchange = (e) => Olam.reload('lang', e.target.value);
+    $('themesel').value = Olam.q.get('theme') || '';
+    $('themesel').onchange = (e) => Olam.reload('theme', e.target.value);
+    $('delaccount').onclick = () => $('confirm').showModal();
+    const noKey = () => { $('saved').hidden = true; $('demo').hidden = false; };
+    $('delkey').onclick = noKey;
+    if (state === 'empty') { noKey(); $('usage').hidden = true; $('nousage').hidden = false; }
+    if (state === 'budget') $('statebanner').innerHTML = Olam.banner('danger', 'state.budget.title', 'state.budget.body');
+    if (state === 'mic') {
+      $('micbanner').innerHTML = Olam.banner('danger', 'state.mic.title', 'state.mic.body');
+      $('device').disabled = true;
+    }
+  }
+</script>
+</body>
+</html>

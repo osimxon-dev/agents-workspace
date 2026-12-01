@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olam mockups: desktop and 375 px</title>
+<link rel="stylesheet" href="assets/ui.css">
+<style>
+  .frames { display: flex; gap: 16px; align-items: flex-start; overflow-x: auto; }
+  .frames iframe { border: 1px solid var(--color-border-strong); background: var(--color-bg); height: 800px; flex: none; }
+</style>
+</head>
+<body>
+<header class="appbar"><span class="brand">Olam mockups</span></header>
+<main style="padding:16px">
+  <div class="row">
+    <label>screen <select id="screen">
+      <option value="index.html">1 landing</option>
+      <option value="auth.html">2 sign in and setup</option>
+      <option value="world.html">3 rooms</option>
+      <option value="room.html?step=new" selected>4 room</option>
+      <option value="bot.html">5 bot editor</option>
+      <option value="artifact.html">6 artifact</option>
+      <option value="settings.html">7 settings</option>
+    </select></label>
+    <label>language <select id="lang"><option>uz</option><option>en</option><option>ru</option></select></label>
+  </div>
+  <p>Scenario: start at screen 2, then follow the buttons. The room's "mockup" menu jumps to any step or state.</p>
+  <div class="frames">
+    <iframe id="desktop" title="desktop 1280 px" width="1280"></iframe>
+    <iframe id="phone" title="phone 375 px" width="375"></iframe>
+  </div>
+</main>
+<script>
+  const screen = document.getElementById('screen');
+  const lang = document.getElementById('lang');
+  const load = () => {
+    const url = screen.value + (screen.value.includes('?') ? '&' : '?') + 'lang=' + lang.value;
+    document.getElementById('desktop').src = url;
+    document.getElementById('phone').src = url;
+  };
+  screen.onchange = lang.onchange = load;
+  load();
+</script>
+</body>
+</html>

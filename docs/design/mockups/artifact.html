@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olam: file</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<header class="appbar">
+  <a class="brand" data-keep href="index.html" data-i18n="app.name"></a>
+  <nav><a data-keep href="room.html?step=done" data-i18n="nav.back"></a></nav>
+</header>
+<main class="page stack" data-main>
+  <h1 id="filename"></h1>
+  <p class="hint"><span data-i18n="files.by"></span>: <span id="author"></span> · <span data-i18n="files.version"></span> <span id="version"></span></p>
+  <div class="row">
+    <button class="btn" type="button" data-show="preview" aria-pressed="true" data-i18n="artifact.preview"></button>
+    <button class="btn" type="button" data-show="source" aria-pressed="false" data-i18n="artifact.source"></button>
+    <button class="btn" type="button" id="copy" data-i18n="common.copy"></button>
+    <button class="btn primary" type="button" data-i18n="artifact.download" data-write></button>
+  </div>
+  <p class="banner" id="sandboxnote" data-i18n="artifact.sandbox"></p>
+  <div id="preview"></div>
+  <pre id="source" tabindex="0" hidden></pre>
+</main>
+<script src="assets/i18n.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  Olam.page({ states: ['empty', 'loading', 'error', 'offline', 'forbidden'], empty: ['files.empty', 'room.resultHere'] });
+  const preview = document.getElementById('preview');
+  if (preview) {
+    const md = Olam.q.get('kind') === 'md';
+    const heading = Olam.esc(Olam.t('artifact.sampleHeading'));
+    const body = Olam.esc(Olam.t('artifact.sampleBody'));
+    const source = md
+      ? `# ${Olam.t('artifact.sampleHeading')}\n\n${Olam.t('artifact.sampleBody')}\n`
+      : `<!doctype html>\n<meta charset="utf-8">\n<h1>${heading}</h1>\n<p>${body}</p>\n`;
+    document.getElementById('filename').textContent = Olam.t(md ? 'demo.fileText' : 'demo.fileHtml');
+    document.getElementById('author').textContent = md ? 'Navo' : 'Usta';
+    document.getElementById('version').textContent = md ? '1' : '2';
+    document.getElementById('sandboxnote').hidden = md;
+    document.getElementById('source').textContent = source;
+    if (md) {
+      preview.innerHTML = `<article class="card"><h2>${heading}</h2><p>${body}</p></article>`;
+    } else {
+      // Production loads a signed URL from a separate artifact origin. Never allow-same-origin.
+      const frame = document.createElement('iframe');
+      frame.className = 'preview';
+      frame.setAttribute('sandbox', 'allow-scripts');
+      frame.title = Olam.t('artifact.preview');
+      frame.srcdoc = source;
+      preview.append(frame);
+    }
+    document.querySelectorAll('[data-show]').forEach((b) => {
+      b.onclick = () => {
+        preview.hidden = b.dataset.show !== 'preview';
+        document.getElementById('source').hidden = b.dataset.show !== 'source';
+        document.querySelectorAll('[data-show]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      };
+    });
+    document.getElementById('copy').onclick = () => navigator.clipboard?.writeText(source);
+  }
+</script>
+</body>
+</html>

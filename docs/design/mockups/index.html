@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olam</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<header class="appbar">
+  <a class="brand" data-keep href="index.html" data-i18n="app.name"></a>
+  <nav><a data-keep href="auth.html" data-i18n="nav.signIn"></a></nav>
+</header>
+<main class="page stack" data-main>
+  <section>
+    <h1 data-i18n="landing.title"></h1>
+    <p data-i18n="landing.body"></p>
+    <p class="row">
+      <a class="btn primary" data-keep href="auth.html" data-i18n="landing.start"></a>
+      <a class="btn" data-keep href="world.html?scope=public" data-i18n="landing.public"></a>
+    </p>
+  </section>
+  <section>
+    <h2 data-i18n="landing.sample"></h2>
+    <iframe class="sample" id="sample" tabindex="0" data-i18n-title="landing.sample"></iframe>
+  </section>
+  <ul>
+    <li data-i18n="landing.how.plan"></li>
+    <li data-i18n="landing.how.review"></li>
+    <li data-i18n="landing.how.stop"></li>
+  </ul>
+</main>
+<script src="assets/i18n.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  Olam.page({ states: ['loading', 'error', 'offline'] });
+  const frame = document.getElementById('sample');
+  if (frame) frame.src = Olam.href('room.html?embed=1&step=review');
+</script>
+</body>
+</html>

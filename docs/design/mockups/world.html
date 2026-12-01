@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olam: rooms</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<header class="appbar">
+  <a class="brand" data-keep href="index.html" data-i18n="app.name"></a>
+  <nav><a data-keep href="settings.html" data-i18n="nav.settings"></a></nav>
+</header>
+<main class="page" data-main>
+  <div class="row spread">
+    <h1 data-i18n="world.title"></h1>
+    <a class="btn primary" data-keep href="auth.html?at=room" data-i18n="world.create"></a>
+  </div>
+  <div class="row spread">
+    <div class="row" role="group">
+      <button class="btn" type="button" data-scope="mine" data-i18n="world.mine"></button>
+      <button class="btn" type="button" data-scope="public" data-i18n="world.public"></button>
+    </div>
+    <div class="row" role="group">
+      <button class="btn" type="button" data-view="map" aria-pressed="true" data-i18n="world.map"></button>
+      <button class="btn" type="button" data-view="list" aria-pressed="false" data-i18n="world.list"></button>
+    </div>
+  </div>
+  <ul class="map" id="rooms"></ul>
+</main>
+<script src="assets/i18n.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  Olam.page({
+    states: ['empty', 'loading', 'error', 'offline'],
+    empty: ['world.empty.title', 'world.empty.body',
+      `<a class="btn primary" href="${Olam.href('auth.html?at=room')}">${Olam.t('world.create')}</a>`],
+  });
+  const list = document.getElementById('rooms');
+  if (list) {
+    let scope = Olam.pick('scope', ['mine', 'public'], 'mine');
+    const card = (name, working, url) => `<li class="card"><div class="thumb" aria-hidden="true"></div>
+      <h2>${Olam.esc(name)}</h2>
+      <p><span class="status ${working ? 'working' : ''}">${Olam.t(working ? 'world.working' : 'world.quiet')}</span> · ${Olam.t('world.botCount')}</p>
+      <a class="btn" href="${Olam.href(url)}" aria-label="${Olam.esc(Olam.t('common.open') + ': ' + name)}">${Olam.t('common.open')}</a></li>`;
+    const draw = () => {
+      document.querySelectorAll('[data-scope]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scope === scope)));
+      list.innerHTML = scope === 'mine'
+        ? card(Olam.t('room.name'), true, 'room.html?step=running')
+          + card(Olam.t('onboard.team.text'), false, 'room.html?step=new')
+        : card(Olam.t('onboard.team.web'), true, 'room.html?step=review&state=readonly');
+    };
+    document.querySelectorAll('[data-scope]').forEach((b) => { b.onclick = () => { scope = b.dataset.scope; draw(); }; });
+    document.querySelectorAll('[data-view]').forEach((b) => {
+      b.onclick = () => {
+        list.classList.toggle('aslist', b.dataset.view === 'list');
+        document.querySelectorAll('[data-view]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      };
+    });
+    draw();
+  }
+</script>
+</body>
+</html>

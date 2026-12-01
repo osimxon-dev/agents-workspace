@@ -1,0 +1,1 @@
+The team is dividing up the tasks listed below. For each task, say how well your role fits it: fit from 0 (not your area) to 1 (exactly your job), with a one-sentence reason. Be honest; a low score for work outside your role is more useful than a high one.

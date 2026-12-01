@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olam: bot</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<header class="appbar">
+  <a class="brand" data-keep href="index.html" data-i18n="app.name"></a>
+  <nav><a data-keep href="room.html?step=new" data-i18n="nav.back"></a></nav>
+</header>
+<main class="page narrow" data-main>
+  <h1 id="title" data-i18n="bot.title"></h1>
+  <form id="botform" novalidate>
+    <label class="field"><span data-i18n="bot.name"></span><input type="text" id="name" value="Navo"></label>
+    <p class="error-text" id="nameerror" role="alert" data-i18n="bot.nameError" hidden></p>
+    <label class="field"><span data-i18n="bot.role"></span><input type="text" id="role" data-i18n-value="bot.roleValue"></label>
+    <label class="field"><span data-i18n="bot.instructions"></span><textarea rows="4" id="instructions"></textarea></label>
+    <label class="field"><span data-i18n="bot.model"></span><select><option>claude-sonnet-5-5</option><option>claude-opus-5-5</option></select></label>
+    <fieldset><legend data-i18n="bot.sprite"></legend>
+      <div class="sprites">
+        <label class="choice"><i aria-hidden="true"></i><input type="radio" name="sprite" checked aria-label="1"></label>
+        <label class="choice"><i aria-hidden="true"></i><input type="radio" name="sprite" aria-label="2"></label>
+        <label class="choice"><i aria-hidden="true"></i><input type="radio" name="sprite" aria-label="3"></label>
+        <label class="choice"><i aria-hidden="true"></i><input type="radio" name="sprite" aria-label="4"></label>
+      </div>
+    </fieldset>
+    <label class="field"><span data-i18n="bot.voice"></span><select><option>A</option><option>B</option></select></label>
+    <fieldset><legend data-i18n="bot.tools"></legend>
+      <label class="choice"><input type="checkbox" checked><span data-i18n="bot.tool.artifacts"></span></label>
+      <label class="choice"><input type="checkbox"><span data-i18n="bot.tool.web"></span></label>
+    </fieldset>
+    <label class="choice"><input type="checkbox" id="coord" aria-describedby="coordhint"><span data-i18n="bot.coordinator"></span></label>
+    <p class="hint" id="coordhint" data-i18n="bot.coordinatorHint"></p>
+    <label class="choice"><input type="checkbox" checked><span data-i18n="bot.enabled"></span></label>
+    <div class="row spread">
+      <button class="btn primary" data-i18n="common.save" data-write></button>
+      <button class="btn" type="button" id="delete" data-i18n="common.delete" data-write></button>
+    </div>
+  </form>
+</main>
+<script src="assets/i18n.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  Olam.page({ states: ['loading', 'error', 'offline', 'forbidden'] });
+  const form = document.getElementById('botform');
+  if (form) {
+    const name = document.getElementById('name');
+    const back = () => location.assign(Olam.href('room.html?step=new'));
+    document.getElementById('instructions').value = Olam.t('bot.instructionsValue');
+    if (Olam.q.get('new') === '1') {
+      document.getElementById('title').textContent = Olam.t('bot.new');
+      name.value = '';
+      document.getElementById('role').value = '';
+      document.getElementById('instructions').value = '';
+      document.getElementById('delete').hidden = true;
+    }
+    document.getElementById('delete').onclick = back;
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const ok = name.value.trim() !== '';
+      document.getElementById('nameerror').hidden = ok;
+      name.setAttribute('aria-invalid', String(!ok));
+      ok ? back() : name.focus();
+    };
+  }
+</script>
+</body>
+</html>
