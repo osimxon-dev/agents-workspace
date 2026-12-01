@@ -70,11 +70,6 @@
     speaking = step === 'running' && state === 'normal' ? owners.t2 : null;
     if (speaking) micOn = true;
     if (!active()) queued = false;
-    if (view.near && view.near[0] === view.near[1]) {
-      view.bots[view.near[0]] = 'working';
-      delete view.near;
-    }
-    speaking = step === 'running' && state === 'normal';
   }
 
   function go(next) {

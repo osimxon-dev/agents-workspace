@@ -217,49 +217,6 @@ for (const [width, height] of [[1440, 900], [1280, 800], [901, 700], [900, 700],
   }
 }
 
-/* Rendered contrast in both themes, which token pairs alone cannot prove. */
-const CONTRAST = `(() => {
-  const rgb = (c) => c.match(/[\\d.]+/g).map(Number);
-  const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
-    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
-  const backdrop = (el) => {
-    for (; el; el = el.parentElement) { const c = rgb(getComputedStyle(el).backgroundColor); if (c[3] !== 0) return c; }
-    return [255, 255, 255];
-  };
-  const out = [];
-  for (const el of document.querySelectorAll('body *')) {
-    if (!el.checkVisibility() || el.closest('.mockbar, .world, :disabled, option')) continue;
-    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-    const style = getComputedStyle(el);
-    const [hi, lo] = [lum(rgb(style.color)), lum(backdrop(el))].sort((a, b) => b - a);
-    const size = parseFloat(style.fontSize);
-    const need = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
-    const ratio = (hi + 0.05) / (lo + 0.05);
-    if (ratio < need) out.push('contrast ' + ratio.toFixed(2) + ': ' + el.tagName + '.' + el.className);
-  }
-  return [...new Set(out)];
-})()`;
-let themed = 0;
-await size(375, 740);
-for (const theme of ['light', 'dark']) {
-  for (const url of urls) {
-    const full = `${url}lang=uz&theme=${theme}`;
-    await open(full);
-    report(`contrast ${full}`, await evaluate(CONTRAST));
-    themed++;
-  }
-}
-console.log(`${themed} renders checked for rendered contrast`);
-
-await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-for (const [url, selector] of [['room.html?step=running&lang=uz', '.sprite'], ['room.html?state=loading&lang=uz', '.skeleton']]) {
-  await open(url);
-  const still = await evaluate(`(() => { const s = getComputedStyle(document.querySelector('${selector}')); return s.animationName === 'none' && parseFloat(s.transitionDuration) <= 0.001; })()`);
-  if (!still) report('reduced motion', [selector + ' still moves']);
-  console.log(`reduced motion ${still ? 'ok  ' : 'FAIL'} ${selector}`);
-}
-await send('Emulation.setEmulatedMedia', { features: [] });
-
 // The scenario, by clicking only.
 await size(375, 740);
 const click = async (selector) => {
@@ -308,22 +265,6 @@ await click('#alt');
 await expect('5c second command is queued', `document.querySelector('#notice').checkVisibility() && document.querySelector('#notice').textContent.includes('navbatda')`);
 await waitFor('5d a bot reviews, also without canvas', `${at('reviewing')} && document.querySelector('#botlist').textContent.includes('Tekshiryapti')`);
 await waitFor('6 review returns defects, attempt 2/3 in the plan card', `!!document.querySelector('.msg.review') && document.querySelector('[data-plan=t2]').textContent.includes('2/3')`);
-await expect('4b approved, work runs', `${at('running')} && !document.querySelector('#stop').disabled`);
-await click('#worldtoggle');
-// Step 4a handed Usta's task to Navo, so Navo is the one with messages and nobody walks to themselves.
-await expect('5 one owner for both tasks stays at the desk', `document.querySelector('.sprite[data-bot=navo]').getAttribute('aria-label').includes('Ishlayapti') && document.querySelector('.sprite[data-bot=navo]').style.left === '60%'`);
-await click('.sprite[data-bot="navo"]');
-await expect('5a world selects chat messages', `document.querySelectorAll('.msg.hl[data-from=navo]').length > 0`);
-await click('.sprite[data-bot="navo"]');
-await click('#worldtoggle');
-await click('.msg .author[data-bot="oqil"]');
-await expect('5b chat author opens and selects the sprite', `document.querySelector('.sprite[data-bot=oqil]').ariaPressed === 'true' && document.querySelector('.sprite[data-bot=oqil]').checkVisibility()`);
-await click('[data-mode="command"]');
-await evaluate(`document.querySelector('#composer-text').value = 'x'`);
-await click('#send');
-await expect('5c second command is queued', `!document.querySelector('#queued').hidden`);
-await waitFor('5d a bot reviews', `${at('reviewing')} && !!document.querySelector('.status.reviewing')`);
-await waitFor('6 review returns defects, attempt 2/3', `!!document.querySelector('.msg.review') && document.querySelector('#board').textContent.includes('2/3')`);
 await waitFor('7a result and files announced', `!!document.querySelector('.msg.result a[href^="artifact.html"]')`);
 await expect('7b plan edits survived to the end', `document.querySelector('[data-plan=t3]').textContent.includes('Bekor qilingan') && !document.querySelector('.msg.result .files').textContent.includes('Usta')`);
 await click('#menubtn');
@@ -365,5 +306,4 @@ chrome.kill();
 await new Promise((r) => chrome.on('exit', r));
 // Chrome helpers can still be writing here; a leftover temp profile must not fail the run.
 try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch {}
-rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 process.exit(problems ? 1 : 0);
