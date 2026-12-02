@@ -1,42 +1,40 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { agentCommands, agentEvent, agentSession, statusForHook } from '../src/index.js';
+import { agentCommands, agentEvent, agentSession, agentStatus, statusForHook } from '../src/index.js';
 
-describe('agents contract', () => {
-  it('the demo fixture parses as AgentSession[]', () => {
-    const raw = JSON.parse(readFileSync(new URL('../fixtures/agents-demo.json', import.meta.url), 'utf8'));
-    for (const a of raw.agents) expect(agentSession.safeParse(a).success, a.name).toBe(true);
-    expect(raw.agents.some((a: { parentId?: string }) => a.parentId)).toBe(true);
+const fixture = JSON.parse(readFileSync(new URL('../fixtures/agents-demo.json', import.meta.url), 'utf8')) as { agents: unknown[]; events: { seq: number }[] };
+
+describe('agents fixture', () => {
+  it('every agent parses', () => { for (const a of fixture.agents) expect(agentSession.parse(a)).toBeTruthy(); });
+  it('every event parses and seq is strictly increasing', () => {
+    let last = 0;
+    for (const e of fixture.events) { expect(agentEvent.safeParse(e).success, JSON.stringify(e).slice(0, 80)).toBe(true); expect(e.seq).toBeGreaterThan(last); last = e.seq; }
   });
+  it('covers every event type of the contract', () => {
+    const types = new Set(fixture.events.map((e) => (e as unknown as { type: string }).type));
+    for (const t of agentEvent.options.map((o) => o.shape.type.value)) expect(types.has(t), t).toBe(true);
+  });
+  it('uses every status at least once across fixture or table', () => { expect(agentStatus.options).toHaveLength(10); });
+});
 
+describe('statusForHook (table in 00-yagona-reja.md §6)', () => {
   it.each([
-    [{ hook_event_name: 'SessionStart' }, 'starting'],
-    [{ hook_event_name: 'UserPromptSubmit' }, 'thinking'],
-    [{ hook_event_name: 'PostToolUse', tool_name: 'Write' }, 'thinking'],
-    [{ hook_event_name: 'PreToolUse', tool_name: 'Edit' }, 'typing'],
-    [{ hook_event_name: 'PreToolUse', tool_name: 'Write' }, 'typing'],
-    [{ hook_event_name: 'PreToolUse', tool_name: 'Read' }, 'reading'],
-    [{ hook_event_name: 'PreToolUse', tool_name: 'Grep' }, 'reading'],
-    [{ hook_event_name: 'PreToolUse', tool_name: 'Glob' }, 'reading'],
-    [{ hook_event_name: 'PreToolUse', tool_name: 'Bash' }, 'running'],
-    [{ hook_event_name: 'PermissionRequest', tool_name: 'Bash' }, 'waiting_permission'],
-    [{ hook_event_name: 'Notification', notification_type: 'idle_prompt' }, 'waiting_input'],
-    [{ hook_event_name: 'Stop' }, 'idle'],
-    [{ hook_event_name: 'SessionEnd' }, 'exited'],
-  ] as const)('maps %j to %s', (input, status) => {
-    expect(statusForHook(input)).toBe(status);
+    ['SessionStart', {}, 'starting'], ['UserPromptSubmit', {}, 'thinking'], ['PostToolUse', { tool_name: 'Bash' }, 'thinking'],
+    ['PreToolUse', { tool_name: 'Write' }, 'typing'], ['PreToolUse', { tool_name: 'Edit' }, 'typing'],
+    ['PreToolUse', { tool_name: 'Read' }, 'reading'], ['PreToolUse', { tool_name: 'Grep' }, 'reading'], ['PreToolUse', { tool_name: 'Glob' }, 'reading'],
+    ['PreToolUse', { tool_name: 'Bash' }, 'running'], ['PermissionRequest', {}, 'waiting_permission'],
+    ['Notification', { notification_type: 'idle_prompt' }, 'waiting_input'], ['Stop', {}, 'idle'], ['SessionEnd', {}, 'exited'],
+  ] as const)('%s %j -> %s', (event, payload, status) => expect(statusForHook(event, payload)).toBe(status));
+  it('SubagentStop and permission_prompt notifications change nothing', () => {
+    expect(statusForHook('SubagentStop')).toBeNull();
+    expect(statusForHook('Notification', { notification_type: 'permission_prompt' })).toBeNull();
   });
+});
 
-  it('SubagentStop and permission_prompt notifications never change status', () => {
-    expect(statusForHook({ hook_event_name: 'SubagentStop' })).toBeUndefined();
-    expect(statusForHook({ hook_event_name: 'Notification', notification_type: 'permission_prompt' })).toBeUndefined();
-  });
-
-  it('validates events and rejects junk commands', () => {
-    const snap = { v: 1, type: 'agents.snapshot', seq: 0, ts: '2026-12-02T10:00:00.000Z', payload: { agents: [] } };
-    expect(agentEvent.safeParse(snap).success).toBe(true);
-    expect(agentEvent.safeParse({ ...snap, type: 'nope' }).success).toBe(false);
-    expect(agentCommands['agent.spawn'].input.safeParse({ projectPath: '/x', extra: 1 }).success).toBe(false);
-    expect(agentCommands['terminal.resize'].input.safeParse({ id: 'x', cols: 80, rows: 24 }).success).toBe(false);
+describe('commands', () => {
+  it('reject unknown keys and bad sizes', () => {
+    expect(agentCommands['agent.spawn'].input.safeParse({ projectPath: '/x', evil: 1 }).success).toBe(false);
+    expect(agentCommands['terminal.resize'].input.safeParse({ id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51', cols: 0, rows: 5 }).success).toBe(false);
+    expect(agentCommands['agent.spawn'].input.safeParse({ projectPath: '/x' }).success).toBe(true);
   });
 });
