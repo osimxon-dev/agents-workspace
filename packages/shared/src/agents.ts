@@ -134,6 +134,8 @@ export const agentCommands = {
   'agent.kill': { input: z.strictObject({ id: sessionId }), output: none },
   'agent.resume': { input: z.strictObject({ sessionId }), output: agentSession },
   'terminal.input': { input: z.strictObject({ id: sessionId, data: z.string().max(100_000) }), output: none },
+  /** Output so far (last ~200 KB) for a terminal opened after the agent started. */
+  'terminal.replay': { input: z.strictObject({ id: sessionId }), output: z.object({ data: z.string() }) },
   'terminal.resize': { input: z.strictObject({ id: sessionId, cols: z.number().int().min(10).max(500), rows: z.number().int().min(2).max(200) }), output: none },
   'chat.send': { input: z.strictObject({ text: z.string().min(1).max(20_000), mode: z.enum(['chat', 'command']), to: z.union([z.literal('all'), sessionId]).optional() }), output: chatMessage },
   /** Only valid when the request had `answerable: true`. */
@@ -151,3 +153,11 @@ export type AgentCommandOutput<C extends AgentCommand> = z.infer<(typeof agentCo
 
 /** IPC channel on which main pushes AgentEvents to the renderer. */
 export const AGENT_EVENT_CHANNEL = 'olam:agent-event';
+
+/** Shape of `window.olam.agents`, exposed by the preload script. Every command returns a result, never throws. */
+export type AgentResult<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
+export interface AgentsBridge {
+  invoke<C extends AgentCommand>(command: C, input: AgentCommandInput<C>): Promise<AgentResult<AgentCommandOutput<C>>>;
+  /** Returns an unsubscribe function. */
+  onEvent(listener: (event: AgentEvent) => void): () => void;
+}

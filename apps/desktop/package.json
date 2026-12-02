@@ -9,7 +9,10 @@
     "typecheck": "tsc -p tsconfig.json",
     "build": "electron-vite build",
     "smoke": "install-electron && electron .",
-    "postinstall": "install-electron"
+    "postinstall": "install-electron && node scripts/rebuild-pty.mjs --soft",
+    "test": "vitest run",
+    "rebuild:pty": "node scripts/rebuild-pty.mjs",
+    "smoke:agent": "node scripts/smoke-agent.mjs"
   },
   "devDependencies": {
     "@olam/shared": "workspace:*",
@@ -17,7 +20,12 @@
     "@types/node": "^22.20.7",
     "electron": "45.5.0",
     "electron-vite": "6.0.0",
+    "node-gyp": "^11.5.0",
     "typescript": "~5.9.3",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "node-pty": "1.1.0"
   }
 }
