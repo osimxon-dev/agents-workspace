@@ -8,6 +8,8 @@ allowBuilds:
   esbuild: true
   # Optional native speed-up pulled in by bullmq; the JS fallback is enough.
   msgpackr-extract: false
+  # node-pty is built for Electron's ABI by apps/desktop/scripts/rebuild-pty.mjs, not for plain node.
+  node-pty: false
 
 minimumReleaseAgeExclude:
   - '@anthropic-ai/sdk@1.15.0'

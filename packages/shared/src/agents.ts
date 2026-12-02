@@ -1,0 +1,163 @@
+// Agent sessions: real `claude` CLI sessions shown as characters in one shared office.
+// Contract between main (Runtime) and renderer (UI/UX). Source of truth: docs/roadmap/00-yagona-reja.md §6.
+// Only the Runtime agent edits this file; UI requests go to docs/contract-requests/ui-<topic>.md.
+import { z } from 'zod';
+import { locale, timestamp } from './models.js';
+
+/** Claude session UUID (`claude --session-id <uuid>`). Not a v7 id. */
+export const sessionId = z.uuid();
+const evId = z.string().min(1).max(100);
+
+export const agentStatus = z.enum([
+  'starting', 'thinking', 'typing', 'reading', 'running',
+  'waiting_permission', 'waiting_input', 'idle', 'exited', 'error',
+]);
+export type AgentStatus = z.infer<typeof agentStatus>;
+
+export const agentActivity = z.object({
+  tool: z.string(),
+  /** File path, command or pattern, shortened for display. */
+  target: z.string().max(300).optional(),
+});
+
+export const agentSession = z.object({
+  id: sessionId,
+  name: z.string().min(1),
+  role: z.string(),
+  projectPath: z.string().min(1),
+  spriteKey: z.string().min(1),
+  status: agentStatus,
+  activity: agentActivity.optional(),
+  /** 0..100, from the transcript when available. */
+  contextLeftPct: z.number().min(0).max(100).optional(),
+  /** Sub-agents point at the session that started them. */
+  parentId: sessionId.optional(),
+  isCoordinator: z.boolean(),
+  worktreePath: z.string().optional(),
+  startedAt: timestamp,
+});
+export type AgentSession = z.infer<typeof agentSession>;
+
+/** Hook event -> status (table in 00-yagona-reja.md §6). `null` = no change. */
+const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
+const READ_TOOLS = new Set(['Read', 'Grep', 'Glob', 'LS']);
+export function statusForHook(
+  event: string,
+  payload: { tool_name?: string; notification_type?: string } = {},
+): AgentStatus | null {
+  switch (event) {
+    case 'SessionStart': return 'starting';
+    case 'UserPromptSubmit':
+    case 'PostToolUse': return 'thinking';
+    case 'PreToolUse': {
+      const tool = payload.tool_name ?? '';
+      if (EDIT_TOOLS.has(tool)) return 'typing';
+      if (READ_TOOLS.has(tool)) return 'reading';
+      if (tool === 'Bash') return 'running';
+      return 'thinking';
+    }
+    case 'PermissionRequest': return 'waiting_permission';
+    case 'Notification': return payload.notification_type === 'idle_prompt' ? 'waiting_input' : null;
+    case 'Stop': return 'idle';
+    case 'SessionEnd': return 'exited';
+    default: return null; // SubagentStop is not idle (spike finding)
+  }
+}
+
+// ---- main -> renderer events ----
+const base = { v: z.literal(1), seq: z.number().int().positive(), ts: timestamp };
+const ev = <T extends string, P extends z.ZodType>(type: T, payload: P) =>
+  z.object({ ...base, type: z.literal(type), payload });
+
+export const permissionAsk = z.object({
+  requestId: evId,
+  sessionId,
+  tool: z.string(),
+  /** What the tool wants to do, shortened. Never contains secrets from the environment. */
+  summary: z.string().max(500),
+  /** True when the answer can be sent through the hook; otherwise the user is pointed at the terminal. */
+  answerable: z.boolean(),
+  requestedAt: timestamp,
+});
+export const chatMessage = z.object({
+  id: evId,
+  from: z.union([z.literal('user'), sessionId]),
+  to: z.union([z.literal('all'), sessionId]),
+  text: z.string().max(20_000),
+  at: timestamp,
+});
+export const agentTask = z.object({
+  id: evId,
+  title: z.string().min(1),
+  status: z.enum(['proposed', 'claimed', 'running', 'review', 'done', 'failed', 'blocked', 'cancelled']),
+  assigneeId: sessionId.optional(),
+});
+export const fileChanged = z.object({ sessionId, path: z.string(), kind: z.enum(['create', 'edit', 'delete']), at: timestamp });
+export const conflict = z.object({ path: z.string(), sessionIds: z.array(sessionId).min(2), at: timestamp });
+export const usage = z.object({
+  sessionId: sessionId.optional(),
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  /** Subscription limit left, when known. Never invented. */
+  limitLeftPct: z.number().min(0).max(100).optional(),
+});
+export const doctorCheck = z.object({
+  id: z.enum(['claude_installed', 'claude_logged_in', 'hooks_work', 'node_pty', 'global_hooks']),
+  ok: z.boolean(),
+  detail: z.string(),
+});
+
+export const agentEvent = z.discriminatedUnion('type', [
+  ev('agents.snapshot', z.object({ agents: z.array(agentSession) })),
+  ev('agent.added', agentSession),
+  ev('agent.updated', z.object({ id: sessionId, patch: agentSession.omit({ id: true }).partial() })),
+  ev('agent.removed', z.object({ id: sessionId, reason: z.enum(['terminal_closed', 'killed', 'session_end', 'error']) })),
+  ev('terminal.data', z.object({ id: sessionId, data: z.string() })),
+  ev('permission.requested', permissionAsk),
+  ev('permission.resolved', z.object({ requestId: evId, allowed: z.boolean(), by: z.enum(['user', 'terminal', 'timeout']) })),
+  ev('chat.message', chatMessage),
+  ev('task.updated', agentTask),
+  ev('file.changed', fileChanged),
+  ev('conflict.detected', conflict),
+  ev('usage.updated', usage),
+  ev('doctor.result', z.object({ checks: z.array(doctorCheck) })),
+]);
+export type AgentEvent = z.infer<typeof agentEvent>;
+
+// ---- renderer -> main commands ----
+const none = z.strictObject({});
+export const agentCommands = {
+  'agent.spawn': {
+    input: z.strictObject({ projectPath: z.string().min(1), role: z.string().optional(), name: z.string().min(1).optional(), spriteKey: z.string().optional() }),
+    output: agentSession,
+  },
+  'agent.kill': { input: z.strictObject({ id: sessionId }), output: none },
+  'agent.resume': { input: z.strictObject({ sessionId }), output: agentSession },
+  'terminal.input': { input: z.strictObject({ id: sessionId, data: z.string().max(100_000) }), output: none },
+  /** Output so far (last ~200 KB) for a terminal opened after the agent started. */
+  'terminal.replay': { input: z.strictObject({ id: sessionId }), output: z.object({ data: z.string() }) },
+  'terminal.resize': { input: z.strictObject({ id: sessionId, cols: z.number().int().min(10).max(500), rows: z.number().int().min(2).max(200) }), output: none },
+  'chat.send': { input: z.strictObject({ text: z.string().min(1).max(20_000), mode: z.enum(['chat', 'command']), to: z.union([z.literal('all'), sessionId]).optional() }), output: chatMessage },
+  /** Only valid when the request had `answerable: true`. */
+  'permission.answer': { input: z.strictObject({ requestId: evId, allow: z.boolean() }), output: none },
+  'change.revert': { input: z.strictObject({ sessionId, paths: z.array(z.string()).optional(), force: z.boolean() }), output: z.object({ conflicts: z.array(z.string()) }) },
+  'doctor.run': { input: none, output: z.object({ checks: z.array(doctorCheck) }) },
+  'projects.list': { input: none, output: z.array(z.object({ path: z.string(), name: z.string(), lastUsedAt: timestamp.optional() })) },
+  'projects.add': { input: z.strictObject({ path: z.string().min(1) }), output: none },
+  'settings.get': { input: none, output: z.object({ locale, skipPermissions: z.boolean() }) },
+  'settings.set': { input: z.strictObject({ locale: locale.optional(), skipPermissions: z.boolean().optional() }), output: none },
+} as const satisfies Record<string, { input: z.ZodType; output: z.ZodType }>;
+export type AgentCommand = keyof typeof agentCommands;
+export type AgentCommandInput<C extends AgentCommand> = z.infer<(typeof agentCommands)[C]['input']>;
+export type AgentCommandOutput<C extends AgentCommand> = z.infer<(typeof agentCommands)[C]['output']>;
+
+/** IPC channel on which main pushes AgentEvents to the renderer. */
+export const AGENT_EVENT_CHANNEL = 'olam:agent-event';
+
+/** Shape of `window.olam.agents`, exposed by the preload script. Every command returns a result, never throws. */
+export type AgentResult<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
+export interface AgentsBridge {
+  invoke<C extends AgentCommand>(command: C, input: AgentCommandInput<C>): Promise<AgentResult<AgentCommandOutput<C>>>;
+  /** Returns an unsubscribe function. */
+  onEvent(listener: (event: AgentEvent) => void): () => void;
+}
