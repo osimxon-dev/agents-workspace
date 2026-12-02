@@ -1,0 +1,4 @@
+{ "name":"spike-claude-cli","private":true,"version":"0.0.0","main":"main.js",
+  "scripts":{"start":"electron .","probe":"node probe.js"},
+  "dependencies":{"node-pty":"^1.1.0","@xterm/xterm":"^6.0.0"},
+  "devDependencies":{"electron":"^45.6.0","@electron/rebuild":"^3.7.0"} }
