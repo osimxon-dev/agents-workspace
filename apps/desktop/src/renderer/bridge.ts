@@ -1,0 +1,98 @@
+// One interface for the renderer: the real preload bridge, or a demo bridge that plays fixtures.
+import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession, AgentsBridge } from '@olam/shared';
+import { DEMO_AGENTS, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from './fixtures/demo';
+
+export interface Bridge extends AgentsBridge {
+  /** True when no Electron preload is present and fixtures are played instead. */
+  readonly demo: boolean;
+}
+
+function createDemoBridge(): Bridge {
+  const listeners = new Set<(e: AgentEvent) => void>();
+  let seq = 1;
+  let agents = DEMO_AGENTS.map((a) => ({ ...a }));
+  const emit = (e: AgentEvent): void => { for (const l of listeners) l(e); };
+  const ts = (): string => new Date().toISOString();
+  const typed = new Map<string, string>();
+
+  let step = 0;
+  const tick = (): void => {
+    const s = DEMO_SCRIPT[step % DEMO_SCRIPT.length]!;
+    step++;
+    if (agents.some((a) => a.id === s.id)) {
+      agents = agents.map((a) => (a.id === s.id ? { ...a, ...s.patch } : a));
+      emit({ v: 1, seq: ++seq, ts: ts(), type: 'agent.updated', payload: { id: s.id, patch: s.patch } } as AgentEvent);
+    }
+    timer = setTimeout(tick, DEMO_SCRIPT[step % DEMO_SCRIPT.length]!.after);
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Autoplay starts when the first listener appears; paused with ?still for screenshots.
+  const still = typeof location !== 'undefined' && new URLSearchParams(location.search).has('still');
+  const start = (): void => { if (!timer && !still && !reducedMotion) timer = setTimeout(tick, 1500); };
+
+  const ok = <T>(data: T): AgentResult<T> => ({ ok: true, data });
+  async function invoke<C extends AgentCommand>(command: C, input: AgentCommandInput<C>): Promise<AgentResult<AgentCommandOutput<C>>> {
+    const out = (v: unknown): AgentResult<AgentCommandOutput<C>> => ok(v) as AgentResult<AgentCommandOutput<C>>;
+    switch (command) {
+      case 'agent.spawn': {
+        const i = input as AgentCommandInput<'agent.spawn'>;
+        const n = agents.length + 60;
+        const a: AgentSession = {
+          id: `3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e${String(n).padStart(2, '0')}`, name: i.name ?? `Agent ${agents.length + 1}`, role: i.role ?? 'frontend',
+          projectPath: i.projectPath, spriteKey: i.spriteKey ?? 'worker-2', status: 'starting', isCoordinator: false, startedAt: ts(),
+        };
+        agents = [...agents, a];
+        emit({ v: 1, seq: ++seq, ts: ts(), type: 'agent.added', payload: a });
+        setTimeout(() => {
+          agents = agents.map((x) => (x.id === a.id ? { ...x, status: 'idle' as const } : x));
+          emit({ v: 1, seq: ++seq, ts: ts(), type: 'agent.updated', payload: { id: a.id, patch: { status: 'idle' } } });
+        }, 1200);
+        return out(a);
+      }
+      case 'agent.kill': {
+        const id = (input as AgentCommandInput<'agent.kill'>).id;
+        agents = agents.filter((a) => a.id !== id);
+        emit({ v: 1, seq: ++seq, ts: ts(), type: 'agent.removed', payload: { id, reason: 'killed' } });
+        return out({});
+      }
+      case 'terminal.replay': {
+        const id = (input as AgentCommandInput<'terminal.replay'>).id;
+        return out({ data: DEMO_TERMINAL(agents.find((a) => a.id === id)?.name ?? '?') });
+      }
+      case 'terminal.input': {
+        const i = input as AgentCommandInput<'terminal.input'>;
+        const data = i.data === '\r' ? '\r\n' : i.data;
+        typed.set(i.id, (typed.get(i.id) ?? '') + i.data);
+        emit({ v: 1, seq: ++seq, ts: ts(), type: 'terminal.data', payload: { id: i.id, data } });
+        return out({});
+      }
+      case 'terminal.resize': return out({});
+      case 'projects.list': return out([{ path: '/home/demo/olam-project', name: 'olam-project' }, { path: '/home/demo/site', name: 'site' }]);
+      case 'projects.add': return out({});
+      case 'settings.get': return out({ locale: 'uz' as const, skipPermissions: false });
+      case 'settings.set': return out({});
+      default:
+        return { ok: false, error: { code: 'internal', message: `${command} is not available in demo mode` } };
+    }
+  }
+  return {
+    demo: true,
+    invoke,
+    onEvent(l) {
+      listeners.add(l);
+      queueMicrotask(() => {
+        l({ v: 1, seq: ++seq, ts: ts(), type: 'agents.snapshot', payload: { agents } });
+        for (const t of DEMO_TASKS) l({ v: 1, seq: ++seq, ts: ts(), type: 'task.updated', payload: { ...t } });
+      });
+      start();
+      return () => { listeners.delete(l); };
+    },
+  };
+}
+
+export function getBridge(): Bridge {
+  const real = typeof window !== 'undefined' ? window.olam?.agents : undefined;
+  if (real) return { demo: false, invoke: real.invoke.bind(real), onEvent: real.onEvent.bind(real) };
+  return createDemoBridge();
+}

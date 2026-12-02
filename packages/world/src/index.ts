@@ -1,6 +1,7 @@
-// Pixel office engine. Owner: 07. Draws only what `bot.status` events say.
-import type { Bot } from '@olam/shared';
-
-export type OfficeBot = Pick<Bot, 'id' | 'name' | 'spriteKey' | 'status' | 'isCoordinator'> & {
-  targetBotId?: string;
-};
+// Pixel office engine (UI/UX agent). Draws only what AgentSession.status says.
+export * from './behavior.js';
+export * from './layout.js';
+export * from './scene.js';
+export * from './draw.js';
+export { PAL } from './palette.js';
+export { LOOKS, lookFor, roleMark } from './people.js';
