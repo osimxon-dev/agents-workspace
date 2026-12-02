@@ -1,0 +1,9 @@
+{
+  "agents": [
+    { "id": "5b0c1c1e-3a6e-4f0b-9a52-1d3f0a7c0001", "name": "Alisher", "role": "coordinator", "projectPath": "/home/user/demo", "spriteKey": "char-0", "status": "thinking", "contextLeftPct": 82, "isCoordinator": true, "startedAt": "2026-12-02T10:00:00.000Z" },
+    { "id": "5b0c1c1e-3a6e-4f0b-9a52-1d3f0a7c0002", "name": "Dilnoza", "role": "frontend", "projectPath": "/home/user/demo", "spriteKey": "char-1", "status": "typing", "activity": { "tool": "Write", "target": "src/App.tsx" }, "contextLeftPct": 64, "isCoordinator": false, "startedAt": "2026-12-02T10:00:05.000Z" },
+    { "id": "5b0c1c1e-3a6e-4f0b-9a52-1d3f0a7c0003", "name": "Bekzod", "role": "backend", "projectPath": "/home/user/demo", "spriteKey": "char-2", "status": "waiting_permission", "activity": { "tool": "Bash", "target": "npm test" }, "contextLeftPct": 71, "isCoordinator": false, "startedAt": "2026-12-02T10:00:09.000Z" },
+    { "id": "5b0c1c1e-3a6e-4f0b-9a52-1d3f0a7c0004", "name": "Malika", "role": "reviewer", "projectPath": "/home/user/demo", "spriteKey": "char-3", "status": "idle", "contextLeftPct": 93, "isCoordinator": false, "startedAt": "2026-12-02T10:00:12.000Z" },
+    { "id": "5b0c1c1e-3a6e-4f0b-9a52-1d3f0a7c0005", "name": "Sub of Dilnoza", "role": "subagent", "projectPath": "/home/user/demo", "spriteKey": "char-4", "status": "reading", "activity": { "tool": "Grep", "target": "useState" }, "parentId": "5b0c1c1e-3a6e-4f0b-9a52-1d3f0a7c0002", "isCoordinator": false, "startedAt": "2026-12-02T10:01:00.000Z" }
+  ]
+}
