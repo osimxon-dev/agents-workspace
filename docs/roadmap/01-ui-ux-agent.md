@@ -1,29 +1,28 @@
-# 1-agent: UI/UX (ofis, chat, terminal, ekranlar)
+# 1-agent: UI/UX (bitta ofis, chat, terminal paneli, ekranlar)
 
-Avval `docs/roadmap/00-interfeys.md` va `docs/ROADMAP.md` ni o'qi, keyin dizayn: `docs/design` va `promptlar/dizayn-v2/00-minimal-yonalish.md` (minimal, qora, kam tugma). Eski maket (`docs/design/mockups`) ko'rinish namunasi, kod emas.
-Egalik: `apps/desktop/src/renderer`, `packages/tokens`, `packages/world`, `packages/assets`, `docs/design`. Branch: `agent/ui-<mavzu>`.
-Backend tayyor bo'lishini kutma: `packages/shared/fixtures/agents-demo.json` bo'yicha ishla. U hali bo'lmasa, 00 dagi shakldan o'zing vaqtincha fixture yoz: `apps/desktop/src/renderer/fixtures/` ga (`packages/shared` seniki emas) va Runtime'ga `docs/contract-requests/` orqali xabar qoldir.
-**To'xta:** 1-3 bosqichlardan (ofis, terminal paneli, ishchi qo'shish) keyin spike natijasini va Runtime'ning `agents.ts` ini kut. 4-8 bosqichlar interfeysga tayanadi, u o'zgarsa qayta ishlashga to'g'ri keladi.
+Avval `docs/roadmap/00-yagona-reja.md` ni o'qi (u `docs/CONTRACT.md` dan ustun), keyin dizayn: `promptlar/dizayn-v2/00-minimal-yonalish.md` va `docs/design`. Eski maket (`docs/design/mockups`) ko'rinish namunasi, kod emas.
+Fayl yo'q bo'lsa to'xta va ayt. Egalik: `apps/desktop/src/renderer`, `packages/tokens`, `packages/world`, `packages/assets`, `docs/design`. Branch: `agent/ui-office`.
 
 ## Asosiy talab
-**Bitta umumiy ofis:** hamma agent bitta canvas'da, bitta oynada. Ofis oynaning asosiy qismini egallaydi, pastda yoki yonda bo'sh qora joy qolmaydi. Terminal tanlangan agent uchun yig'iladigan panel, har agent uchun alohida oyna emas. Spike oynasi (kichik bitta personaj) namuna emas.
+**Bitta umumiy ofis**: hamma agent bitta canvas'da, bitta oynada. Ofis oynaning asosiy qismini egallaydi, **bo'sh qora joy qolmaydi**. Terminal tanlangan agent uchun yig'iladigan panel; spike oynasidagi kichik bitta personaj namuna emas. Chapda chat, o'ngda ofis. Kichik oynada (≤900px) Chat/Ofis tablari.
+
+## Ma'lumot manbai
+Backend tayyor bo'lishini kutma. Runtime `packages/shared/fixtures/agents-demo.json` ni beradi; u chiqquncha 00 dagi shakldan vaqtincha fixture yoz: `apps/desktop/src/renderer/fixtures/` ga (`packages/shared` seniki emas) va o'zgarish kerak bo'lsa `docs/contract-requests/ui-<mavzu>.md` ga yoz.
+**1-3 bosqichdan keyin to'xta** va Runtime interfeysi tasdiqlanishini kut: 4-8 bosqichlar interfeysga tayanadi.
 
 ## Bosqichlar
-1. **A+B: ofis.** Chap tomonda chat, o'ngda piksel ofis. `AgentSession` holatlaridan personajlar: paydo bo'lish, ketish, 10 holat, pufaklar. Harakat faqat hodisadan. Yig'iq "N agent · M ishlayapti" qatori (ofis matn bilan ham mavjud bo'lishi shart).
-2. **Terminal paneli:** agent tanlanganda xterm.js (agent bo'yicha), kirishni `terminal.input` ga uzatadi.
-3. **Ishchi qo'shish oqimi:** papka tanlash → rol → personaj → "Qo'shish". Papkalar ro'yxati.
-4. **C: tarix:** oldingi sessiyalar ro'yxati, "davom ettirish".
+1. **A+B: ofis.** `AgentSession` holatlaridan personajlar: paydo bo'lish, ketish, barcha holatlar, pufaklar (ruxsat, savol, xato). Harakat faqat hodisadan. Yig'iq "N agent · M ishlayapti" qatori (ofis matnda ham mavjud bo'lsin).
+2. **Terminal paneli:** xterm.js, `@xterm/addon-fit`; o'lcham o'zgarsa `terminal.resize`; kirish `terminal.input`. Matn sifatida, HTML emas.
+3. **Ishchi qo'shish:** papka → rol → personaj → "Qo'shish"; papkalar ro'yxati.
+4. **C:** oldingi sessiyalar va "davom ettirish".
 5. **D: guruh chati:** xabarlar, reja kartasi, vazifa holatlari, @mention, agent bo'yicha filtr.
-6. **E: ruxsatlar markazi** (barcha so'rovlar bitta ro'yxatda, chatdan javob), **o'zgarishlar** (agent bo'yicha fayllar, diff, qaytarish), **to'qnashuv ogohlantirishi**, **limit/kontekst ko'rsatkichi**, **vaqt chizig'i**, **Doctor ekrani**, sozlamalar.
-7. **E+: ofis muharriri va personaj yasash** (`packages/assets`, original grafika).
-8. Qulaylik, uz/en/ru, kichik oyna (≤900px tablar), klaviatura yorliqlari.
+6. **E:** ruxsatlar markazi, o'zgarishlar va diff, to'qnashuv ogohlantirishi, limit va kontekst ko'rsatkichi, vaqt chizig'i, Doctor ekrani, sozlamalar.
+7. **E+:** ofis muharriri va personaj yasash (original grafika).
+8. Qulaylik, uz/en/ru, klaviatura yorliqlari.
 
 ## Qoidalar
-- Minimal: sarlavhada ko'pi bilan 3 boshqaruv, 1 urg'u rangi, ichma-ich kartalar yo'q.
-- Renderer'da Node yo'q; faqat `preload` API.
-- Grafika original; Pixel Agents fayllari ko'chirilmaydi.
-- Har bosqich oxirida 1440px va ≤900px skrinshot va `pnpm typecheck && pnpm test && pnpm build` natijasi hisobotda.
+Sarlavhada xona nomi va ko'pi bilan 3 boshqaruv; 1 urg'u rangi; ichma-ich karta yo'q; renderer'da Node yo'q; grafika original; sinalmagan narsani "tayyor" dema. `git add -A` yo'q.
 
-## Tayyor mezoni (bosqich bo'yicha)
-Fixture o'ynaganda: 6 agent **bitta ofisda** bir vaqtda, oyna 1440×900 va ≤900px da butun balandlik ishlatilgan (bo'sh joy yo'q) to'g'ri holatda; "typing → idle" almashishi 500 ms ichida chizilgan; canvas o'chirilganda ham agentlar ro'yxati matnda ko'rinadi; har yangi ekran uch tilda; reducer va holat-harakat mantig'i unit testda.
-Hisobot: `docs/reports/ui-<bosqich>.md` (nima qilindi, qanday tekshirildi, nima qilinmadi).
+## Tayyor mezoni
+Fixture o'ynaganda 6 agent bitta ofisda to'g'ri holatda; holat o'zgarishi 500 ms ichida chizilgan; 1440×900 va ≤900px da butun balandlik to'lgan (skrinshot); canvas o'chirilganda ham agentlar ro'yxati matnda; yangi ekranlar uch tilda; holat→harakat mantig'i unit testda; `pnpm typecheck && pnpm test && pnpm build` o'tadi.
+Hisobot: `docs/reports/ui-<bosqich>.md`.
