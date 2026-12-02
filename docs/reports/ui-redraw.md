@@ -24,3 +24,6 @@ Barcha grafika kodda chiziladi (`packages/world/src`), 32 rangli palitra (`palet
 - Palitra 32 ta kalit bilan cheklangan, lekin avtomatik "32 dan oshmaydi" testi yo'q; dither bilan hosil qilingan oraliq ranglar yo'q.
 - 12+ agentda qatorlar ko'payganda lounge yo'qoladi (joy yetmaydi); sinalmagan.
 - Haqiqiy Electron'da ishga tushirilmadi.
+
+## Qayta mavzu: suv ostidagi stansiya
+Ofis "neobichniy" qilindi: po'lat pol, illyuminatorlar (baliq, pufakchalar), probirka javonlari, mercha, meduza-lampa, xavf chiziqlari. Palitra kalitlari va 32 rang soni o'zgarmadi. Skrinshot: `ui-assets/ui-1440x900.png`. Jonli animatsiya ko'rilmadi (statik skrinshot).

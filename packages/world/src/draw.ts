@@ -59,7 +59,7 @@ export class OfficeRenderer {
 
     drawFloor(c, L);
     drawLight(c, L);
-    drawWall(c, L, o.tasks ?? []);
+    drawWall(c, L, o.tasks ?? [], now, still);
     drawAisle(c, L, now, still);
     drawLounge(c, L, now, still);
 

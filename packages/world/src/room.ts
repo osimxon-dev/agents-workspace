@@ -14,16 +14,16 @@ function noise(x: number, y: number): number { return hash(`${x},${y}`) & 15; }
 export function drawFloor(c: Ctx, L: Layout): void {
   const { lw, lh } = L;
   px(c, 'floor', 0, WALL_H, lw, lh - WALL_H);
-  const ph = 6; // plank height
-  for (let r = 0, y = WALL_H; y < lh; r++, y += ph) {
-    const off = (r * 13) % 26;
-    for (let x = -off; x < lw; x += 26) {
-      const x0 = Math.max(0, x);
-      px(c, 'floorDk', x0, y, 1, Math.min(ph, lh - y)); // short vertical seam between boards
-      if ((r + Math.floor((x + off) / 26)) % 4 === 0) px(c, 'floorHi', x0 + 2, y + 1, 5, 1); // a lighter board catches the light
-    }
+  // Riveted steel plates, 16x16, with a grating strip every fourth row.
+  for (let y = WALL_H; y < lh; y += 16) {
     px(c, 'floorDk', 0, y, lw, 1);
-    for (let x = 0; x < lw; x += 3) if (noise(x, y) < 1) px(c, 'floorDk', x, y + 2 + (noise(y, x) % 3));
+    const grate = (Math.floor((y - WALL_H) / 16) % 4) === 3;
+    for (let x = 0; x < lw; x += 16) {
+      px(c, 'floorDk', x, y, 1, Math.min(16, lh - y));
+      px(c, 'floorHi', x + 2, y + 2); px(c, 'floorHi', x + 13, y + 2); px(c, 'floorHi', x + 2, y + 13); px(c, 'floorHi', x + 13, y + 13);
+      if (grate) for (let g = 4; g < 13; g += 2) px(c, 'floorDk', x + 3, y + g, 10, 1);
+      else if (noise(x, y) < 4) px(c, 'floorHi', x + 5, y + 6, 6, 1);
+    }
   }
 }
 
@@ -36,35 +36,41 @@ export function drawLight(c: Ctx, L: Layout): void {
       const sx = wx - 12 + Math.round(yy * 0.6);
       const w = 24 - Math.floor(yy / 4);
       if (w < 6) break;
-      for (let xx = 0; xx < w; xx++) if (((xx + yy) & 1) === 0 && (xx > 1 && xx < w - 1)) px(c, 'floorHi', sx + xx, y);
+      for (let xx = 0; xx < w; xx++) if (((xx + yy) & 1) === 0 && (xx > 1 && xx < w - 1)) px(c, 'rugB', sx + xx, y);
     }
   }
 }
 
-function window_(c: Ctx, x: number, y: number): void {
-  px(c, 'woodHi', x, y, 26, 22);
-  px(c, 'woodDk', x, y + 21, 26, 1);
-  px(c, 'sky', x + 2, y + 2, 10, 17); px(c, 'sky', x + 14, y + 2, 10, 17);
-  px(c, 'white', x + 2, y + 2, 4, 1); px(c, 'white', x + 2, y + 3, 1, 3); // glint at the light side
-  px(c, 'blue', x + 2, y + 14, 22, 5); // far horizon
-  px(c, 'teal', x + 2, y + 16, 22, 3);
-  px(c, 'woodDk', x + 12, y + 2, 2, 17);
-  px(c, 'woodHi', x - 1, y + 22, 28, 2); // sill
+function porthole(c: Ctx, x: number, y: number, now: number, still: boolean): void {
+  // brass ring, round water view (corners cut), a fish and rising bubbles
+  px(c, 'woodDk', x + 3, y, 20, 24); px(c, 'woodDk', x, y + 3, 26, 18);
+  px(c, 'woodHi', x + 4, y + 1, 18, 22); px(c, 'woodHi', x + 1, y + 4, 24, 16);
+  px(c, 'blue', x + 4, y + 4, 18, 16); px(c, 'blue', x + 3, y + 6, 20, 12); px(c, 'blue', x + 6, y + 3, 14, 18);
+  px(c, 'teal', x + 4, y + 11, 18, 9); px(c, 'teal', x + 3, y + 12, 20, 6); px(c, 'sky', x + 7, y + 4, 8, 1); px(c, 'sky', x + 5, y + 6, 1, 3);
+  px(c, 'green', x + 7, y + 17, 2, 3); px(c, 'green', x + 17, y + 16, 2, 4); // weed
+  const t = still ? 0 : now / 1000;
+  const fx = x + 5 + Math.floor(((t * 4 + x) % 28) );
+  if (fx < x + 21 && fx > x + 4) { px(c, 'orange', fx, y + 9, 3, 2); px(c, 'orange', fx - 1, y + 8, 1, 1); px(c, 'ink', fx + 2, y + 9); }
+  for (let i = 0; i < 2; i++) { const by = y + 18 - Math.floor((t * 3 + i * 7 + x) % 14); if (by > y + 4) px(c, 'sky', x + 12 + i * 4, by); }
+  px(c, 'woodDk', x + 12, y + 11, 2, 2); // bolts on the ring
+  px(c, 'woodDk', x + 4, y + 4); px(c, 'woodDk', x + 21, y + 4); px(c, 'woodDk', x + 4, y + 19); px(c, 'woodDk', x + 21, y + 19);
 }
 
+const JARS: Col[] = ['green', 'teal', 'pink', 'orange', 'sky', 'purple'];
 function shelf(c: Ctx, x: number, w: number): void {
   px(c, 'woodDk', x, 6, w, 34);
   for (let s = 0; s < 3; s++) {
     const y = 8 + s * 9;
     px(c, 'ink', x + 1, y, w - 2, 8);
-    let bx = x + 2;
-    let i = s * 7 + x;
-    while (bx < x + w - 3) {
-      const bw = 2 + (hash(String(i)) % 2);
-      const bh = 5 + (hash(String(i + 99)) % 3);
-      if (hash(String(i + 7)) % 9 !== 0) { px(c, BOOKS[hash(String(i)) % BOOKS.length]!, bx, y + 8 - bh, bw, bh); px(c, 'white', bx, y + 8 - bh, 1, 1); }
-      bx += bw + (hash(String(i + 3)) % 9 === 0 ? 2 : 0);
-      i++;
+    let jx = x + 2, i = s * 5 + x;
+    while (jx < x + w - 4) {
+      const k = hash(String(i));
+      if (k % 6 !== 0) {
+        const col = JARS[k % JARS.length]!;
+        px(c, col, jx, y + 3, 3, 5); px(c, 'paper', jx, y + 2, 3, 1); px(c, 'white', jx, y + 3, 1, 4);
+        if (k % 4 === 0) px(c, 'ink', jx + 1, y + 5, 1, 1);
+      }
+      jx += 4; i++;
     }
     px(c, 'woodHi', x + 1, y + 8, w - 2, 1);
   }
@@ -72,10 +78,13 @@ function shelf(c: Ctx, x: number, w: number): void {
 }
 
 function poster(c: Ctx, x: number, y: number, kind: 0 | 1): void {
-  px(c, 'white', x, y, 12, 16);
-  px(c, 'ink', x, y, 12, 1); px(c, 'ink', x, y + 15, 12, 1); px(c, 'ink', x, y, 1, 16); px(c, 'ink', x + 11, y, 1, 16);
-  if (kind === 0) { px(c, 'yellow', x + 7, y + 3, 3, 3); px(c, 'teal', x + 1, y + 10, 10, 5); px(c, 'green', x + 2, y + 8, 4, 2); px(c, 'green', x + 3, y + 7, 2, 1); }
-  else { px(c, 'blue', x + 1, y + 1, 10, 7); px(c, 'red', x + 2, y + 3, 4, 4); px(c, 'pink', x + 6, y + 2, 4, 3); px(c, 'ink', x + 2, y + 11, 8, 1); px(c, 'metal', x + 2, y + 13, 5, 1); }
+  px(c, 'woodDk', x, y, 12, 16); px(c, 'ink', x + 1, y + 1, 10, 14);
+  if (kind === 0) { // sonar
+    px(c, 'rugB', x + 2, y + 3, 8, 8); px(c, 'ink', x + 3, y + 4, 6, 6); px(c, 'rugB', x + 5, y + 6, 2, 2); px(c, 'green', x + 6, y + 6, 3, 1); px(c, 'green', x + 8, y + 4, 1, 1);
+    px(c, 'rugC', x + 2, y + 12, 8, 1);
+  } else { // fish chart
+    px(c, 'paper', x + 2, y + 2, 8, 12); px(c, 'orange', x + 3, y + 4, 4, 2); px(c, 'orange', x + 7, y + 4, 1, 2); px(c, 'teal', x + 3, y + 8, 5, 2); px(c, 'ink', x + 3, y + 11, 6, 1); px(c, 'metal', x + 3, y + 13, 3, 1);
+  }
 }
 
 function board(c: Ctx, cx: number, tasks: readonly BoardTask[]): void {
@@ -95,19 +104,20 @@ function board(c: Ctx, cx: number, tasks: readonly BoardTask[]): void {
   }
 }
 
-export function drawWall(c: Ctx, L: Layout, tasks: readonly BoardTask[]): void {
+export function drawWall(c: Ctx, L: Layout, tasks: readonly BoardTask[], now: number, still: boolean): void {
   const { lw } = L;
   px(c, 'wall', 0, 0, lw, WALL_H);
-  for (let x = 6; x < lw; x += 12) { px(c, 'wallLo', x, 0, 1, 30); if (noise(x, 3) < 6) px(c, 'wallHi', x + 5, 4 + noise(x, 9), 1, 1); }
-  px(c, 'wallHi', 0, 0, lw, 2);
-  px(c, 'wallLo', 0, 31, lw, 9); // panelling
+  for (let x = 0; x < lw; x += 20) { px(c, 'wallLo', x, 0, 1, 31); px(c, 'wallHi', x + 2, 4, 1, 1); px(c, 'wallHi', x + 2, 28, 1, 1); px(c, 'wallHi', x + 17, 4, 1, 1); px(c, 'wallHi', x + 17, 28, 1, 1); }
+  px(c, 'metal', 0, 1, lw, 2); px(c, 'wallHi', 0, 1, lw, 1); px(c, 'ink', 0, 3, lw, 1); // pipe along the ceiling
+  for (let x = 10; x < lw; x += 40) px(c, 'metal', x, 0, 2, 4);
+  px(c, 'wallLo', 0, 31, lw, 9);
   px(c, 'wallHi', 0, 31, lw, 1);
-  for (let x = 2; x < lw; x += 16) { px(c, 'wallHi', x, 33, 12, 1); px(c, 'wall', x, 34, 12, 4); }
-  px(c, 'ink', 0, 38, lw, 2); // skirting
+  for (let x = 2; x < lw; x += 16) { px(c, 'wallHi', x, 33, 12, 1); px(c, 'wall', x, 34, 12, 4); px(c, 'yellow', x, 36, 4, 1); px(c, 'ink', x + 4, 36, 4, 1); px(c, 'yellow', x + 8, 36, 4, 1); } // hazard stripe
+  px(c, 'ink', 0, 38, lw, 2);
   shelf(c, 4, 26); shelf(c, lw - 30, 26);
   const w1 = Math.round(L.lw * 0.27) - 13, w2 = Math.round(L.lw * 0.73) - 13;
   if (w1 - 30 >= 18) { poster(c, Math.round((30 + w1) / 2) - 6, 8, 0); poster(c, lw - Math.round((30 + w1) / 2) - 6, 8, 1); }
-  window_(c, w1, 6); window_(c, w2, 6);
+  porthole(c, w1, 5, now, still); porthole(c, w2, 5, now, still);
   if (L.mid - 28 > w1 + 26) board(c, Math.round(L.mid), tasks);
 }
 
@@ -149,16 +159,16 @@ function coffee(c: Ctx, L: Layout, m: number, below: number, now: number, still:
 
 function sofa(c: Ctx, x: number, y: number): void {
   px(c, 'floorDk', x + 1, y + 13, 30, 2); // shadow, lower right
-  px(c, 'teal', x, y, 30, 6); px(c, 'green', x, y, 30, 1);              // back
-  px(c, 'teal', x, y + 5, 4, 8); px(c, 'teal', x + 26, y + 5, 4, 8);    // arms
-  px(c, 'green', x + 4, y + 6, 22, 6); px(c, 'sky', x + 4, y + 6, 22, 1); // seat cushions
-  px(c, 'teal', x + 15, y + 6, 1, 6);
-  px(c, 'yellow', x + 5, y + 3, 4, 4); px(c, 'orange', x + 5, y + 6, 4, 1); // pillow
+  px(c, 'orange', x, y, 30, 6); px(c, 'yellow', x, y, 30, 1);              // back
+  px(c, 'orange', x, y + 5, 4, 8); px(c, 'orange', x + 26, y + 5, 4, 8);    // arms
+  px(c, 'red', x + 4, y + 6, 22, 6); px(c, 'orange', x + 4, y + 6, 22, 1); // seat cushions
+  px(c, 'orange', x + 15, y + 6, 1, 6);
+  px(c, 'sky', x + 5, y + 3, 4, 4); px(c, 'teal', x + 5, y + 6, 4, 1); // pillow
 }
 
 function floorLamp(c: Ctx, x: number, y: number, now: number, still: boolean): void {
   px(c, 'metal', x, y + 6, 1, 12); px(c, 'void2', x - 2, y + 18, 5, 1);
-  px(c, 'yellow', x - 2, y, 5, 6); px(c, 'paper', x - 2, y, 5, 1);
+  px(c, 'pink', x - 2, y, 5, 6); px(c, 'white', x - 2, y, 5, 1); px(c, 'pink', x - 1, y + 6, 1, 3); px(c, 'pink', x + 1, y + 6, 1, 4); // jellyfish lamp
   if (!still && Math.floor(now / 3000) % 7 === 0) px(c, 'white', x, y + 2);
   // warm light on the floor: dither to the lower right
   for (let i = 0; i < 9; i++) for (let j = 0; j < 9 - i; j++) if (((i + j) & 1) === 0) px(c, 'floorHi', x + 2 + j, y + 19 + i);

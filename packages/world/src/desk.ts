@@ -132,7 +132,7 @@ export function drawDesk(c: Ctx, a: DeskArgs): void {
   if (!still && lit) px(c, 'sky', 36, 22 - (Math.floor(now / 500) % 2));
   // floor plant beside the desk
   px(c, 'woodDk', 37, 34, 4, 5); px(c, 'wood', 37, 34, 4, 1);
-  px(c, 'green', 36, 27, 3, 7); px(c, 'teal', 39, 25, 3, 8); px(c, 'green', 38, 29, 2, 5); px(c, 'teal', 37, 28, 1, 2);
+  px(c, 'pink', 36, 27, 3, 7); px(c, 'orange', 39, 25, 3, 8); px(c, 'pink', 38, 29, 2, 5); px(c, 'red', 37, 28, 1, 2); // coral
 
   if (seated && agent && look && beh) {
     // arms and hands, drawn after the desk so they rest on it
