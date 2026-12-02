@@ -21,6 +21,9 @@ Spike agentining hisoboti qayerda bo'lsa o'shani ishlat (foydalanuvchi uni chatd
 6. **E:** ruxsatlar markazi (hodisa va, agar mumkin bo'lsa, javob), o'zgarishlar va qaytarish (git yordamida; foydalanuvchi o'z o'zgarishlarini yo'qotmaydi), to'qnashuv aniqlash, limit va kontekst ma'lumoti, Doctor tekshiruvlari (CLI bormi, kirilganmi, hook ishlayaptimi), jurnal.
 7. **Qo'shimcha:** adapter interfeysi (boshqa CLI, Ollama) ko'rinishida; hozir amalga oshirilmaydi.
 
+## Spike'da ko'rilgan muammo
+Spike oynasidagi terminal matni buzilib chiqdi (harflar ikkilanib, qatorlar aralashgan). Ehtimol pty o'lchami (`cols/rows`) va xterm o'lchami mos emas yoki chiqish ikki marta yozilgan; sababini tekshir. `terminal.resize` to'g'ri ishlashi shart.
+
 ## Qoidalar
 - Global `~/.claude/settings.json` va Claude kirish ma'lumotlariga tegilmaydi; Pixel Agents hook'lari bilan birga ishlashi kerak.
 - Foydalanuvchining ruxsatisiz hech qanday buyruq ishga tushirilmaydi va `--dangerously-skip-permissions` yoqilmaydi.

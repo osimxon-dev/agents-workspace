@@ -5,6 +5,9 @@ Egalik: `apps/desktop/src/renderer`, `packages/tokens`, `packages/world`, `packa
 Backend tayyor bo'lishini kutma: `packages/shared/fixtures/agents-demo.json` bo'yicha ishla. U hali bo'lmasa, 00 dagi shakldan o'zing vaqtincha fixture yoz: `apps/desktop/src/renderer/fixtures/` ga (`packages/shared` seniki emas) va Runtime'ga `docs/contract-requests/` orqali xabar qoldir.
 **To'xta:** 1-3 bosqichlardan (ofis, terminal paneli, ishchi qo'shish) keyin spike natijasini va Runtime'ning `agents.ts` ini kut. 4-8 bosqichlar interfeysga tayanadi, u o'zgarsa qayta ishlashga to'g'ri keladi.
 
+## Asosiy talab
+**Bitta umumiy ofis:** hamma agent bitta canvas'da, bitta oynada. Ofis oynaning asosiy qismini egallaydi, pastda yoki yonda bo'sh qora joy qolmaydi. Terminal tanlangan agent uchun yig'iladigan panel, har agent uchun alohida oyna emas. Spike oynasi (kichik bitta personaj) namuna emas.
+
 ## Bosqichlar
 1. **A+B: ofis.** Chap tomonda chat, o'ngda piksel ofis. `AgentSession` holatlaridan personajlar: paydo bo'lish, ketish, 10 holat, pufaklar. Harakat faqat hodisadan. Yig'iq "N agent · M ishlayapti" qatori (ofis matn bilan ham mavjud bo'lishi shart).
 2. **Terminal paneli:** agent tanlanganda xterm.js (agent bo'yicha), kirishni `terminal.input` ga uzatadi.
@@ -22,5 +25,5 @@ Backend tayyor bo'lishini kutma: `packages/shared/fixtures/agents-demo.json` bo'
 - Har bosqich oxirida 1440px va ≤900px skrinshot va `pnpm typecheck && pnpm test && pnpm build` natijasi hisobotda.
 
 ## Tayyor mezoni (bosqich bo'yicha)
-Fixture o'ynaganda: 6 agent bir vaqtda ofisda to'g'ri holatda; "typing → idle" almashishi 500 ms ichida chizilgan; canvas o'chirilganda ham agentlar ro'yxati matnda ko'rinadi; har yangi ekran uch tilda; reducer va holat-harakat mantig'i unit testda.
+Fixture o'ynaganda: 6 agent **bitta ofisda** bir vaqtda, oyna 1440×900 va ≤900px da butun balandlik ishlatilgan (bo'sh joy yo'q) to'g'ri holatda; "typing → idle" almashishi 500 ms ichida chizilgan; canvas o'chirilganda ham agentlar ro'yxati matnda ko'rinadi; har yangi ekran uch tilda; reducer va holat-harakat mantig'i unit testda.
 Hisobot: `docs/reports/ui-<bosqich>.md` (nima qilindi, qanday tekshirildi, nima qilinmadi).

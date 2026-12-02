@@ -7,6 +7,10 @@ Yo'nalish: ofis **haqiqiy `claude` sessiyalarini** ko'rsatadi. Eski "Run/Task/St
 Shu bosqichda **bu fayl `docs/CONTRACT.md` dan ustun**. `CONTRACT.md` ning §2 (orkestrator va provayderlar), §3 (o'zimizning fayl asboblari va papka chegarasi), §4 (Ollama/Anthropic provayderlari) **to'xtatilgan**: botlar endi haqiqiy `claude` sessiyalari. Kuchda qoladi: §5 Electron himoyasi, bot chati chegaralari, vazifa holat mashinasi, qulaylik, uch til. Eski kodni qayta ishlatsa bo'ladi, lekin ikkala ish vaqtini qurma.
 Boshlashdan oldin tekshir: `docs/roadmap/00-interfeys.md` ishchi papkangda bormi. Yo'q bo'lsa, to'xta va foydalanuvchiga ayt.
 
+## Asosiy talab: BITTA umumiy ofis
+Hamma agent **bitta ofisda, bitta oynada, bitta canvas'da** ko'rinadi (har agent uchun alohida oyna yoki alohida ofis yo'q). Ofis oynaning asosiy qismini egallaydi; terminal tanlangan agent uchun yig'iladigan panel. Oynada bo'sh qora joy qolmaydi: har o'lchamda (1440×900 va ≤900px) tarkib butun balandlikni to'ldiradi.
+Spike oynasi (agentga bitta oyna, kichik personaj, pastida bo'sh joy) faqat sinov edi; mahsulot shunday bo'lmaydi.
+
 ## Kim nimaga egalik qiladi
 | Agent | Papkalar |
 |---|---|
