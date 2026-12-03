@@ -16,6 +16,8 @@
       <div class="menu-wrap">
         <button type="button" id="btn-menu" aria-haspopup="true" aria-expanded="false" aria-controls="menu">⋯</button>
         <div id="menu" role="group" hidden>
+          <button type="button" id="menu-changes"></button>
+          <button type="button" id="menu-doctor"></button>
           <span id="menu-lang-label"></span>
           <div class="lang-row">
             <button type="button" data-lang="uz">O‘zbek</button>
@@ -40,6 +42,8 @@
           <span class="chev" aria-hidden="true">▾</span>
         </button>
         <p data-waiting hidden></p>
+        <button type="button" id="perm-bubble-list" class="bubble" hidden></button>
+        <p id="limit" class="limit"><span data-limit-text></span> <span data-limit-hint class="muted"></span></p>
         <p data-empty class="muted" hidden></p>
         <ul data-list class="agent-list"></ul>
       </div>
@@ -50,6 +54,7 @@
     <section id="pane-office" class="pane" aria-labelledby="tab-office">
       <div class="office-wrap">
         <canvas id="office" tabindex="-1" aria-hidden="true"></canvas>
+        <button type="button" id="perm-bubble" class="bubble" hidden></button>
       </div>
       <div id="terminal" class="terminal" hidden>
         <div class="term-head">
@@ -66,6 +71,14 @@
   </main>
   <div id="live" class="sr-only" aria-live="polite"></div>
 </div>
+
+<dialog id="panel" aria-labelledby="panel-title">
+  <div class="panel-head">
+    <h2 id="panel-title" data-panel-title></h2>
+    <button type="button" data-panel-close>×</button>
+  </div>
+  <div data-panel-body class="panel-body"></div>
+</dialog>
 
 <dialog id="add-dialog" aria-labelledby="add-title">
   <form method="dialog">

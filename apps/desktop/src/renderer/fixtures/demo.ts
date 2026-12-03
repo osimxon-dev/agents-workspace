@@ -44,3 +44,30 @@ export function demoSnapshot(seq = 1): AgentEvent {
 
 export const DEMO_TERMINAL = (name: string): string =>
   `\x1b[2m${name} · demo terminal\x1b[0m\r\nThis is sample text. A real session shows claude here.\r\n\x1b[32m❯\x1b[0m `;
+
+// ---- Demo for permissions, changes, system check (original sample text only) ----
+export const DEMO_PERMISSIONS = [
+  { requestId: 'p0000001', sessionId: uuid(53), tool: 'Bash', summary: 'Bash: rm -rf dist', answerable: true, requestedAt: '2026-12-03T09:00:01.000Z' },
+  { requestId: 'p0000002', sessionId: uuid(52), tool: 'Write', summary: 'Write: src/components/Header.tsx', answerable: true, requestedAt: '2026-12-03T09:00:09.000Z' },
+  { requestId: 'p0000003', sessionId: uuid(54), tool: 'Bash', summary: 'Bash: curl -s https://example.com/data.json', answerable: false, requestedAt: '2026-12-03T09:00:20.000Z' },
+];
+
+const P = '/home/demo/olam-project';
+export const DEMO_CHANGES = [
+  { sessionId: uuid(52), path: `${P}/src/App.tsx`, kind: 'edit' as const, revertible: true, conflict: false,
+    diff: ['--- a/src/App.tsx', '+++ b/src/App.tsx', '@@ -1,5 +1,6 @@', " import { Header } from './Header';", '-const title = "Demo";', '+const title = "Olam demo";', '+const subtitle = "Sample";', ' export function App() {', '   return <Header title={title} />;', ' }'].join('\n') },
+  { sessionId: uuid(52), path: `${P}/src/components/Header.tsx`, kind: 'create' as const, revertible: true, conflict: false,
+    diff: ['--- /dev/null', '+++ b/src/components/Header.tsx', '@@ -0,0 +1,3 @@', '+export function Header({ title }: { title: string }) {', '+  return <h1>{title}</h1>;', '+}'].join('\n') },
+  { sessionId: uuid(54), path: `${P}/server/db.ts`, kind: 'edit' as const, revertible: true, conflict: true,
+    diff: ['--- a/server/db.ts', '+++ b/server/db.ts', '@@ -10,3 +10,3 @@', ' export const pool = {', '-  max: 5,', '+  max: 10,', ' };'].join('\n') },
+  { sessionId: uuid(56), path: `${P}/assets/logo.png`, kind: 'create' as const, revertible: false, conflict: false, diff: '', note: 'Binary file: no copy was kept.' },
+];
+
+export const DEMO_DOCTOR = [
+  { id: 'claude_installed', ok: true, detail: 'claude 2.1 found at /usr/local/bin/claude' },
+  { id: 'claude_logged_in', ok: true, detail: 'signed in' },
+  { id: 'pnpm_installed', ok: true, detail: 'pnpm 12.25.1' },
+  { id: 'hooks_work', ok: true, detail: 'hook round trip: 14 ms' },
+  { id: 'node_pty', ok: true, detail: 'loaded' },
+  { id: 'global_hooks', ok: false, detail: 'Your global settings define hooks for 12 event types. A blocking hook slows every action. Olam does not change them.' },
+] as const;

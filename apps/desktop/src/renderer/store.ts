@@ -1,11 +1,25 @@
 // Agent list kept in step with main's events. Pure: no DOM, so it is unit tested.
 import type { AgentEvent, AgentSession } from '@olam/shared';
 
+export interface PendingPermission {
+  requestId: string;
+  sessionId: string;
+  tool: string;
+  summary: string;
+  answerable: boolean;
+  requestedAt: string;
+}
+/** Latest usage seen. `limitLeftPct` stays undefined while the source does not report it: unknown is shown, never a guess. */
+export interface UsageState { inputTokens: number; outputTokens: number; limitLeftPct?: number }
+
 export type Listener = () => void;
 
 export class AgentStore {
   private map = new Map<string, AgentSession>();
   private taskMap = new Map<string, { id: string; title: string; status: string }>();
+  private permMap = new Map<string, PendingPermission>();
+  private usageBySession = new Map<string, UsageState>();
+  private changeBump = 0;
   private listeners = new Set<Listener>();
   private lastSeq = 0;
   /** True once a gap in `seq` was seen: the list may be out of date until the next snapshot. */
@@ -14,6 +28,17 @@ export class AgentStore {
   list(): AgentSession[] { return [...this.map.values()]; }
   get(id: string): AgentSession | undefined { return this.map.get(id); }
   tasks(): { id: string; title: string; status: string }[] { return [...this.taskMap.values()]; }
+  /** Open permission requests, oldest first. */
+  permissions(): PendingPermission[] { return [...this.permMap.values()].sort((a, b) => a.requestedAt.localeCompare(b.requestedAt)); }
+  /** Latest limit left (account-wide; any session carries it). Undefined = unknown. */
+  limitLeftPct(): number | undefined {
+    let best: { pct: number } | undefined;
+    for (const u of this.usageBySession.values()) if (u.limitLeftPct !== undefined && (!best || u.limitLeftPct < best.pct)) best = { pct: u.limitLeftPct };
+    return best?.pct;
+  }
+  usage(): UsageState { let i = 0, o = 0; for (const u of this.usageBySession.values()) { i += u.inputTokens; o += u.outputTokens; } const pct = this.limitLeftPct(); return pct === undefined ? { inputTokens: i, outputTokens: o } : { inputTokens: i, outputTokens: o, limitLeftPct: pct }; }
+  /** Grows with every file.changed / conflict.detected, so panels know to reload their list. */
+  changeVersion(): number { return this.changeBump; }
   subscribe(l: Listener): () => void { this.listeners.add(l); return () => { this.listeners.delete(l); }; }
   private emit(): void { for (const l of this.listeners) l(); }
 
@@ -21,6 +46,7 @@ export class AgentStore {
   apply(e: AgentEvent): void {
     if (e.type === 'agents.snapshot') {
       this.map = new Map(e.payload.agents.map((a) => [a.id, a]));
+      this.permMap.clear(); // unanswered requests are re-sent right after a snapshot
       this.lastSeq = e.seq;
       this.stale = false;
       this.emit();
@@ -47,6 +73,24 @@ export class AgentStore {
       }
       case 'agent.removed':
         this.map.delete(e.payload.id);
+        for (const [k, p] of this.permMap) if (p.sessionId === e.payload.id) this.permMap.delete(k);
+        break;
+      case 'permission.requested':
+        this.permMap.set(e.payload.requestId, e.payload);
+        break;
+      case 'permission.resolved':
+        this.permMap.delete(e.payload.requestId);
+        break;
+      case 'usage.updated': {
+        const key = e.payload.sessionId ?? '*';
+        const u: UsageState = { inputTokens: e.payload.inputTokens, outputTokens: e.payload.outputTokens };
+        if (e.payload.limitLeftPct !== undefined) u.limitLeftPct = e.payload.limitLeftPct;
+        this.usageBySession.set(key, u);
+        break;
+      }
+      case 'file.changed':
+      case 'conflict.detected':
+        this.changeBump++;
         break;
       case 'task.updated':
         this.taskMap.set(e.payload.id, { id: e.payload.id, title: e.payload.title, status: e.payload.status });
