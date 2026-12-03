@@ -24,7 +24,7 @@ afterEach(async () => { await manager.dispose(); });
 const call = (c: string, i: unknown, ev = own) => handlers.get(`olam:${c}`)!(ev, i);
 
 describe('agent ipc', () => {
-  it('registers every contract command', () => { expect([...handlers.keys()]).toContain('olam:agent.spawn'); expect(handlers.size).toBe(17); });
+  it('registers every contract command', () => { expect([...handlers.keys()]).toContain('olam:agent.spawn'); expect(handlers.size).toBe(19); });
   it('spawn -> input -> resize -> replay -> kill round trip', async () => {
     const r = await call('agent.spawn', { projectPath: project });
     expect(r.ok).toBe(true);
@@ -43,7 +43,7 @@ describe('agent ipc', () => {
   it('maps manager errors and is explicit about unimplemented commands', async () => {
     expect((await call('agent.spawn', { projectPath: join(project, 'missing') })).error?.code).toBe('not_found');
     expect((await call('terminal.input', { id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51', data: 'x' })).error?.code).toBe('not_found');
-    expect((await call('doctor.run', {})).error).toEqual({ code: 'internal', message: 'doctor.run is not implemented yet' });
+    expect((await call('change.revert', { sessionId: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51', force: false })).error).toEqual({ code: 'internal', message: 'change.revert is not implemented yet' });
   });
   it('refuses calls from a frame that is not ours', async () => {
     expect((await call('agent.spawn', { projectPath: project }, { senderFrame: { url: 'https://evil.example/' } })).error?.code).toBe('permission_denied');

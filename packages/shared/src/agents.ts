@@ -85,6 +85,8 @@ export const chatMessage = z.object({
   to: z.union([z.literal('all'), sessionId]),
   text: z.string().max(20_000),
   at: timestamp,
+  /** 'command' = the user asked the coordinator to make a plan (absent = plain chat). */
+  kind: z.enum(['chat', 'command']).optional(),
 });
 export const agentTask = z.object({
   id: evId,
@@ -92,6 +94,30 @@ export const agentTask = z.object({
   status: z.enum(['proposed', 'claimed', 'running', 'review', 'done', 'failed', 'blocked', 'cancelled']),
   assigneeId: sessionId.optional(),
 });
+/** One task of the team plan. `dependsOn` holds task keys. */
+export const planTask = z.object({
+  id: evId,
+  key: z.string().min(1).max(40),
+  title: z.string().min(1),
+  brief: z.string(),
+  acceptance: z.string(),
+  dependsOn: z.array(z.string()),
+  assigneeId: sessionId.optional(),
+  status: agentTask.shape.status,
+  result: z.string().max(5000).optional(),
+});
+export const planStatus = z.enum(['draft', 'proposed', 'approved', 'done', 'stopped', 'cancelled']);
+/** The plan card: `proposed` waits for `plan.approve`; tasks run only once it is `approved`. */
+export const planInfo = z.object({ id: evId, status: planStatus, tasks: z.array(planTask), at: timestamp });
+/** Something the team did on its own that the user should see (limits, loop stop, user stop). Text is short plain English; UI translates by `kind`. */
+export const teamNotice = z.object({
+  kind: z.enum(['message_limit', 'question_depth', 'loop', 'stopped', 'parallel_wait', 'plan_problem']),
+  text: z.string().max(300),
+  at: timestamp,
+});
+export type AgentTask = z.infer<typeof agentTask>;
+export type PlanInfo = z.infer<typeof planInfo>;
+export type TeamNotice = z.infer<typeof teamNotice>;
 export const fileChanged = z.object({ sessionId, path: z.string(), kind: z.enum(['create', 'edit', 'delete']), at: timestamp });
 export const conflict = z.object({ path: z.string(), sessionIds: z.array(sessionId).min(2), at: timestamp });
 export const usage = z.object({
@@ -102,7 +128,7 @@ export const usage = z.object({
   limitLeftPct: z.number().min(0).max(100).optional(),
 });
 export const doctorCheck = z.object({
-  id: z.enum(['claude_installed', 'claude_logged_in', 'hooks_work', 'node_pty', 'global_hooks']),
+  id: z.enum(['claude_installed', 'claude_logged_in', 'pnpm_installed', 'hooks_work', 'node_pty', 'global_hooks']),
   ok: z.boolean(),
   detail: z.string(),
 });
@@ -117,6 +143,8 @@ export const agentEvent = z.discriminatedUnion('type', [
   ev('permission.resolved', z.object({ requestId: evId, allowed: z.boolean(), by: z.enum(['user', 'terminal', 'timeout']) })),
   ev('chat.message', chatMessage),
   ev('task.updated', agentTask),
+  ev('plan.updated', planInfo),
+  ev('team.notice', teamNotice),
   ev('file.changed', fileChanged),
   ev('conflict.detected', conflict),
   ev('usage.updated', usage),
@@ -143,10 +171,14 @@ export const agentCommands = {
    */
   'terminal.replay': { input: z.strictObject({ id: sessionId }), output: z.object({ data: z.string(), seq: z.number().int().nonnegative().optional() }) },
   'terminal.resize': { input: z.strictObject({ id: sessionId, cols: z.number().int().min(10).max(500), rows: z.number().int().min(2).max(200) }), output: none },
-  /** Saves the user's message and emits `chat.message` (with seq). `mode: 'command'` (plan flow) is not available yet and is refused. */
+  /** Saves the user's message and emits `chat.message` (with seq). `mode: 'command'` goes to the coordinator (`to` must be it or omitted) and starts a plan; refused when there is no coordinator or a plan is active. */
   'chat.send': { input: z.strictObject({ text: z.string().min(1).max(20_000), mode: z.enum(['chat', 'command']), to: z.union([z.literal('all'), sessionId]).optional() }), output: chatMessage },
   /** Saved chat history (oldest first), for a chat panel opened after the messages were written. */
   'chat.history': { input: z.strictObject({ limit: z.number().int().min(1).max(500).optional() }), output: z.array(chatMessage) },
+  /** The user approves a `proposed` plan; only then can workers claim tasks. */
+  'plan.approve': { input: z.strictObject({ planId: evId }), output: none },
+  /** The Stop button: freezes the team (no posts, no claims), cancels open tasks and interrupts busy workers. `kill: true` also ends their processes. New user message clears the freeze. */
+  'team.stop': { input: z.strictObject({ kill: z.boolean().optional() }), output: none },
   /** Only valid when the request had `answerable: true`. */
   'permission.answer': { input: z.strictObject({ requestId: evId, allow: z.boolean() }), output: none },
   'change.revert': { input: z.strictObject({ sessionId, paths: z.array(z.string()).optional(), force: z.boolean() }), output: z.object({ conflicts: z.array(z.string()) }) },

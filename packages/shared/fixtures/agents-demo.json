@@ -161,6 +161,51 @@
       "v": 1,
       "seq": 9,
       "ts": "2026-12-02T10:00:00.000Z",
+      "type": "plan.updated",
+      "payload": {
+        "id": "plan-1",
+        "status": "proposed",
+        "at": "2026-12-02T10:00:00.000Z",
+        "tasks": [
+          {
+            "id": "t-1",
+            "key": "form",
+            "title": "Login form",
+            "brief": "Build the form",
+            "acceptance": "Renders and validates",
+            "dependsOn": [],
+            "assigneeId": "3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e52",
+            "status": "proposed"
+          },
+          {
+            "id": "t-2",
+            "key": "tests",
+            "title": "Form tests",
+            "brief": "Cover the form",
+            "acceptance": "Tests pass",
+            "dependsOn": [
+              "form"
+            ],
+            "status": "proposed"
+          }
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "seq": 10,
+      "ts": "2026-12-02T10:00:00.000Z",
+      "type": "team.notice",
+      "payload": {
+        "kind": "message_limit",
+        "text": "The team reached its message limit and was paused.",
+        "at": "2026-12-02T10:00:00.000Z"
+      }
+    },
+    {
+      "v": 1,
+      "seq": 11,
+      "ts": "2026-12-02T10:00:00.000Z",
       "type": "conflict.detected",
       "payload": {
         "path": "src/App.tsx",
@@ -173,7 +218,7 @@
     },
     {
       "v": 1,
-      "seq": 10,
+      "seq": 12,
       "ts": "2026-12-02T10:00:00.000Z",
       "type": "usage.updated",
       "payload": {
@@ -185,7 +230,7 @@
     },
     {
       "v": 1,
-      "seq": 11,
+      "seq": 13,
       "ts": "2026-12-02T10:00:00.000Z",
       "type": "terminal.data",
       "payload": {
@@ -195,7 +240,7 @@
     },
     {
       "v": 1,
-      "seq": 12,
+      "seq": 14,
       "ts": "2026-12-02T10:00:00.000Z",
       "type": "doctor.result",
       "payload": {
@@ -215,7 +260,7 @@
     },
     {
       "v": 1,
-      "seq": 13,
+      "seq": 15,
       "ts": "2026-12-02T10:00:00.000Z",
       "type": "agent.removed",
       "payload": {

@@ -178,3 +178,86 @@ export async function runChatSmoke(m: AgentManager, events: AgentEvent[], quit: 
     quit(1);
   }
 }
+
+/** Waits for SessionStart of a fresh worker, answering the folder-trust dialog on the way (Down, then Enter, only once). */
+async function bringUp(m: AgentManager, id: string, timeoutMs = 60_000): Promise<void> {
+  const t0 = Date.now();
+  let trusted = false;
+  while (Date.now() - t0 < timeoutMs) {
+    if (!m.list().some((x) => x.id === id)) throw new Error(`worker ${id.slice(0, 8)} exited during start-up`);
+    if (sources.has(id)) return;
+    const full = plain(m.replay(id).data).replace(/\s+/g, '');
+    if (!trusted && /Yes,Itrustthisfolder/.test(full)) {
+      trusted = true;
+      await sleep(1200);
+      const before = m.replay(id).data.length;
+      m.input(id, '\x1b[B');
+      for (let i = 0; i < 10 && !/❯\s*Yes/.test(plain(m.replay(id).data.slice(before))); i += 1) await sleep(200);
+      m.input(id, '\r');
+    }
+    await sleep(300);
+  }
+  throw new Error(`worker ${id.slice(0, 8)} did not reach SessionStart`);
+}
+
+/**
+ * Real-claude team smoke (G8): coordinator Cora and worker Wes. The "user" gives a command; Cora must propose a plan with two
+ * tasks; nothing may run before approval; after approval both agents claim and finish a task; Cora posts a summary; Stop works.
+ */
+export async function runTeamSmoke(m: AgentManager, events: AgentEvent[], quit: (code: number) => void): Promise<void> {
+  const dir = (JSON.parse(process.env['OLAM_REOPEN_DIRS'] ?? '[]') as string[])[0] ?? '';
+  const t0 = Date.now();
+  const stamp = (): string => `${Math.round((Date.now() - t0) / 1000)}s`;
+  type PlanPayload = { id: string; status: string; tasks: { key: string; status: string; assigneeId?: string; result?: string }[] };
+  const plans = (): PlanPayload[] => events.filter((e) => e.type === 'plan.updated').map((e) => e.payload as PlanPayload);
+  const waitFor = async (what: string, ok: () => boolean, ms: number): Promise<void> => {
+    const s = Date.now();
+    while (Date.now() - s < ms) { if (ok()) return; await sleep(500); }
+    throw new Error(`timeout (${ms / 1000}s) waiting for: ${what}`);
+  };
+  try {
+    const cora = await m.spawn({ projectPath: dir, name: 'Cora', role: 'coordinator' });
+    const wes = await m.spawn({ projectPath: dir, name: 'Wes', role: 'helper' });
+    await Promise.all([bringUp(m, cora.id), bringUp(m, wes.id)]);
+    log(`${stamp()} both workers are up`);
+    await sleep(2500);
+    m.sendChat(
+      'Please make a plan with exactly two tiny tasks and nothing else. Task 1: key "w", assignee Wes, title "Say alpha", brief "Report the single word ALPHA as your result.", acceptance "The result is ALPHA". Task 2: key "c", assignee Cora (you), title "Say bravo", brief "Report the single word BRAVO as your result.", acceptance "The result is BRAVO". No dependencies. Do not use any other tools.',
+      'all', 'command',
+    );
+    log(`${stamp()} user sent the command`);
+    await waitFor('a proposed plan with 2 tasks', () => plans().some((p) => p.status === 'proposed' && p.tasks.length === 2), 150_000);
+    const proposed = plans().filter((p) => p.status === 'proposed').at(-1)!;
+    log(`${stamp()} plan proposed: ${proposed.tasks.map((t) => `${t.key}:${t.status}`).join(', ')}`);
+    await sleep(12_000); // give the agents time to misbehave: nothing may start before approval
+    const early = plans().at(-1)!;
+    if (early.status !== 'proposed' || early.tasks.some((t) => t.status !== 'proposed')) throw new Error(`tasks moved before approval: ${JSON.stringify(early)}`);
+    log(`${stamp()} still unapproved after 12 s: nothing started (good)`);
+    m.approvePlan(proposed.id);
+    log(`${stamp()} user approved`);
+    await waitFor('plan done', () => plans().at(-1)?.status === 'done', 300_000);
+    const done = plans().at(-1)!;
+    log(`${stamp()} plan done: ${done.tasks.map((t) => `${t.key}:${t.status}:${JSON.stringify(t.result)}`).join(' | ')}`);
+    const byKey = Object.fromEntries(done.tasks.map((t) => [t.key, t]));
+    if (byKey['w']?.status !== 'done' || !byKey['w'].result?.includes('ALPHA') || byKey['w'].assigneeId !== wes.id) throw new Error('Wes did not finish task w with ALPHA');
+    if (byKey['c']?.status !== 'done' || !byKey['c'].result?.includes('BRAVO') || byKey['c'].assigneeId !== cora.id) throw new Error('Cora did not finish task c with BRAVO');
+    const after = events.length;
+    await waitFor('a final summary from the coordinator', () => events.slice(after - 1).some((e) => e.type === 'chat.message' && e.payload.from === cora.id && /ALPHA/i.test(e.payload.text) && /BRAVO/i.test(e.payload.text)), 120_000);
+    const summary = events.filter((e) => e.type === 'chat.message' && e.payload.from === cora.id).at(-1);
+    log(`${stamp()} final summary: ${JSON.stringify(summary?.type === 'chat.message' ? summary.payload.text.slice(0, 200) : '')}`);
+    const notices = events.filter((e) => e.type === 'team.notice').map((e) => (e.payload as { kind: string }).kind);
+    if (notices.length > 0) throw new Error(`unexpected team notices: ${notices.join(',')}`);
+    const agentPosts = events.filter((e) => e.type === 'chat.message' && e.payload.from !== 'user').length;
+    log(`agent messages in total: ${agentPosts}; notices: none`);
+    // Stop with kill: processes end, workers stay in the list as exited
+    m.stopTeam(true);
+    await waitFor('workers stopped', () => m.list().every((a) => a.status === 'exited'), 15_000);
+    log(`${stamp()} Stop(kill) ended both processes, workers listed as exited`);
+    log('TEAM OK');
+    quit(0);
+  } catch (e) {
+    log(`FAILED ${e instanceof Error ? e.message : String(e)}`);
+    for (const a of m.list()) { try { log(`tail ${a.name}: ${JSON.stringify(plain(m.replay(a.id).data).slice(-400))}`); } catch { /* gone */ } }
+    quit(1);
+  }
+}

@@ -6,7 +6,9 @@ import { app, BrowserWindow, dialog, ipcMain, session } from 'electron';
 import { AgentManager } from './agents/manager.js';
 import { broadcast, registerAgentIpc } from './agents/ipc.js';
 import { SqliteStore } from './store.js';
-import { recordSmokeEvent, recordSmokeHook, runChatSmoke, runReopenSmoke } from './reopenSmoke.js';
+import { createLogger, type Logger } from './log.js';
+import { realExec, realReadGlobalSettings, runDoctor } from './doctor.js';
+import { recordSmokeEvent, recordSmokeHook, runChatSmoke, runReopenSmoke, runTeamSmoke } from './reopenSmoke.js';
 import { nodePtySpawn } from './agents/pty.js';
 
 /** Set OLAM_SMOKE=/path/shot.png to open the window, save a screenshot and quit. */
@@ -14,7 +16,7 @@ const smoke = process.env['OLAM_SMOKE'];
 /** Set OLAM_AGENT_SMOKE=/path/to/project to spawn one real claude, watch its events, kill it and quit. */
 const agentSmoke = process.env['OLAM_AGENT_SMOKE'];
 /** OLAM_REOPEN_SMOKE=1|2 (+ OLAM_REOPEN_DIRS, OLAM_REOPEN_STATE): the close-and-reopen test, see scripts/smoke-reopen.mjs. */
-const reopenSmoke = process.env['OLAM_REOPEN_SMOKE'] ?? (process.env['OLAM_CHAT_SMOKE'] ? 'chat' : undefined);
+const reopenSmoke = process.env['OLAM_REOPEN_SMOKE'] ?? (process.env['OLAM_CHAT_SMOKE'] ? 'chat' : process.env['OLAM_TEAM_SMOKE'] ? 'team' : undefined);
 const smokeEvents: AgentEvent[] = [];
 
 /** OLAM_USER_DATA=/dir keeps the database and session files away from the real profile (smoke tests). Must run before `ready`. */
@@ -22,6 +24,10 @@ if (process.env['OLAM_USER_DATA']) app.setPath('userData', process.env['OLAM_USE
 
 let manager: AgentManager | null = null;
 let store: SqliteStore | null = null;
+let logger: Logger | null = null;
+
+process.on('uncaughtException', (e) => { logger?.error('process', `uncaughtException: ${e.name}: ${e.message}`); });
+process.on('unhandledRejection', (e) => { logger?.error('process', `unhandledRejection: ${e instanceof Error ? `${e.name}: ${e.message}` : 'non-error'}`); });
 
 function createWindow(): BrowserWindow {
   const window = new BrowserWindow({
@@ -55,11 +61,14 @@ void app.whenReady().then(async () => {
   // The app needs no camera, microphone, location or notification permission yet.
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, done) => done(false));
 
+  logger = createLogger(join(app.getPath('userData'), 'logs', 'olam.log'));
+  logger.info('app', `start ${app.getVersion()} electron ${process.versions.electron}`);
   store = new SqliteStore(join(app.getPath('userData'), 'olam.db'));
   const m = new AgentManager({
     dataDir: join(app.getPath('userData'), 'sessions'),
     spawnPty: nodePtySpawn(),
     store,
+    log: logger,
     // out/main/index.js -> apps/desktop/resources (packaging must unpack this file; not done yet)
     teamMcpPath: join(__dirname, '../../resources/team-mcp.cjs'),
     onHookRaw: reopenSmoke ? recordSmokeHook : undefined,
@@ -67,10 +76,15 @@ void app.whenReady().then(async () => {
   });
   manager = m;
   // Handlers exist before the page loads, so the renderer never calls a missing handler.
+  const doctorChecks = (): ReturnType<typeof runDoctor> => runDoctor({
+    exec: realExec, hookProbe: () => m.hookSelfTest(), ptyProbe: () => m.ptyProbe(), readGlobalSettings: realReadGlobalSettings,
+  });
   await m.start();
   registerAgentIpc(ipcMain, m, {
     devUrl: process.env['ELECTRON_RENDERER_URL'],
     store,
+    log: logger,
+    doctor: doctorChecks,
     pickFolder: async () => {
       const parent = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
       const opts = { properties: ['openDirectory' as const], title: 'Choose a project folder' };
@@ -80,9 +94,23 @@ void app.whenReady().then(async () => {
   });
   const window = createWindow();
   // Every load (first start and every reload) gets the full list: live workers and the ones saved by the last run.
-  window.webContents.on('did-finish-load', () => { broadcast(window.webContents)(m.snapshot()); });
+  window.webContents.on('did-finish-load', () => {
+    const send = broadcast(window.webContents);
+    send(m.snapshot());
+    const plan = m.currentPlan();
+    if (plan) send(m.planEvent(plan));
+    // First-open check (Claude installed and logged in, pnpm, hooks, pty). Results arrive as `doctor.result` a moment later.
+    if (!agentSmoke && !reopenSmoke) {
+      void doctorChecks().then((checks) => {
+        for (const c of checks) if (!c.ok) logger?.warn('doctor', `${c.id} failed`);
+        if (smoke) console.log(`doctor ${checks.map((c) => `${c.id}=${c.ok ? 'ok' : 'FAIL'}`).join(' ')}`);
+        if (!window.isDestroyed()) send(m.doctorEvent(checks));
+      }).catch((e: unknown) => logger?.error('doctor', e instanceof Error ? e.message : 'failed'));
+    }
+  });
   if (agentSmoke) void runAgentSmoke(m, agentSmoke);
   if (process.env['OLAM_CHAT_SMOKE']) void runChatSmoke(m, smokeEvents, (code) => { if (code === 0) app.quit(); else app.exit(code); });
+  else if (process.env['OLAM_TEAM_SMOKE']) void runTeamSmoke(m, smokeEvents, (code) => { if (code === 0) app.quit(); else app.exit(code); });
   else if (reopenSmoke) void runReopenSmoke(m, (code) => { if (code === 0) app.quit(); else app.exit(code); });
 
   if (smoke) {
@@ -93,7 +121,7 @@ void app.whenReady().then(async () => {
           console.log('smoke: window loaded');
           app.quit();
         });
-      }, 500);
+      }, 6000);
     });
     window.webContents.once('did-fail-load', (_event, code, description) => {
       console.error(`smoke: load failed ${code} ${description}`);
