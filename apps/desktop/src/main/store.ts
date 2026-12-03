@@ -5,6 +5,8 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { AgentSession, Locale } from '@olam/shared';
 
+export interface StoredMessage { n: number; id: string; from: string; to: string; text: string; at: string }
+
 export interface StoredSession {
   id: string;
   name: string;
@@ -42,6 +44,11 @@ export class SqliteStore {
       );
       CREATE TABLE IF NOT EXISTS projects (path TEXT PRIMARY KEY, name TEXT NOT NULL, last_used_at TEXT);
       CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS messages (
+        n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, from_id TEXT NOT NULL, to_id TEXT NOT NULL,
+        text TEXT NOT NULL, at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS read_cursors (session_id TEXT PRIMARY KEY, n INTEGER NOT NULL);
     `);
   }
 
@@ -74,6 +81,40 @@ export class SqliteStore {
 
   sessionCount(): number {
     return Number((this.db.prepare('SELECT COUNT(*) AS n FROM sessions').get() as Row | undefined)?.['n'] ?? 0);
+  }
+
+  // ---- team chat ----
+  /** Saves a message and returns its order number `n` (grows with every message, never reused). */
+  addMessage(m: { id: string; from: string; to: string; text: string; at: string }): number {
+    const r = this.db.prepare('INSERT INTO messages (id, from_id, to_id, text, at) VALUES (?, ?, ?, ?, ?)').run(m.id, m.from, m.to, m.text, m.at);
+    return Number(r.lastInsertRowid);
+  }
+
+  /** Oldest first. `limit` newest messages. */
+  recentMessages(limit: number, viewer?: string): StoredMessage[] {
+    const rows = viewer === undefined
+      ? this.db.prepare('SELECT * FROM messages ORDER BY n DESC LIMIT ?').all(limit)
+      : this.db.prepare("SELECT * FROM messages WHERE to_id = 'all' OR to_id = ? OR from_id = ? ORDER BY n DESC LIMIT ?").all(viewer, viewer, limit);
+    return (rows as Row[]).map(toMessage).reverse();
+  }
+
+  /** Messages addressed to `viewer` (or everyone) written by someone else after `after`. */
+  unreadFor(viewer: string, after: number): StoredMessage[] {
+    const rows = this.db.prepare("SELECT * FROM messages WHERE n > ? AND from_id != ? AND (to_id = 'all' OR to_id = ?) ORDER BY n").all(after, viewer, viewer);
+    return (rows as Row[]).map(toMessage);
+  }
+
+  maxMessageN(): number {
+    return Number((this.db.prepare('SELECT COALESCE(MAX(n), 0) AS m FROM messages').get() as Row | undefined)?.['m'] ?? 0);
+  }
+
+  getCursor(sessionId: string): number | undefined {
+    const r = this.db.prepare('SELECT n FROM read_cursors WHERE session_id = ?').get(sessionId) as Row | undefined;
+    return r ? Number(r['n']) : undefined;
+  }
+
+  setCursor(sessionId: string, n: number): void {
+    this.db.prepare('INSERT INTO read_cursors (session_id, n) VALUES (?, ?) ON CONFLICT(session_id) DO UPDATE SET n = excluded.n').run(sessionId, n);
   }
 
   // ---- projects ----
@@ -121,4 +162,8 @@ function toSession(r: Row): StoredSession {
     ...(typeof endedAt === 'string' ? { endedAt } : {}),
     ...(typeof endReason === 'string' ? { endReason } : {}),
   };
+}
+
+function toMessage(r: Row): StoredMessage {
+  return { n: Number(r['n']), id: str(r['id']), from: str(r['from_id']), to: str(r['to_id']), text: str(r['text']), at: str(r['at']) };
 }

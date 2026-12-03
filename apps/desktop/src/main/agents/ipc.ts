@@ -40,6 +40,11 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
     'terminal.input': (i: { id: string; data: string }) => { manager.input(i.id, i.data); return {}; },
     'terminal.resize': (i: { id: string; cols: number; rows: number }) => { manager.resize(i.id, i.cols, i.rows); return {}; },
     'terminal.replay': (i: { id: string }) => manager.replay(i.id),
+    'chat.send': (i: { text: string; mode: 'chat' | 'command'; to?: string }) => {
+      if (i.mode === 'command') throw new AgentError('validation', "mode 'command' is not available yet (plan flow comes later); use 'chat'");
+      return manager.sendChat(i.text, i.to ?? 'all');
+    },
+    'chat.history': (i: { limit?: number }) => manager.chatHistory(i.limit),
     'projects.list': () => needStore().listProjects(),
     'projects.add': async (i: { path: string }) => {
       const real = await resolveFolder(i.path);

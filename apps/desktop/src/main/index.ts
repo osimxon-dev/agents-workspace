@@ -1,11 +1,12 @@
 // Main process shell (CONTRACT §5). IPC handlers, storage and tools are added by 04.
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { AgentEvent } from '@olam/shared';
 import { app, BrowserWindow, dialog, ipcMain, session } from 'electron';
 import { AgentManager } from './agents/manager.js';
 import { broadcast, registerAgentIpc } from './agents/ipc.js';
 import { SqliteStore } from './store.js';
-import { recordSmokeEvent, recordSmokeHook, runReopenSmoke } from './reopenSmoke.js';
+import { recordSmokeEvent, recordSmokeHook, runChatSmoke, runReopenSmoke } from './reopenSmoke.js';
 import { nodePtySpawn } from './agents/pty.js';
 
 /** Set OLAM_SMOKE=/path/shot.png to open the window, save a screenshot and quit. */
@@ -13,7 +14,8 @@ const smoke = process.env['OLAM_SMOKE'];
 /** Set OLAM_AGENT_SMOKE=/path/to/project to spawn one real claude, watch its events, kill it and quit. */
 const agentSmoke = process.env['OLAM_AGENT_SMOKE'];
 /** OLAM_REOPEN_SMOKE=1|2 (+ OLAM_REOPEN_DIRS, OLAM_REOPEN_STATE): the close-and-reopen test, see scripts/smoke-reopen.mjs. */
-const reopenSmoke = process.env['OLAM_REOPEN_SMOKE'];
+const reopenSmoke = process.env['OLAM_REOPEN_SMOKE'] ?? (process.env['OLAM_CHAT_SMOKE'] ? 'chat' : undefined);
+const smokeEvents: AgentEvent[] = [];
 
 /** OLAM_USER_DATA=/dir keeps the database and session files away from the real profile (smoke tests). Must run before `ready`. */
 if (process.env['OLAM_USER_DATA']) app.setPath('userData', process.env['OLAM_USER_DATA']);
@@ -58,8 +60,10 @@ void app.whenReady().then(async () => {
     dataDir: join(app.getPath('userData'), 'sessions'),
     spawnPty: nodePtySpawn(),
     store,
+    // out/main/index.js -> apps/desktop/resources (packaging must unpack this file; not done yet)
+    teamMcpPath: join(__dirname, '../../resources/team-mcp.cjs'),
     onHookRaw: reopenSmoke ? recordSmokeHook : undefined,
-    emit: (event) => { if (reopenSmoke) recordSmokeEvent(event); for (const w of BrowserWindow.getAllWindows()) broadcast(w.webContents)(event); if (agentSmoke || reopenSmoke) smokeLog(event); },
+    emit: (event) => { if (reopenSmoke) { recordSmokeEvent(event); smokeEvents.push(event); } for (const w of BrowserWindow.getAllWindows()) broadcast(w.webContents)(event); if (agentSmoke || reopenSmoke) smokeLog(event); },
   });
   manager = m;
   // Handlers exist before the page loads, so the renderer never calls a missing handler.
@@ -78,7 +82,8 @@ void app.whenReady().then(async () => {
   // Every load (first start and every reload) gets the full list: live workers and the ones saved by the last run.
   window.webContents.on('did-finish-load', () => { broadcast(window.webContents)(m.snapshot()); });
   if (agentSmoke) void runAgentSmoke(m, agentSmoke);
-  if (reopenSmoke) void runReopenSmoke(m, (code) => { if (code === 0) app.quit(); else app.exit(code); });
+  if (process.env['OLAM_CHAT_SMOKE']) void runChatSmoke(m, smokeEvents, (code) => { if (code === 0) app.quit(); else app.exit(code); });
+  else if (reopenSmoke) void runReopenSmoke(m, (code) => { if (code === 0) app.quit(); else app.exit(code); });
 
   if (smoke) {
     window.webContents.once('did-finish-load', () => {

@@ -143,7 +143,10 @@ export const agentCommands = {
    */
   'terminal.replay': { input: z.strictObject({ id: sessionId }), output: z.object({ data: z.string(), seq: z.number().int().nonnegative().optional() }) },
   'terminal.resize': { input: z.strictObject({ id: sessionId, cols: z.number().int().min(10).max(500), rows: z.number().int().min(2).max(200) }), output: none },
+  /** Saves the user's message and emits `chat.message` (with seq). `mode: 'command'` (plan flow) is not available yet and is refused. */
   'chat.send': { input: z.strictObject({ text: z.string().min(1).max(20_000), mode: z.enum(['chat', 'command']), to: z.union([z.literal('all'), sessionId]).optional() }), output: chatMessage },
+  /** Saved chat history (oldest first), for a chat panel opened after the messages were written. */
+  'chat.history': { input: z.strictObject({ limit: z.number().int().min(1).max(500).optional() }), output: z.array(chatMessage) },
   /** Only valid when the request had `answerable: true`. */
   'permission.answer': { input: z.strictObject({ requestId: evId, allow: z.boolean() }), output: none },
   'change.revert': { input: z.strictObject({ sessionId, paths: z.array(z.string()).optional(), force: z.boolean() }), output: z.object({ conflicts: z.array(z.string()) }) },

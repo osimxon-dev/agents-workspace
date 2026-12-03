@@ -44,7 +44,11 @@ async function ask(m: AgentManager, id: string, prompt: string, timeoutMs = 90_0
       if (!trusted && /Yes,Itrustthisfolder/.test(fresh)) {
         trusted = true; // once: the repaint after Down shows the dialog text again
         // The dialog's default is "No, exit": move down to "Yes, I trust this folder" first.
-        m.input(id, '\x1b[B'); await sleep(300); m.input(id, '\r'); skip = full.length; lastLen = 0; lastChangeAt = Date.now();
+        await sleep(1200); // keys sent while the dialog is still starting are mis-handled (Claude exits)
+        const before = m.replay(id).data.length;
+        m.input(id, '\x1b[B');
+        for (let i = 0; i < 10 && !/❯\s*Yes/.test(plain(m.replay(id).data.slice(before))); i += 1) await sleep(200);
+        m.input(id, '\r'); skip = full.length; lastLen = 0; lastChangeAt = Date.now();
         log(`${id.slice(0, 8)} answered trust dialog (Down, Enter)`);
       } else if (fresh.length > 200 && Date.now() - lastChangeAt > 2500) {
         // Output has been quiet for 2.5 s after the banner: the input box is ready.
@@ -120,6 +124,55 @@ export async function runReopenSmoke(m: AgentManager, quit: (code: number) => vo
     }
     log('PHASE2 OK');
     quit(0);
+  } catch (e) {
+    log(`FAILED ${e instanceof Error ? e.message : String(e)}`);
+    quit(1);
+  }
+}
+
+/** Real-claude chat smoke (G3): the user writes in the team chat, the idle worker answers with team_post. Run via scripts/smoke-chat.mjs. */
+export async function runChatSmoke(m: AgentManager, events: AgentEvent[], quit: (code: number) => void): Promise<void> {
+  const dir = (JSON.parse(process.env['OLAM_REOPEN_DIRS'] ?? '[]') as string[])[0] ?? '';
+  const t0 = Date.now();
+  const stamp = (): string => `${Date.now() - t0}ms`;
+  try {
+    const a = await m.spawn({ projectPath: dir, name: 'Chatty', role: 'helper' });
+    let trusted = false;
+    let sentAt = 0;
+    let permission = false;
+    let lastTail = '';
+    while (Date.now() - t0 < 120_000) {
+      if (!m.list().some((x) => x.id === a.id)) throw new Error(`worker exited; last screen: ${JSON.stringify(lastTail)}`);
+      const status = m.list().find((x) => x.id === a.id)?.status;
+      if (status === 'waiting_permission') permission = true;
+      lastTail = plain(m.replay(a.id).data).slice(-600);
+      const full = plain(m.replay(a.id).data).replace(/\s+/g, '');
+      if (!trusted && /Yes,Itrustthisfolder/.test(full)) {
+        trusted = true;
+        await sleep(1200); // let the dialog finish starting: keys sent too early are mis-handled
+        const before = m.replay(a.id).data.length;
+        m.input(a.id, '\x1b[B');
+        for (let i = 0; i < 10 && !/❯\s*Yes/.test(plain(m.replay(a.id).data.slice(before))); i += 1) await sleep(200);
+        m.input(a.id, '\r'); log(`${stamp()} answered trust dialog`);
+      }
+      if (!sentAt && (trusted || status === 'idle') && events.some((e) => e.type === 'agent.updated' || sources.has(a.id)) && sources.has(a.id)) {
+        // SessionStart has arrived: write in the chat, as the UI would. Nothing is typed into the terminal by us.
+        const msg = m.sendChat('Please answer in the team chat with exactly this text: PONG-7731. Do not use any other tools.', 'all');
+        sentAt = Date.now(); log(`${stamp()} user wrote chat message ${msg.id.slice(0, 8)} (SessionStart seen)`);
+      }
+      const reply = events.find((e) => e.type === 'chat.message' && e.payload.from === a.id);
+      if (reply && reply.type === 'chat.message') {
+        log(`${stamp()} agent replied via team_post after ${Date.now() - sentAt}ms: ${JSON.stringify(reply.payload.text.slice(0, 80))}`);
+        log(`permission prompt seen: ${permission}; chat text typed into terminal by Olam: never (only the fixed [Olam] nudge line)`);
+        if (!reply.payload.text.includes('PONG-7731')) throw new Error('reply does not contain PONG-7731');
+        if (permission) throw new Error('a permission prompt appeared (allowedTools did not cover the team tools)');
+        log('CHAT OK');
+        quit(0);
+        return;
+      }
+      await sleep(400);
+    }
+    throw new Error(`no reply within 120 s (status=${m.list()[0]?.status}, tail=${JSON.stringify(plain(m.replay(a.id).data).slice(-300))})`);
   } catch (e) {
     log(`FAILED ${e instanceof Error ? e.message : String(e)}`);
     quit(1);

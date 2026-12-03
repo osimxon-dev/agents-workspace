@@ -24,7 +24,7 @@ afterEach(async () => { await manager.dispose(); });
 const call = (c: string, i: unknown, ev = own) => handlers.get(`olam:${c}`)!(ev, i);
 
 describe('agent ipc', () => {
-  it('registers every contract command', () => { expect([...handlers.keys()]).toContain('olam:agent.spawn'); expect(handlers.size).toBe(16); });
+  it('registers every contract command', () => { expect([...handlers.keys()]).toContain('olam:agent.spawn'); expect(handlers.size).toBe(17); });
   it('spawn -> input -> resize -> replay -> kill round trip', async () => {
     const r = await call('agent.spawn', { projectPath: project });
     expect(r.ok).toBe(true);

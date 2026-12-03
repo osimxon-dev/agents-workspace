@@ -13,7 +13,8 @@
     "test": "vitest run",
     "rebuild:pty": "node scripts/rebuild-pty.mjs",
     "smoke:agent": "node scripts/smoke-agent.mjs",
-    "smoke:reopen": "node scripts/smoke-reopen.mjs"
+    "smoke:reopen": "node scripts/smoke-reopen.mjs",
+    "smoke:chat": "node scripts/smoke-chat.mjs"
   },
   "devDependencies": {
     "@olam/shared": "workspace:*",
