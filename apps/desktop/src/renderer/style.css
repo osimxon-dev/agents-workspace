@@ -35,7 +35,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--color-border);
 }
-.bar h1 { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.bar h1 { margin: 0; font-family: var(--font-mono); font-size: var(--text-lg); font-weight: 600; letter-spacing: 0.04em; }
 .bar-actions { display: flex; align-items: center; gap: var(--space-2); }
 .menu-wrap { position: relative; }
 #menu {
@@ -59,7 +59,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 /* Team summary and text list */
 #team { display: flex; flex-direction: column; gap: var(--space-2); }
-[data-summary] { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; padding: var(--space-2) 0; font-size: var(--text-md); text-align: left; }
+[data-summary] { font-family: var(--font-mono); display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; padding: var(--space-2) 0; font-size: var(--text-md); text-align: left; }
 [data-summary]:hover { background: transparent; color: var(--color-accent); }
 [data-summary][aria-expanded="false"] .chev { transform: rotate(-90deg); }
 [data-waiting] { margin: 0; color: var(--color-accent); font-weight: 600; }

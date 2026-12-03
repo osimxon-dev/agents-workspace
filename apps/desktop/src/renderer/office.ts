@@ -1,6 +1,11 @@
 // Mounts the shared office on one canvas that always fills its container.
-import { OfficeRenderer, Scene, hitTest, layoutFor, type BoardTask, type Layout } from '@olam/world';
+import { OfficeRenderer, Scene, hitTest, layoutFor, type AssetPack, type BoardTask, type Layout } from '@olam/world';
 import type { AgentSession } from '@olam/shared';
+import { loadAssets } from './assets';
+
+/** Diagnostics for `?perf` (frame times, status-change latency). Off unless the URL asks for it. */
+export interface PerfLog { frames: number[]; latency: { id: string; status: string; ms: number; seated: boolean }[]; assets: string }
+declare global { interface Window { __olamPerf?: PerfLog } }
 
 export interface OfficeView {
   setAgents(agents: readonly AgentSession[]): void;
@@ -21,6 +26,15 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
   let layout: Layout = layoutFor(scene, 1, 1);
   let raf = 0;
   let first = true;
+  let assets: AssetPack | null = null;
+  const perf = location.search.includes('perf');
+  const log: PerfLog = { frames: [], latency: [], assets: 'pending' };
+  if (perf) window.__olamPerf = log;
+  // status changes waiting for the first frame that draws them
+  const pending = new Map<string, { status: string; t: number; seatedAtChange: boolean }>();
+  const lastStatus = new Map<string, string>();
+  let prevNow = 0;
+  void loadAssets().then((p) => { assets = p; log.assets = p ? `${p.loaded}/${p.total}` : 'fallback'; });
   let width = 0, height = 0, dpr = 1;
 
   const resize = (): void => {
@@ -35,7 +49,16 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
   const frame = (now: number): void => {
     scene.prune(now);
     layout = layoutFor(scene, width, height, dpr);
-    renderer.render(ctx, scene, layout, now, { reducedMotion: motion.matches, selectedId: selected, font, tasks });
+    renderer.render(ctx, scene, layout, now, { reducedMotion: motion.matches, selectedId: selected, font, tasks, assets });
+    if (perf) {
+      if (prevNow) log.frames.push(now - prevNow);
+      if (log.frames.length > 6000) log.frames.shift();
+      prevNow = now;
+      for (const [id, p] of pending) {
+        const e = scene.get(id);
+        if (e && e.agent.status === p.status && scene.progress(e, now) >= 1) { log.latency.push({ id, status: p.status, ms: performance.now() - p.t, seated: p.seatedAtChange }); pending.delete(id); }
+      }
+    }
     raf = requestAnimationFrame(frame);
   };
 
@@ -51,7 +74,19 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
   canvas.addEventListener('click', pick);
 
   return {
-    setAgents: (agents) => { scene.setAgents(agents, performance.now(), first && agents.length > 0); if (agents.length > 0) first = false; },
+    setAgents: (agents) => {
+      const t = performance.now();
+      for (const a of agents) {
+        const before = lastStatus.get(a.id);
+        if (before !== undefined && before !== a.status) {
+          const e = scene.get(a.id);
+          pending.set(a.id, { status: a.status, t, seatedAtChange: !!e && scene.progress(e, t) >= 1 });
+        }
+        lastStatus.set(a.id, a.status);
+      }
+      scene.setAgents(agents, t, first && agents.length > 0);
+      if (agents.length > 0) first = false;
+    },
     setSelected: (id) => { selected = id; },
     setTasks: (t) => { tasks = t; },
     destroy: () => { cancelAnimationFrame(raf); ro.disconnect(); canvas.removeEventListener('click', pick); },
