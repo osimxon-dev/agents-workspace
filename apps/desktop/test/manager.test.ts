@@ -84,7 +84,7 @@ describe('stage A: terminal', () => {
     const a = await manager.spawn({ projectPath: project });
     sp.ptys[0]!.emitData('abc'); sp.ptys[0]!.emitData('def');
     expect(events.filter((e) => e.type === 'terminal.data').map((e) => (e.payload as { data: string }).data)).toEqual(['abc', 'def']);
-    expect(manager.replay(a.id)).toBe('abcdef');
+    expect(manager.replay(a.id).data).toBe('abcdef');
     manager.input(a.id, 'ls\r'); manager.resize(a.id, 90, 33);
     expect(sp.ptys[0]!.written).toEqual(['ls\r']);
     expect(sp.ptys[0]!.size).toEqual({ cols: 90, rows: 33 });
@@ -92,8 +92,8 @@ describe('stage A: terminal', () => {
   it('replay buffer is capped', async () => {
     const a = await manager.spawn({ projectPath: project });
     sp.ptys[0]!.emitData('x'.repeat(150_000)); sp.ptys[0]!.emitData('y'.repeat(150_000));
-    expect(manager.replay(a.id)).toHaveLength(200_000);
-    expect(manager.replay(a.id).endsWith('y')).toBe(true);
+    expect(manager.replay(a.id).data).toHaveLength(200_000);
+    expect(manager.replay(a.id).data.endsWith('y')).toBe(true);
   });
   it('unknown agent id is not_found', () => { expect(() => manager.input('3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51', 'x')).toThrow(/no such agent/); });
 });

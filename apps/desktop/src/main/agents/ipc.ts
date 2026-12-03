@@ -1,6 +1,8 @@
 // IPC for agents: every request is validated with the shared zod schema; every reply is {ok, data|error}.
 import { agentCommands, AGENT_EVENT_CHANNEL, type AgentCommand, type AgentEvent } from '@olam/shared';
-import { AgentError, type AgentManager } from './manager.js';
+import { basename } from 'node:path';
+import type { SqliteStore } from '../store.js';
+import { AgentError, resolveFolder, type AgentManager } from './manager.js';
 
 export interface IpcLike {
   handle(channel: string, listener: (event: { senderFrame?: { url: string } | null }, input: unknown) => unknown): void;
@@ -20,13 +22,42 @@ export const isOwnFrame = (url: string | undefined, devUrl: string | undefined):
   } catch { return false; }
 };
 
-export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: { devUrl?: string } = {}): void {
+export interface IpcOptions {
+  devUrl?: string;
+  store?: SqliteStore;
+  /** Opens the system folder dialog; resolves to the chosen path or null when cancelled. */
+  pickFolder?: () => Promise<string | null>;
+}
+
+export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcOptions = {}): void {
+  const store = opts.store;
+  const needStore = (): SqliteStore => { if (!store) throw new AgentError('internal', 'storage is not available'); return store; };
   const run: { [C in AgentCommand]?: (input: never) => Promise<unknown> | unknown } = {
     'agent.spawn': (i: { projectPath: string }) => manager.spawn(i),
+    'agents.list': () => manager.list(),
+    'agent.resume': (i: { sessionId: string }) => manager.resume(i.sessionId),
     'agent.kill': (i: { id: string }) => { manager.kill(i.id); return {}; },
     'terminal.input': (i: { id: string; data: string }) => { manager.input(i.id, i.data); return {}; },
     'terminal.resize': (i: { id: string; cols: number; rows: number }) => { manager.resize(i.id, i.cols, i.rows); return {}; },
-    'terminal.replay': (i: { id: string }) => ({ data: manager.replay(i.id) }),
+    'terminal.replay': (i: { id: string }) => manager.replay(i.id),
+    'projects.list': () => needStore().listProjects(),
+    'projects.add': async (i: { path: string }) => {
+      const real = await resolveFolder(i.path);
+      needStore().touchProject(real, basename(real));
+      return {};
+    },
+    'projects.pick': async () => {
+      if (!opts.pickFolder) throw new AgentError('internal', 'folder dialog is not available');
+      const picked = await opts.pickFolder();
+      return picked ? resolveFolder(picked) : null;
+    },
+    'settings.get': () => needStore().getSettings(),
+    'settings.set': (i: { locale?: 'uz' | 'en' | 'ru'; skipPermissions?: boolean }) => {
+      // `--dangerously-skip-permissions` is never enabled (project rule), so turning it on is refused instead of silently ignored.
+      if (i.skipPermissions === true) throw new AgentError('validation', 'skipPermissions cannot be enabled: Olam never starts Claude without permission prompts');
+      needStore().setSettings({ ...(i.locale ? { locale: i.locale } : {}), ...(i.skipPermissions === false ? { skipPermissions: false } : {}) });
+      return {};
+    },
   };
   for (const name of Object.keys(agentCommands) as AgentCommand[]) {
     ipc.handle(`olam:${name}`, async (event, raw) => {

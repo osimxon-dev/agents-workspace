@@ -36,5 +36,12 @@ describe('commands', () => {
     expect(agentCommands['agent.spawn'].input.safeParse({ projectPath: '/x', evil: 1 }).success).toBe(false);
     expect(agentCommands['terminal.resize'].input.safeParse({ id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51', cols: 0, rows: 5 }).success).toBe(false);
     expect(agentCommands['agent.spawn'].input.safeParse({ projectPath: '/x' }).success).toBe(true);
+    // stage C additions
+    expect(agentCommands['agents.list'].output.safeParse([]).success).toBe(true);
+    expect(agentCommands['projects.pick'].output.safeParse(null).success).toBe(true);
+    expect(agentCommands['projects.pick'].output.safeParse('/home/u/p').success).toBe(true);
+    expect(agentCommands['projects.pick'].output.safeParse(5).success).toBe(false);
+    expect(agentCommands['terminal.replay'].output.safeParse({ data: 'x', seq: 7 }).success).toBe(true);
+    expect(agentCommands['terminal.replay'].output.safeParse({ data: 'x' }).success).toBe(true);
   });
 });
