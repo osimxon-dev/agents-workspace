@@ -8,8 +8,9 @@ import {
 } from '@olam/shared';
 import { cleanEnv } from './env.js';
 import {
-  removeSessionDir, startHookServer, writeSessionSettings, type HookEvent, type HookPayload, type HookServer,
+  DEFAULT_PERMISSION_WAIT_MS, removeSessionDir, startHookServer, writeSessionSettings, type Endpoint, type HookPayload, type HookServer,
 } from './hooks.js';
+import { ChangeError, ChangeTracker } from './changes.js';
 import type { SqliteStore, StoredSession } from '../store.js';
 import type { PtyProc, SpawnPty } from './pty.js';
 import type { Logger } from '../log.js';
@@ -42,6 +43,10 @@ export interface ManagerOptions {
   teamMcpPath?: string;
   /** Program that runs the MCP script: default is this process with ELECTRON_RUN_AS_NODE=1. */
   mcpCommand?: string;
+  /** How long a permission request waits for the user before Olam gives up and lets Claude ask in its own terminal. */
+  permissionWaitMs?: number;
+  /** Is this folder inside a git repository? (tests replace it; revert is only allowed in a git project) */
+  gitCheck?: (cwd: string) => Promise<boolean>;
   claudeBin?: string;
   env?: NodeJS.ProcessEnv;
   cols?: number;
@@ -71,6 +76,12 @@ interface Live {
   /** The waiting nudge is about tasks/team updates (not only a chat message). */
   teamNudge: boolean;
   retry?: NodeJS.Timeout;
+}
+
+interface PendingPermission {
+  ask: Extract<AgentEvent, { type: 'permission.requested' }>['payload'];
+  tool: string;
+  settle: (decision: 'allow' | 'deny' | 'none', by: 'user' | 'terminal' | 'timeout', denyMessage?: string) => void;
 }
 
 const DEFAULT_TIMING = { typingQuietMs: 3000, readySettleMs: 1000, enterDelayMs: 300, turnTimeoutMs: 15_000, nudgeMinMs: LIMITS.nudgeMinMs as number };
@@ -116,6 +127,9 @@ export class AgentManager {
   private disposing = false;
   private team: TeamServer | null = null;
   private chat: TeamChat | null = null;
+  private readonly pending = new Map<string, PendingPermission>();
+  private changes: ChangeTracker | null = null;
+  private readonly lastUsageKey = new Map<string, string>();
 
   private readonly t: typeof DEFAULT_TIMING;
   constructor(private readonly opts: ManagerOptions) { this.t = { ...DEFAULT_TIMING, ...opts.timing }; }
@@ -125,6 +139,13 @@ export class AgentManager {
     this.hook = await startHookServer((id, event, payload) => this.onHook(id, event, payload));
     // New default names continue after the saved ones ("Agent 3" is never reused).
     this.count = this.opts.store?.sessionCount() ?? 0;
+    if (this.opts.store) {
+      this.changes = new ChangeTracker(this.opts.store, {
+        dir: this.opts.dataDir,
+        sessionOf: (id) => { const s = this.list().find((a) => a.id === id); return s ? { id: s.id, projectPath: s.projectPath } : undefined; },
+        ...(this.opts.gitCheck ? { git: this.opts.gitCheck } : {}),
+      });
+    }
     if (this.opts.store && this.opts.teamMcpPath) {
       const store = this.opts.store;
       const guard = new TeamGuard();
@@ -133,6 +154,8 @@ export class AgentManager {
         emitPlan: (plan) => this.opts.emit(this.build('plan.updated', plan)),
         emitTask: (task) => this.opts.emit(this.build('task.updated', task)),
         nudge: (ids) => this.notifyTeam(ids),
+        isLive: (id) => this.live.has(id),
+        say: (text) => this.chat?.system(text),
         now: () => new Date().toISOString(),
       });
       this.chat = new TeamChat(store, {
@@ -141,7 +164,7 @@ export class AgentManager {
         isCoordinator: (id) => this.list().some((a) => a.id === id && a.isCoordinator),
         notice: (kind, text) => this.notice(kind, text),
         log: (level, area, msg) => this.opts.log?.[level](area, msg),
-        saved: (m, from) => { this.opts.emit(this.build('chat.message', m)); this.notifyChat(m, from); },
+        saved: (m, from) => { this.opts.emit(this.build('chat.message', m)); if (from !== 'system') this.notifyChat(m, from); },
       }, guard, board);
       this.team = await startTeamServer(teamApi(this.chat), (msg) => this.opts.log?.warn('team', msg));
     }
@@ -201,6 +224,7 @@ export class AgentManager {
     this.chat.board.stop();
     this.opts.log?.info('team', `stop pressed (kill=${kill})`);
     this.notice('stopped', 'The team was stopped. Nothing runs until you write again.');
+    for (const p of [...this.pending.values()]) p.settle('deny', 'user', 'The user pressed Stop in Olam.');
     for (const e of [...this.live.values()]) {
       e.nudgeDue = 0; e.teamNudge = false; e.awaitingTurn = false; clearTimeout(e.retry);
       if (kill) { e.keepOnRemove = true; e.killRequested = true; e.pty.kill(); } else e.pty.write('\x1b');
@@ -373,6 +397,7 @@ export class AgentManager {
 
   async dispose(): Promise<void> {
     this.disposing = true;
+    for (const p of [...this.pending.values()]) p.settle('none', 'terminal');
     for (const e of this.live.values()) clearTimeout(e.retry);
     for (const entry of this.live.values()) { entry.killRequested = true; try { entry.pty.kill(); } catch { /* already gone */ } }
     await Promise.all([...this.live.values()].map((e) => this.remove(e, 'killed')));
@@ -418,22 +443,29 @@ export class AgentManager {
     clearTimeout(entry.retry);
     // Closing the app is not the user removing a worker: the row stays active and the worker returns next start.
     this.team?.unregister(entry.session.id);
+    this.lastUsageKey.delete(entry.session.id);
+    for (const p of [...this.pending.values()]) if (p.ask.sessionId === entry.session.id) p.settle('none', 'terminal');
     if (entry.keepOnRemove && !this.disposing) {
       // Stop with kill: the process ended but the worker stays in the list, resumable.
       this.opts.emit(this.build('agent.updated', { id: entry.session.id, patch: { status: 'exited' } }));
     } else {
       if (!this.disposing) this.opts.store?.deactivate(entry.session.id, reason);
       this.opts.emit(this.build('agent.removed', { id: entry.session.id, reason }));
+      // Its task must not stay `running` forever. (Not when the whole app is closing: the worker comes back on the next start.)
+      if (!this.disposing) { try { this.chat?.board.workerLost(entry.session.id, entry.session.name); } catch (e) { this.opts.log?.error('team', `workerLost failed: ${e instanceof Error ? e.message : 'error'}`); } }
     }
     await removeSessionDir(entry.dir);
   }
 
-  private onHook(sessionId: string, event: HookEvent, payload: HookPayload): unknown {
+  private async onHook(sessionId: string, event: Endpoint, payload: HookPayload): Promise<unknown> {
     this.opts.onHookRaw?.(sessionId, event, payload);
     const entry = this.live.get(sessionId);
     if (!entry || entry.removed) return {};
+    if (event === 'StatusLine') { this.onStatusLine(entry, payload); return {}; }
     if (event === 'SessionStart') { entry.ready = true; entry.readyAt = Date.now(); }
     if (event === 'UserPromptSubmit') { entry.awaitingTurn = false; clearTimeout(entry.retry); }
+    // Anything but a new permission request means the worker moved on: an open request was answered in the terminal.
+    if (event !== 'PermissionRequest' && event !== 'Notification' && event !== 'SubagentStop') this.resolveFor(sessionId, event === 'PostToolUse' ? 'allow' : 'none', 'terminal');
     const status = statusForHook(event, payload);
     const patch: Partial<Omit<AgentSession, 'id'>> = {};
     if (status && status !== entry.session.status) patch.status = status as AgentStatus;
@@ -448,9 +480,102 @@ export class AgentManager {
       if (patch.activity === undefined && 'activity' in patch) delete entry.session.activity;
       this.opts.emit(this.build('agent.updated', { id: sessionId, patch }));
     }
+    if (event === 'PreToolUse') await this.trackChange(() => this.changes?.before(sessionId, payload.tool_name, payload.tool_input));
+    if (event === 'PostToolUse') await this.trackChange(async () => {
+      const done = await this.changes?.after(sessionId, payload.tool_name, payload.tool_input);
+      if (!done) return;
+      const at = new Date().toISOString();
+      this.opts.emit(this.build('file.changed', { sessionId, path: done.path, kind: done.kind, at }));
+      if (done.others.length > 0) this.opts.emit(this.build('conflict.detected', { path: done.path, sessionIds: [sessionId, ...done.others], at }));
+    });
     if (event === 'SessionEnd') void this.remove(entry, entry.killRequested ? 'killed' : 'session_end');
     else this.tryDeliver(entry); // became idle / ready / answered a permission: send the waiting nudge
-    return {}; // no decision: Claude shows its own permission prompt in the terminal (B adds answers)
+    if (event === 'PermissionRequest') return this.askPermission(entry, payload);
+    return {};
+  }
+
+  private async trackChange(fn: () => Promise<unknown> | undefined): Promise<void> {
+    try { await fn(); } catch (e) { this.opts.log?.warn('changes', `tracking failed: ${e instanceof Error ? e.name : 'error'}`); } // never block the worker
+  }
+
+  // ---- permissions center ----
+  /**
+   * Holds the hook's HTTP answer until the user decides (`permission.answer`), the worker moves on without us (answered in
+   * the terminal), or `permissionWaitMs` passes. On timeout we send no decision, so Claude shows its own prompt in the terminal,
+   * and the chat gets a plain line saying so.
+   */
+  private askPermission(entry: Live, payload: HookPayload): Promise<unknown> {
+    const sessionId = entry.session.id;
+    this.resolveFor(sessionId, 'none', 'terminal'); // a new request replaces a stale one of the same worker
+    const requestId = randomUUID();
+    const tool = typeof payload.tool_name === 'string' ? payload.tool_name : 'tool';
+    const target = targetOf(payload);
+    const ask = { requestId, sessionId, tool, summary: (target ? `${tool}: ${target}` : tool).slice(0, 500), answerable: true, requestedAt: new Date().toISOString() };
+    const wait = this.opts.permissionWaitMs ?? DEFAULT_PERMISSION_WAIT_MS;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => settle('none', 'timeout'), wait);
+      const settle: PendingPermission['settle'] = (decision, by, denyMessage) => {
+        if (!this.pending.delete(requestId)) return;
+        clearTimeout(timer);
+        this.opts.emit(this.build('permission.resolved', { requestId, allowed: decision === 'allow', by }));
+        if (by === 'timeout') {
+          const name = this.list().find((a) => a.id === sessionId)?.name ?? 'a worker';
+          this.opts.log?.warn('permission', 'request timed out');
+          this.chat?.system(`${name} asked for permission (${ask.summary.slice(0, 120)}) and nobody answered in time. Olam stopped waiting: the question is still open in ${name}'s terminal, answer it there.`);
+        }
+        resolve(by !== 'user' ? {} : { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: decision === 'allow' ? { behavior: 'allow' } : { behavior: 'deny', message: denyMessage ?? 'Denied by the user in Olam.' } } });
+      };
+      this.pending.set(requestId, { ask, tool, settle });
+      this.opts.emit(this.build('permission.requested', ask));
+    });
+  }
+
+  /** Closes this worker's open request(s) without a decision from Olam (the answer came from the terminal, or the worker is gone). */
+  private resolveFor(sessionId: string, decision: 'allow' | 'none', by: 'terminal'): void {
+    for (const p of [...this.pending.values()]) if (p.ask.sessionId === sessionId) p.settle(decision, by);
+  }
+
+  /** `permission.answer` from the UI. */
+  answerPermission(requestId: string, allow: boolean): void {
+    const p = this.pending.get(requestId);
+    if (!p) throw new AgentError('not_found', 'this permission request is no longer waiting (it was answered, timed out or the worker ended)');
+    p.settle(allow ? 'allow' : 'deny', 'user');
+  }
+
+  pendingPermissionEvents(): AgentEvent[] { return [...this.pending.values()].map((p) => this.build('permission.requested', p.ask)); }
+
+  // ---- changes ----
+  private tracker(): ChangeTracker { if (!this.changes) throw new AgentError('internal', 'change tracking needs storage'); return this.changes; }
+  async changeList(sessionId?: string): ReturnType<ChangeTracker['list']> { return this.tracker().list(sessionId); }
+  async changeRevert(sessionId: string, paths: string[] | undefined, force: boolean): Promise<{ conflicts: string[] }> {
+    try { return await this.tracker().revert(sessionId, paths, force); } catch (e) {
+      if (e instanceof ChangeError) throw new AgentError(e.code, e.message);
+      throw e;
+    }
+  }
+
+  // ---- usage ----
+  /** The status line JSON Claude hands to its status command: context size, tokens, and (subscribers only) rate limits. Fields that are missing stay unknown. */
+  private onStatusLine(entry: Live, p: HookPayload): void {
+    const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+    const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+    const cw = obj(p['context_window']); const rl = obj(p['rate_limits']);
+    const used = num(cw['used_percentage']);
+    if (used !== undefined) {
+      const left = Math.max(0, Math.min(100, Math.round(100 - used)));
+      if (entry.session.contextLeftPct !== left) {
+        entry.session = { ...entry.session, contextLeftPct: left };
+        this.opts.emit(this.build('agent.updated', { id: entry.session.id, patch: { contextLeftPct: left } }));
+      }
+    }
+    // The tighter of the 5-hour and 7-day windows. Neither present (API key, no first reply yet, older Claude) = unknown, never a guess.
+    const lefts = ['five_hour', 'seven_day'].map((k) => num(obj(rl[k])['used_percentage'])).filter((x): x is number => x !== undefined).map((u) => Math.max(0, Math.min(100, 100 - u)));
+    const limitLeftPct = lefts.length > 0 ? Math.round(Math.min(...lefts)) : undefined;
+    const inputTokens = num(cw['total_input_tokens']); const outputTokens = num(cw['total_output_tokens']);
+    const key = `${entry.session.id}|${limitLeftPct}|${inputTokens}|${outputTokens}`;
+    if (key === this.lastUsageKey.get(entry.session.id) || (inputTokens === undefined && outputTokens === undefined && limitLeftPct === undefined)) return;
+    this.lastUsageKey.set(entry.session.id, key);
+    this.opts.emit(this.build('usage.updated', { sessionId: entry.session.id, inputTokens: Math.max(0, Math.trunc(inputTokens ?? 0)), outputTokens: Math.max(0, Math.trunc(outputTokens ?? 0)), ...(limitLeftPct !== undefined ? { limitLeftPct } : {}) }));
   }
 
   private build<T extends AgentEvent['type']>(type: T, payload: Extract<AgentEvent, { type: T }>['payload']): AgentEvent {

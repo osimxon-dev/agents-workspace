@@ -47,6 +47,9 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
     'chat.send': (i: { text: string; mode: 'chat' | 'command'; to?: string }) => manager.sendChat(i.text, i.to ?? 'all', i.mode),
     'plan.approve': (i: { planId: string }) => { manager.approvePlan(i.planId); return {}; },
     'team.stop': (i: { kill?: boolean }) => { manager.stopTeam(i.kill === true); return {}; },
+    'permission.answer': (i: { requestId: string; allow: boolean }) => { manager.answerPermission(i.requestId, i.allow); return {}; },
+    'change.list': (i: { sessionId?: string }) => manager.changeList(i.sessionId),
+    'change.revert': (i: { sessionId: string; paths?: string[]; force: boolean }) => manager.changeRevert(i.sessionId, i.paths, i.force),
     'doctor.run': async () => {
       if (!opts.doctor) throw new AgentError('internal', 'doctor is not available');
       return { checks: await opts.doctor() };

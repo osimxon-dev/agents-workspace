@@ -105,7 +105,8 @@ describe('G3: delivery to terminals', () => {
     const pty = t.sp.ptys[0]!;
     await idle(t, pty, w.id);
     await t.hook(pty, w.id, 'UserPromptSubmit');
-    await t.hook(pty, w.id, 'PermissionRequest', { tool_name: 'Bash' });
+    void t.hook(pty, w.id, 'PermissionRequest', { tool_name: 'Bash' }); // the hook is held until someone answers
+    await wait(50);
     expect(t.manager.list()[0]!.status).toBe('waiting_permission');
     await t.call('chat.send', { text: 'hi', mode: 'chat' });
     await wait(150);

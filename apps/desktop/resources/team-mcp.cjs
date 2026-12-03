@@ -31,7 +31,7 @@ const TOOLS = [
   {
     name: 'team_task_done',
     description: 'Finish the task you are running and report the result (what you did, what you found). Use status "failed" if you could not do it.',
-    inputSchema: { type: 'object', properties: { id: { type: 'string' }, result: { type: 'string', maxLength: 4000 }, status: { type: 'string', enum: ['done', 'failed'] } }, required: ['id', 'result'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { id: { type: 'string' }, result: { type: 'string', minLength: 1, maxLength: 4000 }, status: { type: 'string', enum: ['done', 'failed'] } }, required: ['id', 'result'], additionalProperties: false },
   },
 ];
 if (COORDINATOR) {

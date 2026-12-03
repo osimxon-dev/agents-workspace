@@ -11,13 +11,23 @@ export const HOOK_EVENTS = [
   'Notification', 'Stop', 'SubagentStop', 'SessionEnd',
 ] as const;
 export type HookEvent = (typeof HOOK_EVENTS)[number];
+/** Not a hook but the same channel: Claude's status line command posts its JSON (context size, usage, rate limits) here. */
+export const STATUS_ENDPOINT = 'StatusLine';
+export type Endpoint = HookEvent | typeof STATUS_ENDPOINT;
+/**
+ * How long a PermissionRequest hook may wait for the user (seconds). Order matters: our own wait (the manager's
+ * `permissionWaitMs`, default 240 s) < curl `-m` < the hook `timeout`, so Olam always answers (or gives up) first.
+ */
+export const PERMISSION_HOOK_TIMEOUT_S = 260;
+export const PERMISSION_CURL_MAX_S = 250;
+export const DEFAULT_PERMISSION_WAIT_MS = 240_000;
 
 const MAX_BODY = 1_000_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type HookPayload = Record<string, unknown> & { tool_name?: string; tool_input?: Record<string, unknown>; notification_type?: string };
 /** May return a JSON body (e.g. a PermissionRequest decision); the hook waits for it. */
-export type HookHandler = (sessionId: string, event: HookEvent, payload: HookPayload) => unknown | Promise<unknown>;
+export type HookHandler = (sessionId: string, event: Endpoint, payload: HookPayload) => unknown | Promise<unknown>;
 
 export interface HookServer {
   readonly port: number;
@@ -58,8 +68,8 @@ export async function startHookServer(handler: HookHandler): Promise<HookServer>
     void (async () => {
       // Path: /<session uuid>/<HookEvent>. Anything else is not ours.
       const m = /^\/([^/]+)\/([A-Za-z]+)$/.exec(req.url ?? '');
-      const event = m?.[2] as HookEvent | undefined;
-      if (req.method !== 'POST' || !m || !UUID.test(m[1] ?? '') || !event || !HOOK_EVENTS.includes(event)) return reply(res, 404);
+      const event = m?.[2] as Endpoint | undefined;
+      if (req.method !== 'POST' || !m || !UUID.test(m[1] ?? '') || !event || !(HOOK_EVENTS as readonly string[]).includes(event) && event !== STATUS_ENDPOINT) return reply(res, 404);
       if (req.headers.host !== `127.0.0.1:${port}`) return reply(res, 403); // DNS-rebinding guard
       if (!tokenOk(req.headers['x-olam-token'] as string | undefined, token)) return reply(res, 403);
       const raw = await readBody(req);
@@ -91,15 +101,19 @@ export async function writeSessionSettings(opts: { dir: string; sessionId: strin
   await writeFile(headerFile, `x-olam-token: ${opts.token}\n`, { mode: 0o600 });
   const q = (s: string): string => JSON.stringify(s); // double-quoted, escapes safe for sh
   const hooks: Record<string, unknown> = {};
+  const curl = (event: Endpoint, max: number): string => `curl -s -m ${max} -H @${q(headerFile)} --data-binary @- http://127.0.0.1:${opts.port}/${opts.sessionId}/${event}`;
   for (const event of HOOK_EVENTS) {
+    const wait = event === 'PermissionRequest'; // this one is held until the user answers
     hooks[event] = [{ hooks: [{
-      type: 'command', timeout: 10,
+      type: 'command', timeout: wait ? PERMISSION_HOOK_TIMEOUT_S : 10,
       // `|| true`: if the app is gone the worker must carry on with its own prompts.
-      command: `curl -s -m 8 -H @${q(headerFile)} --data-binary @- http://127.0.0.1:${opts.port}/${opts.sessionId}/${event} || true`,
+      command: `${curl(event, wait ? PERMISSION_CURL_MAX_S : 8)} || true`,
     }] }];
   }
+  // The status line is only a data feed for us: the reply is thrown away and nothing is printed.
+  const statusLine = { type: 'command', command: `${curl(STATUS_ENDPOINT, 4)} >/dev/null 2>&1; true` };
   const settingsPath = join(dir, 'settings.json');
-  await writeFile(settingsPath, JSON.stringify({ hooks }, null, 2), { mode: 0o600 });
+  await writeFile(settingsPath, JSON.stringify({ hooks, statusLine }, null, 2), { mode: 0o600 });
   return { settingsPath, dir };
 }
 
