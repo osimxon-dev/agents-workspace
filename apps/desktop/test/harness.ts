@@ -17,26 +17,27 @@ export async function runCleanups(): Promise<void> { for (const c of cleanups.sp
 export const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 export const FAST = { typingQuietMs: 60, readySettleMs: 20, enterDelayMs: 10, turnTimeoutMs: 400, nudgeMinMs: 0 };
 
-export async function setup(db?: string, extra: { timing?: Partial<typeof FAST>; maxWorkers?: number } = {}) {
+export async function setup(db?: string, extra: { timing?: Partial<typeof FAST>; maxWorkers?: number; permissionWaitMs?: number; gitCheck?: (cwd: string) => Promise<boolean> } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'olam-chat-'));
   const proj = join(root, 'proj'); await mkdir(proj);
   const store = new SqliteStore(db ?? join(root, 'olam.db'));
   const sp = fakeSpawner();
   const events: AgentEvent[] = [];
-  const manager = new AgentManager({ dataDir: join(root, 's'), spawnPty: sp.spawn, store, emit: (e) => events.push(e), env: { PATH: '/bin' }, transcriptExists: async () => true, teamMcpPath: MCP, mcpCommand: process.execPath, timing: { ...FAST, ...extra.timing }, ...(extra.maxWorkers ? { maxWorkers: extra.maxWorkers } : {}) });
+  const manager = new AgentManager({ dataDir: join(root, 's'), spawnPty: sp.spawn, store, emit: (e) => events.push(e), env: { PATH: '/bin' }, transcriptExists: async () => true, teamMcpPath: MCP, mcpCommand: process.execPath, timing: { ...FAST, ...extra.timing }, ...(extra.maxWorkers ? { maxWorkers: extra.maxWorkers } : {}), ...(extra.permissionWaitMs ? { permissionWaitMs: extra.permissionWaitMs } : {}), ...(extra.gitCheck ? { gitCheck: extra.gitCheck } : {}) });
   await manager.start();
   const handlers = new Map<string, (e: unknown, i: unknown) => Promise<Res>>();
   registerAgentIpc({ handle: (c, l) => { handlers.set(c, l as never); } }, manager, { store, doctor: async () => [{ id: 'claude_installed', ok: true, detail: 'fake' }] });
   const call = (c: string, i: unknown = {}): Promise<Res> => handlers.get(`olam:${c}`)!(own, i);
   cleanups.push(async () => { await manager.dispose(); try { store.close(); } catch { /* closed by the test */ } });
   /** Posts a hook like the curl in the session's settings file does. */
-  const hook = async (pty: FakePty, id: string, event: string, payload: object = {}): Promise<void> => {
-    const settings = JSON.parse(await readFile(pty.args[pty.args.indexOf('--settings') + 1]!, 'utf8')) as { hooks: Record<string, { hooks: { command: string }[] }[]> };
-    const cmd = settings.hooks[event]![0]!.hooks[0]!.command;
-    const url = /(http:\/\/127\.0\.0\.1:\d+\/\S+?)(?: \|\||$)/.exec(cmd)![1]!;
+  const hook = async (pty: FakePty, id: string, event: string, payload: object = {}): Promise<unknown> => {
+    const settings = JSON.parse(await readFile(pty.args[pty.args.indexOf('--settings') + 1]!, 'utf8')) as { hooks: Record<string, { hooks: { command: string }[] }[]>; statusLine: { command: string } };
+    const cmd = event === 'StatusLine' ? settings.statusLine.command : settings.hooks[event]![0]!.hooks[0]!.command;
+    const url = /(http:\/\/127\.0\.0\.1:\d+\/\S+?)(?: \|\||\s>|$)/.exec(cmd)![1]!;
     const token = (await readFile(/-H @"([^"]+)"/.exec(cmd)![1]!, 'utf8')).split(': ')[1]!.trim();
     expect(url).toContain(id);
-    await fetch(url, { method: 'POST', body: JSON.stringify(payload), headers: { 'x-olam-token': token } });
+    const res = await fetch(url, { method: 'POST', body: JSON.stringify(payload), headers: { 'x-olam-token': token } });
+    return (await res.json()) as unknown;
   };
   /** Minimal MCP client over stdio against the real resources/team-mcp.cjs, configured from the agent's own --mcp-config file. */
   const mcp = async (pty: FakePty) => {

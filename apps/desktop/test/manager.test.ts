@@ -149,8 +149,10 @@ describe('hooks -> status (basic wiring; real-claude proof is test:real)', () =>
     await hook(a.id, 'UserPromptSubmit', { prompt: 'x' }); expect(status()).toBe('thinking');
     await hook(a.id, 'PreToolUse', { tool_name: 'Write', tool_input: { file_path: 'src/a.ts' } }); expect(status()).toBe('typing');
     expect(manager.list()[0]!.activity).toEqual({ tool: 'Write', target: 'src/a.ts' });
-    expect(await hook(a.id, 'PermissionRequest', { tool_name: 'Write' })).toEqual({}); expect(status()).toBe('waiting_permission');
+    const held = hook(a.id, 'PermissionRequest', { tool_name: 'Write' }); // held until answered
+    await new Promise((r) => setTimeout(r, 50)); expect(status()).toBe('waiting_permission');
     await hook(a.id, 'PostToolUse', { tool_name: 'Write' }); expect(status()).toBe('thinking');
+    expect(await held).toEqual({}); // answered in the terminal: no decision from Olam
     await hook(a.id, 'SubagentStop'); expect(status()).toBe('thinking');
     await hook(a.id, 'Stop'); expect(status()).toBe('idle');
     expect(manager.list()[0]!.activity).toBeUndefined();

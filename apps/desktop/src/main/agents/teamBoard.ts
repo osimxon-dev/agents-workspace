@@ -15,6 +15,10 @@ export interface BoardDeps {
   emitTask(task: AgentTask): void;
   /** Tell these agents there is something for them in team_read. */
   nudge(ids: string[]): void;
+  /** Is there a running process for this worker (a saved but exited worker cannot take a task)? */
+  isLive(id: string): boolean;
+  /** A short line from Olam itself to the user's chat (a worker ended, a task failed). Never sent to agents as a nudge. */
+  say(text: string): void;
   now(): string;
 }
 export interface TaskInput { key: string; title: string; brief?: string; acceptance?: string; dependsOn?: string[]; assignee?: string }
@@ -146,8 +150,49 @@ export class TaskBoard {
     const task = this.store.getTask(taskId) ?? this.findByKey(taskId);
     if (!task || task.assignee !== sessionId) throw new BoardError('that task is not assigned to you');
     if (task.status !== 'running') throw new BoardError(`task ${task.key} is ${task.status}; claim it first with team_task_claim`);
-    this.store.saveTask({ ...task, status: ok ? 'done' : 'failed', result: clip(result, 4000) });
+    // The result is what the user and the coordinator read afterwards. It must be written by the worker, not guessed by us:
+    // without it the task stays running and the worker is told to call again.
+    const text = result.trim();
+    if (!text) throw new BoardError(`task ${task.key} needs a result: call team_task_done again with "result" set to a short text (what you did or found${ok ? '' : ', and why it failed'}). It stays "running" until then.`);
+    this.store.saveTask({ ...task, status: ok ? 'done' : 'failed', result: clip(text, 4000) });
     return this.settle(task.planId, undefined, task.id);
+  }
+
+  /**
+   * A worker is gone for good (its process ended or the user removed it; not an app shutdown, not Stop).
+   * Its running task is handed to another live worker once; a second loss, or nobody to give it to, fails the task.
+   * Its other open tasks (ready or waiting) simply move to another worker, or fail when there is none.
+   * Dependents of a failed task are cancelled by `settle`. The user gets one chat line per decision.
+   */
+  workerLost(lostId: string, name: string): void {
+    const plan = this.store.openPlan();
+    if (!plan || plan.status !== 'approved') return;
+    const mine = this.store.tasksOf(plan.id).filter((t) => t.assignee === lostId && !TERMINAL.has(t.status));
+    if (mine.length === 0) return;
+    const live = this.deps.workers().filter((w) => w.id !== lostId && this.deps.isLive(w.id));
+    const load = (id: string): number => this.store.tasksOf(plan.id).filter((t) => t.assignee === id && !TERMINAL.has(t.status)).length;
+    const pick = (): BoardWorker | undefined => {
+      const pool = live.some((w) => !w.isCoordinator) ? live.filter((w) => !w.isCoordinator) : live;
+      return [...pool].sort((a, b) => load(a.id) - load(b.id))[0];
+    };
+    const woken = new Set<string>();
+    for (const t of mine) {
+      const wasRunning = t.status === 'running';
+      const attempts = (t.attempts ?? 0) + (wasRunning ? 1 : 0);
+      const next = wasRunning && attempts > 1 ? undefined : pick();
+      if (!next) {
+        const why = wasRunning && attempts > 1 ? 'its worker ended a second time' : 'no other worker is running';
+        this.store.saveTask({ ...t, status: 'failed', attempts, result: `Olam: the task failed because ${why} (worker "${name}" ended while ${wasRunning ? 'running it' : 'it was waiting'}).` });
+        this.deps.say(`Task "${t.key}" failed: worker ${name} ended and ${wasRunning && attempts > 1 ? 'this was already its second try' : 'no other worker is running'}.`);
+      } else {
+        // `claimed`, not `running`: the new worker must claim it itself, so the running-task limits still apply.
+        this.store.saveTask({ ...t, assignee: next.id, attempts, status: t.status === 'running' ? 'claimed' : t.status });
+        if (t.status === 'running' || t.status === 'claimed') woken.add(next.id);
+        this.deps.say(`Worker ${name} ended${wasRunning ? ` while running task "${t.key}"` : ''}. Task "${t.key}" was given to ${next.name}${wasRunning ? ' (one retry)' : ''}.`);
+      }
+    }
+    this.settle(plan.id);
+    if (woken.size > 0) this.deps.nudge([...woken]);
   }
 
   private findByKey(key: string): StoredTask | undefined {

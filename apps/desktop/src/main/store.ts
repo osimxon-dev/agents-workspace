@@ -13,6 +13,19 @@ export interface StoredPlan { id: string; status: PlanStatus; createdAt: string 
 export interface StoredTask {
   id: string; planId: string; pos: number; key: string; title: string; brief: string; acceptance: string;
   dependsOn: string[]; assignee?: string; status: TaskStatus; result?: string;
+  /** How many times the task was handed to another worker because its worker ended while running it. */
+  attempts?: number;
+}
+/** One file a worker changed through an editing tool: where its "before" copy is and what the file looked like right after the worker's last edit. */
+export interface StoredChange {
+  sessionId: string; path: string;
+  /** Did the file exist before the worker first touched it? */
+  existed: boolean;
+  /** Path of the saved "before" copy (absent when the file did not exist or was too big to copy). */
+  snapshot?: string;
+  /** sha256 of the file after the worker's last edit (absent until PostToolUse arrived). */
+  afterHash?: string;
+  firstAt: string; lastAt: string;
 }
 
 export interface StoredSession {
@@ -65,6 +78,13 @@ export class SqliteStore {
     `);
     try { this.db.exec("ALTER TABLE messages ADD COLUMN kind TEXT"); } catch { /* column already there */ }
     try { this.db.exec("ALTER TABLE messages ADD COLUMN depth INTEGER NOT NULL DEFAULT 0"); } catch { /* column already there */ }
+    try { this.db.exec("ALTER TABLE tasks ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0"); } catch { /* column already there */ }
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS changes (
+        session_id TEXT NOT NULL, path TEXT NOT NULL, existed INTEGER NOT NULL, snapshot TEXT, after_hash TEXT,
+        first_at TEXT NOT NULL, last_at TEXT NOT NULL, PRIMARY KEY (session_id, path)
+      );
+    `);
   }
 
   close(): void { this.db.close(); }
@@ -145,10 +165,10 @@ export class SqliteStore {
 
   saveTask(t: StoredTask): void {
     this.db.prepare(
-      `INSERT INTO tasks (id, plan_id, pos, key, title, brief, acceptance, depends, assignee, status, result) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO tasks (id, plan_id, pos, key, title, brief, acceptance, depends, assignee, status, result, attempts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET pos = excluded.pos, key = excluded.key, title = excluded.title, brief = excluded.brief, acceptance = excluded.acceptance,
-         depends = excluded.depends, assignee = excluded.assignee, status = excluded.status, result = excluded.result`,
-    ).run(t.id, t.planId, t.pos, t.key, t.title, t.brief, t.acceptance, JSON.stringify(t.dependsOn), t.assignee ?? null, t.status, t.result ?? null);
+         depends = excluded.depends, assignee = excluded.assignee, status = excluded.status, result = excluded.result, attempts = excluded.attempts`,
+    ).run(t.id, t.planId, t.pos, t.key, t.title, t.brief, t.acceptance, JSON.stringify(t.dependsOn), t.assignee ?? null, t.status, t.result ?? null, t.attempts ?? 0);
   }
 
   getPlan(id: string): StoredPlan | undefined {
@@ -195,6 +215,28 @@ export class SqliteStore {
       throw e;
     }
   }
+
+  // ---- file changes (change.list / change.revert) ----
+  getChange(sessionId: string, path: string): StoredChange | undefined {
+    const r = this.db.prepare('SELECT * FROM changes WHERE session_id = ? AND path = ?').get(sessionId, path) as Row | undefined;
+    return r ? toChange(r) : undefined;
+  }
+
+  saveChange(c: StoredChange): void {
+    this.db.prepare(
+      `INSERT INTO changes (session_id, path, existed, snapshot, after_hash, first_at, last_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(session_id, path) DO UPDATE SET after_hash = excluded.after_hash, last_at = excluded.last_at`,
+    ).run(c.sessionId, c.path, c.existed ? 1 : 0, c.snapshot ?? null, c.afterHash ?? null, c.firstAt, c.lastAt);
+  }
+
+  changesOf(sessionId?: string): StoredChange[] {
+    const rows = sessionId === undefined
+      ? this.db.prepare('SELECT * FROM changes ORDER BY first_at, rowid').all()
+      : this.db.prepare('SELECT * FROM changes WHERE session_id = ? ORDER BY first_at, rowid').all(sessionId);
+    return (rows as Row[]).map(toChange);
+  }
+
+  deleteChange(sessionId: string, path: string): void { this.db.prepare('DELETE FROM changes WHERE session_id = ? AND path = ?').run(sessionId, path); }
 
   // ---- projects ----
   /** Inserts the project, or only refreshes `last_used_at`. */
@@ -247,6 +289,14 @@ function toMessage(r: Row): StoredMessage {
   return { n: Number(r['n']), id: str(r['id']), from: str(r['from_id']), to: str(r['to_id']), text: str(r['text']), at: str(r['at']), depth: Number(r['depth'] ?? 0), ...(r['kind'] === 'command' ? { kind: 'command' as const } : {}) };
 }
 
+function toChange(r: Row): StoredChange {
+  const snap = r['snapshot']; const h = r['after_hash'];
+  return {
+    sessionId: str(r['session_id']), path: str(r['path']), existed: Number(r['existed']) === 1, firstAt: str(r['first_at']), lastAt: str(r['last_at']),
+    ...(typeof snap === 'string' ? { snapshot: snap } : {}), ...(typeof h === 'string' ? { afterHash: h } : {}),
+  };
+}
+
 function toTask(r: Row): StoredTask {
   const a = r['assignee']; const res = r['result'];
   let dependsOn: string[] = [];
@@ -254,6 +304,6 @@ function toTask(r: Row): StoredTask {
   return {
     id: str(r['id']), planId: str(r['plan_id']), pos: Number(r['pos']), key: str(r['key']), title: str(r['title']), brief: str(r['brief']),
     acceptance: str(r['acceptance']), dependsOn, status: str(r['status']) as TaskStatus,
-    ...(typeof a === 'string' ? { assignee: a } : {}), ...(typeof res === 'string' ? { result: res } : {}),
+    ...(typeof a === 'string' ? { assignee: a } : {}), ...(typeof res === 'string' ? { result: res } : {}), attempts: Number(r['attempts'] ?? 0),
   };
 }

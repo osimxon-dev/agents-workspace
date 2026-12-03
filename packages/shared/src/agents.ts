@@ -81,7 +81,8 @@ export const permissionAsk = z.object({
 });
 export const chatMessage = z.object({
   id: evId,
-  from: z.union([z.literal('user'), sessionId]),
+  /** 'system' = a short line from Olam itself (a worker ended, a task failed). Not written by any agent and never nudges one. */
+  from: z.union([z.literal('user'), z.literal('system'), sessionId]),
   to: z.union([z.literal('all'), sessionId]),
   text: z.string().max(20_000),
   at: timestamp,
@@ -126,6 +127,20 @@ export const usage = z.object({
   outputTokens: z.number().int().nonnegative(),
   /** Subscription limit left, when known. Never invented. */
   limitLeftPct: z.number().min(0).max(100).optional(),
+});
+/** One file a worker changed with an editing tool (Edit, Write, MultiEdit, NotebookEdit). Edits made through Bash are not tracked. */
+export const changeInfo = z.object({
+  sessionId,
+  /** Absolute path inside the worker's project folder. */
+  path: z.string(),
+  kind: z.enum(['create', 'edit']),
+  /** Unified diff against the file as it was before the worker first touched it. Empty when the copy is missing or the file is binary or too big. */
+  diff: z.string(),
+  /** False when revert is not possible (see `note`). */
+  revertible: z.boolean(),
+  /** The file changed after the worker's last edit (you or another worker): revert needs `force`. */
+  conflict: z.boolean(),
+  note: z.string().max(300).optional(),
 });
 export const doctorCheck = z.object({
   id: z.enum(['claude_installed', 'claude_logged_in', 'pnpm_installed', 'hooks_work', 'node_pty', 'global_hooks']),
@@ -179,8 +194,11 @@ export const agentCommands = {
   'plan.approve': { input: z.strictObject({ planId: evId }), output: none },
   /** The Stop button: freezes the team (no posts, no claims), cancels open tasks and interrupts busy workers. `kill: true` also ends their processes. New user message clears the freeze. */
   'team.stop': { input: z.strictObject({ kill: z.boolean().optional() }), output: none },
+  /** The list of files workers changed. `git: false` = the project is not in a git repository: the list is shown but nothing can be reverted. */
+  'change.list': { input: z.strictObject({ sessionId: sessionId.optional() }), output: z.object({ git: z.boolean(), warning: z.string().optional(), changes: z.array(changeInfo) }) },
   /** Only valid when the request had `answerable: true`. */
   'permission.answer': { input: z.strictObject({ requestId: evId, allow: z.boolean() }), output: none },
+  /** Puts files back as they were before this worker touched them. `paths` omitted = all of this worker's files. Files changed since the worker's last edit are left alone and returned in `conflicts` unless `force`. Refused when the project is not a git repository. */
   'change.revert': { input: z.strictObject({ sessionId, paths: z.array(z.string()).optional(), force: z.boolean() }), output: z.object({ conflicts: z.array(z.string()) }) },
   'doctor.run': { input: none, output: z.object({ checks: z.array(doctorCheck) }) },
   'projects.list': { input: none, output: z.array(z.object({ path: z.string(), name: z.string(), lastUsedAt: timestamp.optional() })) },
