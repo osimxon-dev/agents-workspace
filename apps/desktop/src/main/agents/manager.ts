@@ -12,7 +12,10 @@ import {
 } from './hooks.js';
 import type { SqliteStore, StoredSession } from '../store.js';
 import type { PtyProc, SpawnPty } from './pty.js';
-import { nudgeLine, startTeamServer, teamSystemPrompt, TEAM_TOOLS, TeamChat, type ChatMessageOut, type TeamServer } from './team.js';
+import type { Logger } from '../log.js';
+import { nudgeLine, startTeamServer, teamApi, teamSystemPrompt, teamUpdateLine, TEAM_TOOLS, TeamChat, type ChatMessageOut, type TeamServer } from './team.js';
+import { BoardError, TaskBoard } from './teamBoard.js';
+import { LIMITS, TeamGuard, type NoticeKind } from './teamLimits.js';
 
 export class AgentError extends Error {
   constructor(readonly code: 'validation' | 'not_found' | 'conflict' | 'internal', message: string) { super(message); }
@@ -31,6 +34,10 @@ export interface ManagerOptions {
   onHookRaw?: (sessionId: string, event: string, payload: HookPayload) => void;
   /** Chat delivery timings in ms (tests shorten them). */
   timing?: Partial<typeof DEFAULT_TIMING>;
+  /** Error log (no keys, no file or chat content). */
+  log?: Logger;
+  /** Most workers alive at once. */
+  maxWorkers?: number;
   /** Path of resources/team-mcp.cjs. Without it (or without a store) workers start without the team chat tools. */
   teamMcpPath?: string;
   /** Program that runs the MCP script: default is this process with ELECTRON_RUN_AS_NODE=1. */
@@ -48,6 +55,8 @@ interface Live {
   replay: string;
   removed: boolean;
   killRequested: boolean;
+  /** Remove from the live map but keep the saved row (Stop with kill). */
+  keepOnRemove?: boolean;
   /** Replay buffer holds every `terminal.data` up to this event seq. */
   replaySeq: number;
   /** SessionStart arrived: Claude's input box is up and takes typed text. */
@@ -58,10 +67,13 @@ interface Live {
   awaitingTurn: boolean;
   lastInputAt: number;
   readyAt: number;
+  lastNudgeAt: number;
+  /** The waiting nudge is about tasks/team updates (not only a chat message). */
+  teamNudge: boolean;
   retry?: NodeJS.Timeout;
 }
 
-const DEFAULT_TIMING = { typingQuietMs: 3000, readySettleMs: 1000, enterDelayMs: 300, turnTimeoutMs: 15_000 };
+const DEFAULT_TIMING = { typingQuietMs: 3000, readySettleMs: 1000, enterDelayMs: 300, turnTimeoutMs: 15_000, nudgeMinMs: LIMITS.nudgeMinMs as number };
 
 const REPLAY_LIMIT = 200_000;
 const SPRITES = ['worker-1', 'worker-2', 'worker-3', 'worker-4'];
@@ -114,41 +126,116 @@ export class AgentManager {
     // New default names continue after the saved ones ("Agent 3" is never reused).
     this.count = this.opts.store?.sessionCount() ?? 0;
     if (this.opts.store && this.opts.teamMcpPath) {
-      this.chat = new TeamChat(this.opts.store, {
+      const store = this.opts.store;
+      const guard = new TeamGuard();
+      const board = new TaskBoard(store, guard, {
+        workers: () => this.list().map((a) => ({ id: a.id, name: a.name, isCoordinator: a.isCoordinator })),
+        emitPlan: (plan) => this.opts.emit(this.build('plan.updated', plan)),
+        emitTask: (task) => this.opts.emit(this.build('task.updated', task)),
+        nudge: (ids) => this.notifyTeam(ids),
+        now: () => new Date().toISOString(),
+      });
+      this.chat = new TeamChat(store, {
         nameOf: (id) => this.list().find((a) => a.id === id)?.name ?? id,
         knows: (id) => this.list().some((a) => a.id === id),
-        saved: (m, from) => { this.opts.emit(this.build('chat.message', m)); if (from === 'user') this.notifyChat(m); },
-      });
-      this.team = await startTeamServer(this.chat);
+        isCoordinator: (id) => this.list().some((a) => a.id === id && a.isCoordinator),
+        notice: (kind, text) => this.notice(kind, text),
+        log: (level, area, msg) => this.opts.log?.[level](area, msg),
+        saved: (m, from) => { this.opts.emit(this.build('chat.message', m)); this.notifyChat(m, from); },
+      }, guard, board);
+      this.team = await startTeamServer(teamApi(this.chat), (msg) => this.opts.log?.warn('team', msg));
     }
   }
 
+  private notice(kind: NoticeKind, text: string): void {
+    this.opts.log?.warn('team', `notice: ${kind}`);
+    this.opts.emit(this.build('team.notice', { kind, text, at: new Date().toISOString() }));
+  }
+
   // ---- team chat ----
-  /** chat.send from the user. The message is saved and shown first; delivery to terminals is separate and may wait. */
-  sendChat(text: string, to: string): ChatMessageOut {
-    if (!this.chat) throw new AgentError('internal', 'team chat is not available');
+  /**
+   * chat.send from the user. The message is saved and shown first; delivery to terminals is separate and may wait.
+   * `command` goes to the coordinator and opens a draft plan.
+   */
+  sendChat(text: string, to: string, mode: 'chat' | 'command' = 'chat'): ChatMessageOut {
+    const chat = this.chat;
+    if (!chat) throw new AgentError('internal', 'team chat is not available');
+    if (mode === 'command') {
+      const coordinator = this.list().find((a) => a.isCoordinator);
+      if (!coordinator) throw new AgentError('validation', "there is no coordinator: start a worker with the role 'coordinator' first");
+      if (to !== 'all' && to !== coordinator.id) throw new AgentError('validation', 'a command goes to the coordinator');
+      if (!this.live.has(coordinator.id)) throw new AgentError('conflict', 'the coordinator is not running: resume it first');
+      try { chat.board.startDraft(); } catch (e) { throw new AgentError('conflict', e instanceof Error ? e.message : 'a plan is already active'); }
+      return chat.fromUser(text, coordinator.id, 'command');
+    }
     if (to !== 'all' && !this.list().some((a) => a.id === to)) throw new AgentError('not_found', `no such agent ${to}`);
-    return this.chat.fromUser(text, to);
+    return chat.fromUser(text, to);
   }
 
   chatHistory(limit = 200): ChatMessageOut[] { return this.chat?.history(limit) ?? []; }
 
-  /** User message saved: every addressed worker gets one nudge as soon as it is idle (never while busy or asking permission). */
-  private notifyChat(m: ChatMessageOut): void {
+  currentPlan(): ReturnType<TaskBoard['current']> { return this.chat?.board.current(); }
+
+  /** Event for a plan the renderer may have missed (page reload). */
+  planEvent(plan: NonNullable<ReturnType<TaskBoard['current']>>): AgentEvent { return this.build('plan.updated', plan); }
+
+  doctorEvent(checks: { id: string; ok: boolean; detail: string }[]): AgentEvent {
+    return this.build('doctor.result', { checks: checks as Extract<AgentEvent, { type: 'doctor.result' }>['payload']['checks'] });
+  }
+
+  approvePlan(planId: string): void {
+    if (!this.chat) throw new AgentError('internal', 'team chat is not available');
+    try { this.chat.board.approve(planId); } catch (e) {
+      if (e instanceof BoardError) throw new AgentError(e.message === 'no such plan' ? 'not_found' : 'conflict', e.message);
+      throw e;
+    }
+  }
+
+  /**
+   * The Stop button. Freezes the team (no posts, no claims), cancels the open plan and its tasks, forgets waiting nudges and
+   * interrupts every worker (Escape). With `kill` the processes end too; they stay in the saved list, resumable.
+   */
+  stopTeam(kill = false): void {
+    if (!this.chat) throw new AgentError('internal', 'team chat is not available');
+    this.chat.guard.freeze();
+    this.chat.board.stop();
+    this.opts.log?.info('team', `stop pressed (kill=${kill})`);
+    this.notice('stopped', 'The team was stopped. Nothing runs until you write again.');
+    for (const e of [...this.live.values()]) {
+      e.nudgeDue = 0; e.teamNudge = false; e.awaitingTurn = false; clearTimeout(e.retry);
+      if (kill) { e.keepOnRemove = true; e.killRequested = true; e.pty.kill(); } else e.pty.write('\x1b');
+    }
+  }
+
+  /** A message was saved. Users' messages go to the addressed workers; agents' messages to the addressed teammates (rate limited, never to the sender). */
+  private notifyChat(m: ChatMessageOut, from: 'user' | 'agent'): void {
+    const guard = this.chat?.guard;
+    if (guard?.frozen) return;
+    if (from === 'agent' && guard && guard.botPosts >= LIMITS.botMessages) return;
     for (const e of this.live.values()) {
+      if (e.session.id === m.from) continue;
       if (m.to === 'all' || m.to === e.session.id) { e.nudgeDue += 1; this.tryDeliver(e); }
+    }
+  }
+
+  /** The task board changed for these agents: one "team update" nudge each. */
+  private notifyTeam(ids: string[]): void {
+    for (const id of ids) {
+      const e = this.live.get(id);
+      if (!e || this.chat?.guard.frozen) continue;
+      e.nudgeDue += 1; e.teamNudge = true; this.tryDeliver(e);
     }
   }
 
   private canDeliver(e: Live): boolean {
     // `starting` is fine once SessionStart came (the input box is up). `waiting_permission`, `thinking`, `typing`... are busy.
-    return !e.removed && e.ready && !e.awaitingTurn && ['starting', 'idle', 'waiting_input'].includes(e.session.status);
+    return !this.chat?.guard.frozen && !e.removed && e.ready && !e.awaitingTurn && ['starting', 'idle', 'waiting_input'].includes(e.session.status);
   }
 
   private tryDeliver(e: Live): void {
     if (e.nudgeDue <= 0 || !this.canDeliver(e)) return;
     // wait until the person stopped typing here, and a moment after SessionStart for the input box to settle
-    const quiet = Math.max(e.lastInputAt + this.t.typingQuietMs, e.readyAt + this.t.readySettleMs) - Date.now();
+    const quiet = Math.max(e.lastInputAt + this.t.typingQuietMs, e.readyAt + this.t.readySettleMs, e.lastNudgeAt + this.t.nudgeMinMs) - Date.now();
     if (quiet > 0) { // the person is typing in this terminal: do not interleave
       clearTimeout(e.retry);
       e.retry = setTimeout(() => this.tryDeliver(e), quiet + 50);
@@ -157,7 +244,9 @@ export class AgentManager {
     const count = e.nudgeDue;
     e.nudgeDue = 0;
     e.awaitingTurn = true;
-    e.pty.write(nudgeLine(count));
+    e.lastNudgeAt = Date.now();
+    e.pty.write(e.teamNudge ? teamUpdateLine : nudgeLine(count));
+    e.teamNudge = false;
     setTimeout(() => { if (!e.removed) e.pty.write('\r'); }, this.t.enterDelayMs);
     clearTimeout(e.retry);
     // If the turn never starts (text lost), allow another try later.
@@ -180,24 +269,32 @@ export class AgentManager {
     if (!this.hook) throw new AgentError('internal', 'hook server is not running');
     const projectPath = await this.checkProject(input.projectPath);
     const id = randomUUID();
+    this.checkCapacity();
     this.count += 1;
+    const role = input.role?.trim() || 'worker';
     const session: AgentSession = {
       id,
       name: input.name?.trim() || `Agent ${this.count}`,
-      role: input.role?.trim() || 'worker',
+      role,
       projectPath,
       spriteKey: input.spriteKey ?? SPRITES[(this.count - 1) % SPRITES.length] ?? 'worker-1',
       status: 'starting',
-      isCoordinator: false,
+      isCoordinator: role.toLowerCase() === 'coordinator',
       startedAt: new Date().toISOString(),
     };
     return this.launch(session, ['--session-id', id], !!input.role?.trim());
+  }
+
+  private checkCapacity(): void {
+    const max = this.opts.maxWorkers ?? LIMITS.maxWorkers;
+    if (this.live.size >= max) throw new AgentError('conflict', `at most ${max} workers can run at once (memory). Stop one first.`);
   }
 
   /** Continues a saved session with `claude --resume <id>` in its original folder. The id stays the same. */
   async resume(sessionId: string): Promise<AgentSession> {
     if (!this.hook) throw new AgentError('internal', 'hook server is not running');
     if (this.live.has(sessionId)) throw new AgentError('conflict', 'this worker is already running');
+    this.checkCapacity();
     const saved = this.opts.store?.getSession(sessionId);
     if (!saved) throw new AgentError('not_found', `no saved worker ${sessionId}`);
     const projectPath = await this.checkProject(saved.projectPath);
@@ -220,11 +317,11 @@ export class AgentManager {
       // The token is in this 0600 file (not in argv, so not in `ps`).
       await writeFile(mcpPath, JSON.stringify({ mcpServers: { team: {
         type: 'stdio', command: this.opts.mcpCommand ?? process.execPath, args: [this.opts.teamMcpPath],
-        env: { ELECTRON_RUN_AS_NODE: '1', OLAM_TEAM_URL: `http://127.0.0.1:${this.team.port}/${id}`, OLAM_TEAM_TOKEN: this.team.token },
+        env: { ELECTRON_RUN_AS_NODE: '1', OLAM_TEAM_URL: `http://127.0.0.1:${this.team.port}/${id}`, OLAM_TEAM_TOKEN: this.team.register(id), OLAM_TEAM_ROLE: session.isCoordinator ? 'coordinator' : 'worker' },
       } } }), { mode: 0o600 });
       // Only our two tools are pre-allowed. No wildcard and no permission-skipping flag.
       args.push('--mcp-config', mcpPath, '--allowedTools', TEAM_TOOLS.join(','));
-      args.push('--append-system-prompt', teamSystemPrompt(session.name, role));
+      args.push('--append-system-prompt', teamSystemPrompt(session.name, role, session.isCoordinator));
     } else if (withRole) args.push('--append-system-prompt', `Your role in this team: ${role}.`);
     let pty: PtyProc;
     try {
@@ -235,7 +332,7 @@ export class AgentManager {
       await removeSessionDir(dir);
       throw new AgentError('internal', `could not start claude: ${e instanceof Error ? e.message : String(e)}`);
     }
-    const entry: Live = { session, pty, dir, replay: '', removed: false, killRequested: false, replaySeq: 0, ready: false, nudgeDue: 0, awaitingTurn: false, lastInputAt: 0, readyAt: 0 };
+    const entry: Live = { session, pty, dir, replay: '', removed: false, killRequested: false, replaySeq: 0, ready: false, nudgeDue: 0, awaitingTurn: false, lastInputAt: 0, readyAt: 0, lastNudgeAt: 0, teamNudge: false };
     if (this.chat) {
       this.chat.startCursor(id);
       if (sessionArgs[0] === '--resume' && this.chat.unreadCount(id) > 0) entry.nudgeDue = 1; // messages that came while it was away
@@ -285,6 +382,26 @@ export class AgentManager {
     this.team = null;
   }
 
+  // ---- doctor probes ----
+  /** Posts a test event (for a session that does not exist) to our own hook receiver. */
+  async hookSelfTest(): Promise<boolean> {
+    const hook = this.hook;
+    if (!hook) return false;
+    const r = await fetch(`http://127.0.0.1:${hook.port}/${randomUUID()}/SessionStart`, { method: 'POST', headers: { 'x-olam-token': hook.token }, body: '{}' });
+    return r.status === 200;
+  }
+
+  /** Starts a tiny process through the pty layer and waits for it to end. */
+  ptyProbe(): Promise<boolean> {
+    return new Promise((resolve) => {
+      try {
+        const p = this.opts.spawnPty(process.execPath, ['-e', '0'], { cwd: process.cwd(), env: { ELECTRON_RUN_AS_NODE: '1', PATH: process.env['PATH'] ?? '' }, cols: 80, rows: 24 });
+        const timer = setTimeout(() => { try { p.kill(); } catch { /* gone */ } resolve(false); }, 5000);
+        p.onExit(() => { clearTimeout(timer); resolve(true); });
+      } catch { resolve(false); }
+    });
+  }
+
   // ---- internals ----
   private get(id: string): Live {
     const entry = this.live.get(id);
@@ -300,8 +417,14 @@ export class AgentManager {
     this.live.delete(entry.session.id);
     clearTimeout(entry.retry);
     // Closing the app is not the user removing a worker: the row stays active and the worker returns next start.
-    if (!this.disposing) this.opts.store?.deactivate(entry.session.id, reason);
-    this.opts.emit(this.build('agent.removed', { id: entry.session.id, reason }));
+    this.team?.unregister(entry.session.id);
+    if (entry.keepOnRemove && !this.disposing) {
+      // Stop with kill: the process ended but the worker stays in the list, resumable.
+      this.opts.emit(this.build('agent.updated', { id: entry.session.id, patch: { status: 'exited' } }));
+    } else {
+      if (!this.disposing) this.opts.store?.deactivate(entry.session.id, reason);
+      this.opts.emit(this.build('agent.removed', { id: entry.session.id, reason }));
+    }
     await removeSessionDir(entry.dir);
   }
 

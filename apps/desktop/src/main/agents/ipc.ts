@@ -1,6 +1,7 @@
 // IPC for agents: every request is validated with the shared zod schema; every reply is {ok, data|error}.
 import { agentCommands, AGENT_EVENT_CHANNEL, type AgentCommand, type AgentEvent } from '@olam/shared';
 import { basename } from 'node:path';
+import type { Logger } from '../log.js';
 import type { SqliteStore } from '../store.js';
 import { AgentError, resolveFolder, type AgentManager } from './manager.js';
 
@@ -27,6 +28,9 @@ export interface IpcOptions {
   store?: SqliteStore;
   /** Opens the system folder dialog; resolves to the chosen path or null when cancelled. */
   pickFolder?: () => Promise<string | null>;
+  /** Runs the doctor checks (first-run and doctor.run). */
+  doctor?: () => Promise<{ id: string; ok: boolean; detail: string }[]>;
+  log?: Logger;
 }
 
 export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcOptions = {}): void {
@@ -40,9 +44,12 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
     'terminal.input': (i: { id: string; data: string }) => { manager.input(i.id, i.data); return {}; },
     'terminal.resize': (i: { id: string; cols: number; rows: number }) => { manager.resize(i.id, i.cols, i.rows); return {}; },
     'terminal.replay': (i: { id: string }) => manager.replay(i.id),
-    'chat.send': (i: { text: string; mode: 'chat' | 'command'; to?: string }) => {
-      if (i.mode === 'command') throw new AgentError('validation', "mode 'command' is not available yet (plan flow comes later); use 'chat'");
-      return manager.sendChat(i.text, i.to ?? 'all');
+    'chat.send': (i: { text: string; mode: 'chat' | 'command'; to?: string }) => manager.sendChat(i.text, i.to ?? 'all', i.mode),
+    'plan.approve': (i: { planId: string }) => { manager.approvePlan(i.planId); return {}; },
+    'team.stop': (i: { kill?: boolean }) => { manager.stopTeam(i.kill === true); return {}; },
+    'doctor.run': async () => {
+      if (!opts.doctor) throw new AgentError('internal', 'doctor is not available');
+      return { checks: await opts.doctor() };
     },
     'chat.history': (i: { limit?: number }) => manager.chatHistory(i.limit),
     'projects.list': () => needStore().listProjects(),
@@ -76,6 +83,7 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
         return { ok: true, data } satisfies Result;
       } catch (e) {
         if (e instanceof AgentError) return fail(e.code, e.message);
+        opts.log?.error('ipc', `${name} failed: ${e instanceof Error ? e.message : 'unknown error'}`);
         return fail('internal', e instanceof Error ? e.message : 'unknown error');
       }
     });

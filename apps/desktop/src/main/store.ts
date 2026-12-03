@@ -5,7 +5,15 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { AgentSession, Locale } from '@olam/shared';
 
-export interface StoredMessage { n: number; id: string; from: string; to: string; text: string; at: string }
+export interface StoredMessage { n: number; id: string; from: string; to: string; text: string; at: string; kind?: 'command'; depth: number }
+
+export type TaskStatus = 'proposed' | 'claimed' | 'running' | 'review' | 'done' | 'failed' | 'blocked' | 'cancelled';
+export type PlanStatus = 'draft' | 'proposed' | 'approved' | 'done' | 'stopped' | 'cancelled';
+export interface StoredPlan { id: string; status: PlanStatus; createdAt: string }
+export interface StoredTask {
+  id: string; planId: string; pos: number; key: string; title: string; brief: string; acceptance: string;
+  dependsOn: string[]; assignee?: string; status: TaskStatus; result?: string;
+}
 
 export interface StoredSession {
   id: string;
@@ -49,7 +57,14 @@ export class SqliteStore {
         text TEXT NOT NULL, at TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS read_cursors (session_id TEXT PRIMARY KEY, n INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS plans (id TEXT PRIMARY KEY, status TEXT NOT NULL, created_at TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS tasks (
+        id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, pos INTEGER NOT NULL, key TEXT NOT NULL, title TEXT NOT NULL,
+        brief TEXT NOT NULL, acceptance TEXT NOT NULL, depends TEXT NOT NULL, assignee TEXT, status TEXT NOT NULL, result TEXT
+      );
     `);
+    try { this.db.exec("ALTER TABLE messages ADD COLUMN kind TEXT"); } catch { /* column already there */ }
+    try { this.db.exec("ALTER TABLE messages ADD COLUMN depth INTEGER NOT NULL DEFAULT 0"); } catch { /* column already there */ }
   }
 
   close(): void { this.db.close(); }
@@ -85,8 +100,8 @@ export class SqliteStore {
 
   // ---- team chat ----
   /** Saves a message and returns its order number `n` (grows with every message, never reused). */
-  addMessage(m: { id: string; from: string; to: string; text: string; at: string }): number {
-    const r = this.db.prepare('INSERT INTO messages (id, from_id, to_id, text, at) VALUES (?, ?, ?, ?, ?)').run(m.id, m.from, m.to, m.text, m.at);
+  addMessage(m: { id: string; from: string; to: string; text: string; at: string; kind?: 'command'; depth?: number }): number {
+    const r = this.db.prepare('INSERT INTO messages (id, from_id, to_id, text, at, kind, depth) VALUES (?, ?, ?, ?, ?, ?, ?)').run(m.id, m.from, m.to, m.text, m.at, m.kind ?? null, m.depth ?? 0);
     return Number(r.lastInsertRowid);
   }
 
@@ -115,6 +130,70 @@ export class SqliteStore {
 
   setCursor(sessionId: string, n: number): void {
     this.db.prepare('INSERT INTO read_cursors (session_id, n) VALUES (?, ?) ON CONFLICT(session_id) DO UPDATE SET n = excluded.n').run(sessionId, n);
+  }
+
+  // ---- plans and tasks ----
+  savePlan(p: StoredPlan): void {
+    this.db.prepare('INSERT INTO plans (id, status, created_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET status = excluded.status').run(p.id, p.status, p.createdAt);
+  }
+
+  /** The plan that is not finished yet (draft, proposed or approved), newest first. */
+  openPlan(): StoredPlan | undefined {
+    const r = this.db.prepare("SELECT * FROM plans WHERE status IN ('draft','proposed','approved') ORDER BY rowid DESC LIMIT 1").get() as Row | undefined;
+    return r ? { id: str(r['id']), status: str(r['status']) as PlanStatus, createdAt: str(r['created_at']) } : undefined;
+  }
+
+  saveTask(t: StoredTask): void {
+    this.db.prepare(
+      `INSERT INTO tasks (id, plan_id, pos, key, title, brief, acceptance, depends, assignee, status, result) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET pos = excluded.pos, key = excluded.key, title = excluded.title, brief = excluded.brief, acceptance = excluded.acceptance,
+         depends = excluded.depends, assignee = excluded.assignee, status = excluded.status, result = excluded.result`,
+    ).run(t.id, t.planId, t.pos, t.key, t.title, t.brief, t.acceptance, JSON.stringify(t.dependsOn), t.assignee ?? null, t.status, t.result ?? null);
+  }
+
+  getPlan(id: string): StoredPlan | undefined {
+    const r = this.db.prepare('SELECT * FROM plans WHERE id = ?').get(id) as Row | undefined;
+    return r ? { id: str(r['id']), status: str(r['status']) as PlanStatus, createdAt: str(r['created_at']) } : undefined;
+  }
+
+  latestPlan(): StoredPlan | undefined {
+    const r = this.db.prepare('SELECT * FROM plans ORDER BY rowid DESC LIMIT 1').get() as Row | undefined;
+    return r ? { id: str(r['id']), status: str(r['status']) as PlanStatus, createdAt: str(r['created_at']) } : undefined;
+  }
+
+  getTask(id: string): StoredTask | undefined {
+    const r = this.db.prepare('SELECT * FROM tasks WHERE id = ?').get(id) as Row | undefined;
+    return r ? toTask(r) : undefined;
+  }
+
+  deleteTask(id: string): void { this.db.prepare('DELETE FROM tasks WHERE id = ?').run(id); }
+
+  tasksOf(planId: string): StoredTask[] {
+    return (this.db.prepare('SELECT * FROM tasks WHERE plan_id = ? ORDER BY pos').all(planId) as Row[]).map(toTask);
+  }
+
+  /**
+   * Atomic claim: one transaction checks that the task is still `claimed` for this worker, that the worker has nothing running
+   * and that fewer than `maxRunning` tasks run in the plan, then marks it `running`. Two callers can never both win.
+   */
+  claimTask(taskId: string, sessionId: string, maxRunning: number): 'ok' | 'taken' | 'busy' | 'full' {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const t = this.db.prepare('SELECT plan_id, status, assignee FROM tasks WHERE id = ?').get(taskId) as Row | undefined;
+      let out: 'ok' | 'taken' | 'busy' | 'full' = 'taken';
+      if (t && str(t['status']) === 'claimed' && str(t['assignee']) === sessionId) {
+        const mine = Number((this.db.prepare("SELECT COUNT(*) AS n FROM tasks WHERE plan_id = ? AND status = 'running' AND assignee = ?").get(String(t['plan_id']), sessionId) as Row)['n']);
+        const all = Number((this.db.prepare("SELECT COUNT(*) AS n FROM tasks WHERE plan_id = ? AND status = 'running'").get(String(t['plan_id'])) as Row)['n']);
+        if (mine > 0) out = 'busy';
+        else if (all >= maxRunning) out = 'full';
+        else { this.db.prepare("UPDATE tasks SET status = 'running' WHERE id = ? AND status = 'claimed'").run(taskId); out = 'ok'; }
+      }
+      this.db.exec('COMMIT');
+      return out;
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
   }
 
   // ---- projects ----
@@ -165,5 +244,16 @@ function toSession(r: Row): StoredSession {
 }
 
 function toMessage(r: Row): StoredMessage {
-  return { n: Number(r['n']), id: str(r['id']), from: str(r['from_id']), to: str(r['to_id']), text: str(r['text']), at: str(r['at']) };
+  return { n: Number(r['n']), id: str(r['id']), from: str(r['from_id']), to: str(r['to_id']), text: str(r['text']), at: str(r['at']), depth: Number(r['depth'] ?? 0), ...(r['kind'] === 'command' ? { kind: 'command' as const } : {}) };
+}
+
+function toTask(r: Row): StoredTask {
+  const a = r['assignee']; const res = r['result'];
+  let dependsOn: string[] = [];
+  try { const v = JSON.parse(str(r['depends'])) as unknown; if (Array.isArray(v)) dependsOn = v.filter((x): x is string => typeof x === 'string'); } catch { /* keep [] */ }
+  return {
+    id: str(r['id']), planId: str(r['plan_id']), pos: Number(r['pos']), key: str(r['key']), title: str(r['title']), brief: str(r['brief']),
+    acceptance: str(r['acceptance']), dependsOn, status: str(r['status']) as TaskStatus,
+    ...(typeof a === 'string' ? { assignee: a } : {}), ...(typeof res === 'string' ? { result: res } : {}),
+  };
 }

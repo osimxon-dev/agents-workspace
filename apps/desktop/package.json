@@ -14,11 +14,13 @@
     "rebuild:pty": "node scripts/rebuild-pty.mjs",
     "smoke:agent": "node scripts/smoke-agent.mjs",
     "smoke:reopen": "node scripts/smoke-reopen.mjs",
-    "smoke:chat": "node scripts/smoke-chat.mjs"
+    "smoke:chat": "node scripts/smoke-chat.mjs",
+    "smoke:team": "node scripts/smoke-team.mjs"
   },
   "devDependencies": {
     "@olam/shared": "workspace:*",
     "@olam/tokens": "workspace:*",
+    "@olam/worker": "workspace:*",
     "@types/node": "^22.20.7",
     "electron": "45.5.0",
     "electron-vite": "6.0.0",

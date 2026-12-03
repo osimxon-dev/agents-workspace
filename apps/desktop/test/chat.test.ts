@@ -1,78 +1,12 @@
-import { spawn } from 'node:child_process';
-import { mkdtemp, mkdir, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { agentEvent, type AgentEvent } from '@olam/shared';
+import { agentEvent } from '@olam/shared';
 import { afterEach, describe, expect, it } from 'vitest';
-import { registerAgentIpc } from '../src/main/agents/ipc.js';
-import { AgentManager } from '../src/main/agents/manager.js';
-import { SqliteStore } from '../src/main/store.js';
-import { fakeSpawner, type FakePty } from './fakes.js';
+import { FAST, idle, MCP, nudges, runCleanups, setup, wait } from './harness.js';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { mcpClient } from './harness.js';
+import type { FakePty } from './fakes.js';
 
-const MCP = new URL('../resources/team-mcp.cjs', import.meta.url).pathname;
-const own = { senderFrame: { url: 'file:///app/index.html' } };
-type Res = { ok: boolean; data?: any; error?: { code: string; message: string } };
-const cleanups: (() => Promise<void> | void)[] = [];
-afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c(); });
-const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-const FAST = { typingQuietMs: 60, readySettleMs: 20, enterDelayMs: 10, turnTimeoutMs: 400 };
-
-async function setup(db?: string) {
-  const root = await mkdtemp(join(tmpdir(), 'olam-chat-'));
-  const proj = join(root, 'proj'); await mkdir(proj);
-  const store = new SqliteStore(db ?? join(root, 'olam.db'));
-  const sp = fakeSpawner();
-  const events: AgentEvent[] = [];
-  const manager = new AgentManager({ dataDir: join(root, 's'), spawnPty: sp.spawn, store, emit: (e) => events.push(e), env: { PATH: '/bin' }, transcriptExists: async () => true, teamMcpPath: MCP, mcpCommand: process.execPath, timing: FAST });
-  await manager.start();
-  const handlers = new Map<string, (e: unknown, i: unknown) => Promise<Res>>();
-  registerAgentIpc({ handle: (c, l) => { handlers.set(c, l as never); } }, manager, { store });
-  const call = (c: string, i: unknown = {}): Promise<Res> => handlers.get(`olam:${c}`)!(own, i);
-  cleanups.push(async () => { await manager.dispose(); try { store.close(); } catch { /* closed by the test */ } });
-  /** Posts a hook like the curl in the session's settings file does. */
-  const hook = async (pty: FakePty, id: string, event: string, payload: object = {}): Promise<void> => {
-    const settings = JSON.parse(await readFile(pty.args[pty.args.indexOf('--settings') + 1]!, 'utf8')) as { hooks: Record<string, { hooks: { command: string }[] }[]> };
-    const cmd = settings.hooks[event]![0]!.hooks[0]!.command;
-    const url = /(http:\/\/127\.0\.0\.1:\d+\/\S+?)(?: \|\||$)/.exec(cmd)![1]!;
-    const token = (await readFile(/-H @"([^"]+)"/.exec(cmd)![1]!, 'utf8')).split(': ')[1]!.trim();
-    expect(url).toContain(id);
-    await fetch(url, { method: 'POST', body: JSON.stringify(payload), headers: { 'x-olam-token': token } });
-  };
-  /** Minimal MCP client over stdio against the real resources/team-mcp.cjs, configured from the agent's own --mcp-config file. */
-  const mcp = async (pty: FakePty) => {
-    const cfg = JSON.parse(await readFile(pty.args[pty.args.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team as { command: string; args: string[]; env: Record<string, string> };
-    return mcpClient(cfg.command, cfg.args, { ...process.env, ...cfg.env });
-  };
-  return { root, proj, store, sp, events, manager, call, hook, mcp };
-}
-
-function mcpClient(cmd: string, args: string[], env: NodeJS.ProcessEnv) {
-  const child = spawn(cmd, args, { env, stdio: ['pipe', 'pipe', 'inherit'] });
-  let buf = ''; let next = 1;
-  const waiting = new Map<number, (m: any) => void>();
-  child.stdout.on('data', (d: Buffer) => {
-    buf += d.toString();
-    for (let i = buf.indexOf('\n'); i >= 0; i = buf.indexOf('\n')) {
-      const line = buf.slice(0, i); buf = buf.slice(i + 1);
-      const m = JSON.parse(line); waiting.get(m.id)?.(m);
-    }
-  });
-  cleanups.push(() => { child.kill(); });
-  const rpc = (method: string, params: object = {}): Promise<any> => new Promise((resolve) => { const id = next++; waiting.set(id, resolve); child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`); });
-  const tool = async (name: string, args: object = {}): Promise<{ text: string; isError: boolean }> => {
-    const r = await rpc('tools/call', { name, arguments: args });
-    return { text: r.result.content[0].text, isError: !!r.result.isError };
-  };
-  return { rpc, tool };
-}
-
-/** Brings a fake worker to "idle and ready": SessionStart then Stop. */
-async function idle(t: Awaited<ReturnType<typeof setup>>, pty: FakePty, id: string): Promise<void> {
-  await t.hook(pty, id, 'SessionStart');
-  await t.hook(pty, id, 'Stop');
-  await wait(FAST.readySettleMs + 10);
-}
-const nudges = (pty: FakePty): string[] => pty.written.filter((w) => w.startsWith('[Olam]'));
+afterEach(runCleanups);
 
 describe('G1: chat.send and messages', () => {
   it('saves the message, emits chat.message with seq (schema-valid), returns it, and history survives a restart', async () => {
@@ -110,7 +44,7 @@ describe('G3: how a worker is started', () => {
     const w = await t.manager.spawn({ projectPath: t.proj, name: 'Ada', role: 'frontend' });
     const a = t.sp.ptys[0]!.args;
     expect(a.slice(0, 2)).toEqual(['--session-id', w.id]);
-    expect(a[a.indexOf('--allowedTools') + 1]).toBe('mcp__team__team_read,mcp__team__team_post');
+    expect(a[a.indexOf('--allowedTools') + 1]).toBe('mcp__team__team_read,mcp__team__team_post,mcp__team__team_task_create,mcp__team__team_task_claim,mcp__team__team_task_done');
     expect(a.join(' ')).not.toMatch(/dangerously|skip-permissions|bypass|mcp__team__\*/);
     const prompt = a[a.indexOf('--append-system-prompt') + 1]!;
     expect(prompt).toContain('frontend');
@@ -131,7 +65,7 @@ describe('G3: how a worker is started', () => {
     await t2.manager.resume(w.id);
     const a = t2.sp.ptys[0]!.args;
     expect(a.slice(0, 2)).toEqual(['--resume', w.id]);
-    expect(a[a.indexOf('--allowedTools') + 1]).toBe('mcp__team__team_read,mcp__team__team_post');
+    expect(a[a.indexOf('--allowedTools') + 1]).toBe('mcp__team__team_read,mcp__team__team_post,mcp__team__team_task_create,mcp__team__team_task_claim,mcp__team__team_task_done');
     expect(a[a.indexOf('--append-system-prompt') + 1]).toContain('qa');
     expect(JSON.parse(await readFile(a[a.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team.env.OLAM_TEAM_URL).toContain(w.id);
   });
@@ -257,14 +191,14 @@ describe('G3: delivery to terminals', () => {
 });
 
 describe('G3: the team MCP server (real script, fake claude)', () => {
-  it('lists exactly two tools and answers initialize', async () => {
+  it('lists the four worker tools (no plan creation) and answers initialize', async () => {
     const t = await setup();
     await t.manager.spawn({ projectPath: t.proj });
     const c = await t.mcp(t.sp.ptys[0]!);
     const init = await c.rpc('initialize', { protocolVersion: '2025-03-26' });
     expect(init.result.serverInfo.name).toBe('team');
     const list = await c.rpc('tools/list');
-    expect(list.result.tools.map((x: { name: string }) => x.name)).toEqual(['team_read', 'team_post']);
+    expect(list.result.tools.map((x: { name: string }) => x.name)).toEqual(['team_read', 'team_post', 'team_task_claim', 'team_task_done']);
   });
   it('team_post saves a message from that agent and emits chat.message; the user sees it', async () => {
     const t = await setup();
