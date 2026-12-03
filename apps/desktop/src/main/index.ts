@@ -103,6 +103,7 @@ void app.whenReady().then(async () => {
     if (!agentSmoke && !reopenSmoke) {
       void doctorChecks().then((checks) => {
         for (const c of checks) if (!c.ok) logger?.warn('doctor', `${c.id} failed`);
+        if (smoke) console.log(`doctor ${checks.map((c) => `${c.id}=${c.ok ? 'ok' : 'FAIL'}`).join(' ')}`);
         if (!window.isDestroyed()) send(m.doctorEvent(checks));
       }).catch((e: unknown) => logger?.error('doctor', e instanceof Error ? e.message : 'failed'));
     }
@@ -120,7 +121,7 @@ void app.whenReady().then(async () => {
           console.log('smoke: window loaded');
           app.quit();
         });
-      }, 500);
+      }, 6000);
     });
     window.webContents.once('did-fail-load', (_event, code, description) => {
       console.error(`smoke: load failed ${code} ${description}`);
