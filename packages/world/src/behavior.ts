@@ -28,6 +28,17 @@ const TABLE: Record<AgentStatus, Behavior> = {
   error: { pose: 'alert', bubble: 'error', animated: false, needsUser: true, working: false },
 };
 
+/** Whether the character's monitor shows anything. Off: idle, starting (and the door). Everything else has a lit screen. */
+export function monitorOn(status: AgentStatus): boolean {
+  switch (status) {
+    case 'thinking': case 'typing': case 'reading': case 'running':
+    case 'waiting_permission': case 'waiting_input': case 'error':
+      return true;
+    default:
+      return false;
+  }
+}
+
 export function behaviorFor(status: AgentStatus): Behavior {
   return TABLE[status];
 }

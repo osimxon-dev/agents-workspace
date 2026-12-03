@@ -2,6 +2,7 @@
 import { type Col } from './palette.js';
 import { px, hash, type Ctx } from './people.js';
 import { WALL_H, type Layout } from './layout.js';
+import type { AssetPack } from './sprites.js';
 
 export interface BoardTask { id: string; title: string; status: string }
 const NOTE: Record<string, Col> = {
@@ -27,19 +28,22 @@ export function drawFloor(c: Ctx, L: Layout): void {
   }
 }
 
-/** Warm window light: a soft dithered patch falling to the lower right (the single light direction). */
-export function drawLight(c: Ctx, L: Layout): void {
-  for (const wx of [Math.round(L.lw * 0.27), Math.round(L.lw * 0.73)]) {
-    for (let yy = 0; yy < 46; yy++) {
-      const y = WALL_H + yy;
-      if (y >= L.lh) break;
-      const sx = wx - 12 + Math.round(yy * 0.6);
-      const w = 24 - Math.floor(yy / 4);
-      if (w < 6) break;
-      for (let xx = 0; xx < w; xx++) if (((xx + yy) & 1) === 0 && (xx > 1 && xx < w - 1)) px(c, 'rugB', sx + xx, y);
-    }
-  }
+export interface WallPlan { shelf: number; porthole1: number; board: number | null; porthole2: number; cork: number | null; poster: number | null }
+/** Where the wall furniture goes. Asymmetric on purpose: shelf and board over the desks, porthole and cork board over the common zone. */
+export function wallPlan(L: Layout): WallPlan {
+  const zx = L.zone.x - 14; // start of the corridor
+  const room = zx;
+  const porthole1 = 38;
+  const boardC = Math.round(room * 0.58);
+  const board = boardC - 28 > porthole1 + 30 && boardC + 28 < zx - 4 ? boardC : null;
+  const poster = board === null && room > 110 ? Math.round((porthole1 + 26 + zx) / 2) - 6 : null;
+  const porthole2 = L.zone.x + 2;
+  const cork = L.zone.w >= 76 ? L.zone.x + 30 : null;
+  return { shelf: 4, porthole1, board, porthole2, cork, poster };
 }
+
+/** Light is handled by the atmosphere pass (draw.ts); this stays as a hook for a faint floor tint. */
+export function drawLight(_c: Ctx, _L: Layout): void { /* intentionally empty */ }
 
 function porthole(c: Ctx, x: number, y: number, now: number, still: boolean): void {
   // brass ring, round water view (corners cut), a fish and rising bubbles
@@ -104,7 +108,7 @@ function board(c: Ctx, cx: number, tasks: readonly BoardTask[]): void {
   }
 }
 
-export function drawWall(c: Ctx, L: Layout, tasks: readonly BoardTask[], now: number, still: boolean): void {
+export function drawWall(c: Ctx, L: Layout, tasks: readonly BoardTask[], now: number, still: boolean, pack?: AssetPack): void {
   const { lw } = L;
   px(c, 'wall', 0, 0, lw, WALL_H);
   for (let x = 0; x < lw; x += 20) { px(c, 'wallLo', x, 0, 1, 31); px(c, 'wallHi', x + 2, 4, 1, 1); px(c, 'wallHi', x + 2, 28, 1, 1); px(c, 'wallHi', x + 17, 4, 1, 1); px(c, 'wallHi', x + 17, 28, 1, 1); }
@@ -114,34 +118,47 @@ export function drawWall(c: Ctx, L: Layout, tasks: readonly BoardTask[], now: nu
   px(c, 'wallHi', 0, 31, lw, 1);
   for (let x = 2; x < lw; x += 16) { px(c, 'wallHi', x, 33, 12, 1); px(c, 'wall', x, 34, 12, 4); px(c, 'yellow', x, 36, 4, 1); px(c, 'ink', x + 4, 36, 4, 1); px(c, 'yellow', x + 8, 36, 4, 1); } // hazard stripe
   px(c, 'ink', 0, 38, lw, 2);
-  shelf(c, 4, 26); shelf(c, lw - 30, 26);
-  const w1 = Math.round(L.lw * 0.27) - 13, w2 = Math.round(L.lw * 0.73) - 13;
-  if (w1 - 30 >= 18) { poster(c, Math.round((30 + w1) / 2) - 6, 8, 0); poster(c, lw - Math.round((30 + w1) / 2) - 6, 8, 1); }
-  porthole(c, w1, 5, now, still); porthole(c, w2, 5, now, still);
-  if (L.mid - 28 > w1 + 26) board(c, Math.round(L.mid), tasks);
+  const p = wallPlan(L);
+  shelf(c, p.shelf, 26);
+  if (p.poster !== null) poster(c, p.poster, 8, 0);
+  porthole(c, p.porthole1, 5, now, still);
+  porthole(c, p.porthole2, 5, now + 3000, still);
+  if (p.board !== null) board(c, p.board, tasks);
+  if (p.cork !== null) {
+    if (pack?.props) { c.drawImage(pack.props, 96, 96, 46, 32, p.cork, 4, 46, 32); px(c, 'ink', p.cork + 46, 4, 1, 32); }
+    else { px(c, 'woodDk', p.cork, 4, 46, 32); px(c, 'orange', p.cork + 2, 6, 42, 28); px(c, 'paper', p.cork + 6, 9, 10, 13); px(c, 'paper', p.cork + 22, 12, 12, 9); }
+  }
 }
 
-/** Meeting table, coffee corner and door mat in the aisle. */
-export function drawAisle(c: Ctx, L: Layout, now: number, still: boolean): void {
-  const m = Math.round(L.mid);
-  const top = WALL_H + 5;
+/** Common zone, top to bottom: meeting rug with the table, coffee corner, then (when there is room) the lounge. */
+export function drawZone(c: Ctx, L: Layout, now: number, still: boolean, pack?: AssetPack): void {
+  const z = L.zone;
+  const m = Math.round(z.x + z.w / 2);
   const floorH = L.lh - WALL_H;
-  // rug under the table
-  const ry = top - 2, rh = Math.max(34, Math.round(floorH * 0.36));
-  px(c, 'rugC', m - 28, ry, 56, rh);
-  px(c, 'rugA', m - 26, ry + 2, 52, rh - 4);
-  for (let y = ry + 3; y < ry + rh - 3; y++) for (let x = m - 25; x < m + 25; x++) if (((x + y) & 3) === 0) px(c, 'rugB', x, y);
+  const ry = WALL_H + 3, rh = Math.max(34, Math.min(46, Math.round(floorH * 0.24)));
+  const rw = Math.min(z.w, 60);
+  px(c, 'rugB', m - rw / 2, ry, rw, rh);
+  px(c, 'rugA', m - rw / 2 + 2, ry + 2, rw - 4, rh - 4);
+  for (let y = ry + 3; y < ry + rh - 3; y++) for (let x = m - rw / 2 + 3; x < m + rw / 2 - 3; x++) if (((x + y) & 3) === 0) px(c, 'rugB', x, y);
   // meeting table
   const ty = ry + Math.round(rh / 2) - 7;
   for (const dx of [-12, 10]) { px(c, 'void2', m + dx, ty - 5, 7, 4); px(c, 'metal', m + dx, ty - 5, 7, 1); px(c, 'void2', m + dx, ty + 16, 7, 4); px(c, 'metal', m + dx, ty + 16, 7, 1); }
-  px(c, 'floorDk', m - 17, ty + 17, 36, 2); // shadow to the lower right
+  px(c, 'floorDk', m - 17, ty + 17, 36, 2);
   px(c, 'woodHi', m - 18, ty, 36, 14); px(c, 'wood', m - 18, ty + 11, 36, 3); px(c, 'woodDk', m - 18, ty + 14, 36, 2);
   px(c, 'wood', m - 18, ty, 36, 1);
   px(c, 'metal', m - 10, ty + 3, 8, 5); px(c, 'ink', m - 9, ty + 4, 6, 3); // laptop
-  px(c, 'paper', m + 4, ty + 3, 6, 5); px(c, 'ink', m + 5, ty + 4, 4, 1); px(c, 'ink', m + 5, ty + 6, 3, 1); // papers
+  px(c, 'paper', m + 4, ty + 3, 6, 5); px(c, 'ink', m + 5, ty + 4, 4, 1); px(c, 'ink', m + 5, ty + 6, 3, 1);
   px(c, 'white', m + 13, ty + 4, 2, 2); px(c, 'ink', m + 13, ty + 4, 2, 1);
-  if (L.loungeY < 0) coffee(c, L, m, ry + rh, now, still);
-  px(c, 'rugC', m - 11, L.lh - 5, 22, 4); px(c, 'rugA', m - 10, L.lh - 4, 20, 2); // door mat
+  // coffee corner
+  const below = ry + rh;
+  const loungeRoom = L.lh - below;
+  const coffeeY = below + Math.round(Math.min(26, (loungeRoom - 40) * 0.3));
+  if (loungeRoom >= 52) coffee(c, L, m, coffeeY - 6, now, still);
+  if (pack?.props && loungeRoom >= 30) {
+    c.drawImage(pack.props, 35, 100, 26, 28, z.x + z.w - 26, L.lh - 36, 26, 28); // potted plant by the door side
+    if (loungeRoom >= 96 && z.w >= 60) { c.drawImage(pack.props, 0, 98, 31, 30, z.x + 2, L.lh - 58, 31, 30); shadow(c, z.x + 4, L.lh - 28, 27); } // server rack
+  }
+  px(c, 'rugC', L.lane - 11, L.lh - 5, 22, 4); px(c, 'rugA', L.lane - 10, L.lh - 4, 20, 2); // door mat
 }
 
 function coffee(c: Ctx, L: Layout, m: number, below: number, now: number, still: boolean): void {
@@ -174,16 +191,34 @@ function floorLamp(c: Ctx, x: number, y: number, now: number, still: boolean): v
   for (let i = 0; i < 9; i++) for (let j = 0; j < 9 - i; j++) if (((i + j) & 1) === 0) px(c, 'floorHi', x + 2 + j, y + 19 + i);
 }
 
-/** Lounge band under the desks, mirrored left and right: sofas, floor lamps, plants; the coffee corner in the middle. */
-export function drawLounge(c: Ctx, L: Layout, now: number, still: boolean): void {
-  if (L.loungeY < 0) return;
-  const y = L.loungeY + 4;
-  const m = Math.round(L.mid);
-  const lx = MARGIN_LOUNGE;
-  px(c, 'rugC', lx - 2, y - 1, 46, 21); px(c, 'rugA', lx, y + 1, 42, 17); px(c, 'rugC', L.lw - lx - 44, y - 1, 46, 21); px(c, 'rugA', L.lw - lx - 42, y + 1, 42, 17);
-  for (let yy = y + 2; yy < y + 17; yy++) for (let xx = 0; xx < 40; xx++) if (((xx + yy) & 3) === 0) { px(c, 'rugB', lx + 1 + xx, yy); px(c, 'rugB', L.lw - lx - 41 + xx, yy); }
-  sofa(c, lx + 5, y + 2); sofa(c, L.lw - lx - 35, y + 2);
-  floorLamp(c, lx + 44, y - 2, now, still); floorLamp(c, L.lw - lx - 46, y - 2, now, still);
-  coffee(c, L, m, y - 6, now, still);
+const rect = (c: Ctx, p: AssetPack | undefined, sx: number, sy: number, w: number, h: number, dx: number, dy: number): void => {
+  if (p?.props) c.drawImage(p.props, sx, sy, w, h, dx, dy, w, h);
+};
+const shadow = (c: Ctx, x: number, y: number, w: number): void => { for (let i = 1; i < w - 1; i += 2) px(c, 'floorDk', x + i, y); };
+
+/** Reading corner under the desks: sofa and lamp (code), cabinet, plants, books, rack, bin (free tilemap). Irregular spacing, no mirror. */
+export function drawBand(c: Ctx, L: Layout, now: number, still: boolean, pack?: AssetPack): void {
+  const b = L.band;
+  if (!b) return;
+  const foot = b.y + Math.min(b.h - 5, 40);
+  type Item = { w: number; draw: (x: number) => void };
+  const items: Item[] = [
+    { w: 52, draw: (x) => { // rug, sofa and a floor lamp
+      px(c, 'rugB', x, foot - 20, 50, 20); px(c, 'rugA', x + 2, foot - 18, 46, 16);
+      sofa(c, x + 4, foot - 17); floorLamp(c, x + 46, foot - 28, now, still);
+    } },
+    { w: 26, draw: (x) => { rect(c, pack, 35, 100, 26, 28, x, foot - 28); shadow(c, x + 3, foot, 20); } },
+    { w: 32, draw: (x) => { rect(c, pack, 0, 0, 32, 30, x, foot - 30); shadow(c, x + 2, foot, 28); } },
+    { w: 22, draw: (x) => { rect(c, pack, 38, 74, 22, 22, x, foot - 22); shadow(c, x + 2, foot, 18); } },
+    { w: 31, draw: (x) => { rect(c, pack, 0, 98, 31, 30, x, foot - 30); shadow(c, x + 2, foot, 27); } },
+    { w: 12, draw: (x) => { rect(c, pack, 82, 108, 12, 20, x, foot - 20); shadow(c, x, foot, 12); } },
+    { w: 26, draw: (x) => { rect(c, pack, 35, 100, 26, 28, x, foot - 28); shadow(c, x + 3, foot, 20); } },
+  ];
+  const usable = pack?.props ? items : items.slice(0, 1);
+  let x = b.x + 6;
+  usable.forEach((it, i) => {
+    if (x + it.w > b.x + b.w) return;
+    it.draw(x);
+    x += it.w + 5 + ((i * 7) % 9);
+  });
 }
-const MARGIN_LOUNGE = 6;

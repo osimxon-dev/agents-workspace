@@ -1,5 +1,74 @@
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { defineConfig } from 'electron-vite';
+import type { Plugin } from 'vite';
 
 // Defaults: src/main, src/preload, src/renderer -> out/. Without `"type": "module"` the
 // preload is emitted as CommonJS, which a sandboxed preload requires.
-export default defineConfig({ main: {}, preload: {}, renderer: {} });
+
+/**
+ * Dev only (`apply: 'serve'`): Vite's dev server injects CSS as inline <style> tags and talks to the page over a
+ * websocket, so the strict production CSP leaves the page unstyled. This loosens exactly those two directives for the
+ * dev server. The production build never runs this plugin, so index.html keeps `style-src 'self'; connect-src 'none'`.
+ */
+function devCsp(): Plugin {
+  return {
+    name: 'olam-dev-csp',
+    apply: 'serve',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        return html
+          .replace("style-src 'self'", "style-src 'self' 'unsafe-inline'")
+          .replace("connect-src 'none'", "connect-src 'self' ws://localhost:* http://localhost:*");
+      },
+    },
+  };
+}
+
+/**
+ * Prototype art (free packs kept OUT of git, in packages/assets/prototype or $OLAM_PROTO_DIR).
+ * The renderer asks for `./proto/<name>.png`. Only this whitelist is ever served or copied (never the .rar archives),
+ * with spaces removed from the names. Files that are missing are simply absent; the renderer then draws the code-drawn art.
+ */
+const PROTO: Record<string, string> = {
+  'office-tilemap.png': 'office-tilemap.png',
+  'body.png': 'metrocity-1/MetroCity/CharacterModel/Character Model.png',
+  'shadow.png': 'metrocity-1/MetroCity/CharacterModel/Shadow.png',
+  'hairs.png': 'metrocity-1/MetroCity/Hair/Hairs.png',
+  'hairs2.png': 'metrocity-2/MetroCity 2.0/Hair.png',
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`outfit${n}.png`, `metrocity-1/MetroCity/Outfits/Outfit${n}.png`])),
+};
+
+function protoAssets(): Plugin {
+  const dir = (): string => resolve(process.env['OLAM_PROTO_DIR'] ?? join(process.cwd(), '../../packages/assets/prototype'));
+  let outDir = '';
+  return {
+    name: 'olam-proto-assets',
+    configResolved(cfg) { outDir = resolve(cfg.root, cfg.build.outDir); },
+    configureServer(server) {
+      server.middlewares.use('/proto', (req, res, next) => {
+        const name = (req.url ?? '').split('?')[0]!.replace(/^\//, '');
+        const rel = PROTO[name];
+        const file = rel ? join(dir(), rel) : '';
+        if (!rel || !existsSync(file)) { next(); return; }
+        res.setHeader('Content-Type', 'image/png');
+        res.end(readFileSync(file));
+      });
+    },
+    closeBundle() {
+      if (!outDir || process.env['NODE_ENV'] === 'development') return;
+      let n = 0;
+      for (const [name, rel] of Object.entries(PROTO)) {
+        const src = join(dir(), rel);
+        if (!existsSync(src)) continue;
+        mkdirSync(join(outDir, 'proto'), { recursive: true });
+        copyFileSync(src, join(outDir, 'proto', name));
+        n++;
+      }
+      console.log(`olam-proto-assets: copied ${n}/${Object.keys(PROTO).length} prototype images`);
+    },
+  };
+}
+
+export default defineConfig({ main: {}, preload: {}, renderer: { plugins: [devCsp(), protoAssets()] } });

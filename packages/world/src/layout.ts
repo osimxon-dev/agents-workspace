@@ -1,18 +1,20 @@
-// One shared room, drawn on a small logical pixel grid and scaled by an integer. Symmetric about the vertical axis:
-// desk blocks left and right, the aisle (meeting table, coffee corner, door) in the middle. The floor always fills the canvas.
-export const CELL_W = 40;
+// One shared room, drawn on a small logical pixel grid and scaled by an integer. It is split into zones, not mirrored:
+// the desk area on the left (rows are staggered), the common zone on the right (meeting table, coffee, lounge), a corridor
+// between them that leads to the door. The floor always fills the canvas.
+export const CELL_W = 46;
 export const CELL_H = 50;
 export const WALL_H = 40;
-export const AISLE_W = 60;
 export const MARGIN = 4;
 export const MIN_ROWS = 2;
+/** Art width of one workstation. */
+export const DESK_W = 40;
 
 export interface Slot {
   index: number;
-  side: 'L' | 'R';
+  row: number; col: number;
   /** Cell rectangle in logical pixels. */
   x: number; y: number; w: number; h: number;
-  /** Where the 40x40 desk art starts (centred in the cell). */
+  /** Where the 40x40 desk art starts. */
   ox: number; oy: number;
   /** Seated feet position and the row corridor used to walk in, in logical pixels. */
   seatX: number; seatY: number; corridorY: number;
@@ -20,28 +22,32 @@ export interface Slot {
   cx: number; cy: number;
 }
 
+export interface Zone { x: number; y: number; w: number; h: number }
+
 export interface Layout {
   /** CSS size of the canvas. */
   width: number; height: number; dpr: number;
   /** Device pixels per logical pixel (integer). */
   k: number;
   lw: number; lh: number;
-  /** Centre line of the room (logical). */
-  mid: number;
-  perSide: number; rows: number;
-  /** Top of the lounge band under the desks (logical), or -1 when there is no room for it. */
-  loungeY: number;
+  cols: number; rows: number;
   slots: Slot[];
+  /** Right-hand common zone (meeting table, coffee, lounge), without the corridor. */
+  zone: Zone;
+  /** Strip under the desk rows (reading corner, lounge), or null when the rows use all the height. */
+  band: Zone | null;
+  /** x of the corridor between the desks and the zone; the door is at its bottom. */
+  lane: number;
   door: { x: number; y: number };
-  /** x of the two walking lanes beside the aisle furniture. */
-  laneL: number; laneR: number;
 }
 
-function fits(lw: number, lh: number, n: number): { perSide: number; rows: number } | null {
-  const perSide = Math.floor((lw - AISLE_W - 2 * MARGIN) / (2 * CELL_W));
-  if (perSide < 1) return null;
-  const rows = Math.max(MIN_ROWS, Math.ceil(n / (2 * perSide)));
-  return WALL_H + rows * CELL_H <= lh ? { perSide, rows } : null;
+function zoneWidth(lw: number): number { return lw >= 300 ? 96 : lw >= 220 ? 82 : 66; }
+
+function fits(lw: number, lh: number, n: number): { cols: number; rows: number } | null {
+  const cols = Math.floor((lw - zoneWidth(lw) - 2 * MARGIN) / CELL_W);
+  if (cols < 1) return null;
+  const rows = Math.max(MIN_ROWS, Math.ceil(n / cols));
+  return WALL_H + rows * CELL_H <= lh ? { cols, rows } : null;
 }
 
 export function computeLayout(width: number, height: number, slotCount: number, dpr = 1): Layout {
@@ -49,43 +55,41 @@ export function computeLayout(width: number, height: number, slotCount: number, 
   const devH = Math.max(1, Math.round(height * dpr));
   const n = Math.max(1, slotCount);
   let k = 1;
-  let grid = { perSide: 1, rows: Math.max(MIN_ROWS, Math.ceil(n / 2)) };
+  let grid = { cols: 1, rows: Math.max(MIN_ROWS, n) };
   for (let c = 8; c >= 1; c--) {
     const f = fits(Math.ceil(devW / c), Math.ceil(devH / c), n);
     if (f) { k = c; grid = f; break; }
   }
   const lw = Math.ceil(devW / k);
   const lh = Math.ceil(devH / k);
-  const mid = lw / 2;
-  const regionW = (lw - AISLE_W) / 2 - MARGIN;
-  const cellW = Math.max(CELL_W, Math.floor(regionW / grid.perSide));
-  const slack = lh - WALL_H - 2 - grid.rows * CELL_H;
-  const lounge = slack >= 40;
-  const cellH = lounge ? Math.min(CELL_H + 18, Math.floor((lh - WALL_H - 2 - 42) / grid.rows)) : Math.max(CELL_H, Math.floor((lh - WALL_H - 2) / grid.rows));
-  const loungeY = lounge ? lh - 42 : -1;
+  const zw = zoneWidth(lw);
+  const regionW = lw - zw - 2 * MARGIN;
+  const cellW = Math.max(CELL_W, Math.min(CELL_W + 10, Math.floor(regionW / grid.cols)));
+  const cellH = Math.max(CELL_H, Math.min(CELL_H + 4, Math.floor((lh - WALL_H - 2) / grid.rows)));
   const slots: Slot[] = [];
-  const cols = grid.perSide * 2;
-  for (let i = 0; i < cols * grid.rows; i++) {
-    const c = i % cols;
-    const r = Math.floor(i / cols);
-    const side: 'L' | 'R' = c < grid.perSide ? 'L' : 'R';
-    const x = side === 'L'
-      ? MARGIN + c * cellW
-      : lw - MARGIN - (cols - c) * cellW;
-    const y = WALL_H + 2 + r * cellH;
-    const ox = x + Math.floor((cellW - 40) / 2);
+  for (let i = 0; i < grid.cols * grid.rows; i++) {
+    const col = i % grid.cols;
+    const row = Math.floor(i / grid.cols);
+    const x = MARGIN + col * cellW;
+    const y = WALL_H + 2 + row * cellH;
+    // Odd rows sit to the right of their cell, so neighbouring rows do not line up.
+    const slack = Math.max(0, cellW - DESK_W);
+    const ox = x + (row % 2 === 1 ? slack : Math.floor(slack / 4));
     const oy = y + 2;
-    // Art is drawn mirrored on the right; the seat is at local x 9 (left) or 30 (right).
-    const seatX = side === 'L' ? ox + 9 : ox + 30;
     slots.push({
-      index: i, side, x, y, w: cellW, h: cellH, ox, oy,
-      seatX, seatY: oy + 37, corridorY: oy + 41,
+      index: i, row, col, x, y, w: cellW, h: cellH, ox, oy,
+      seatX: ox + 9, seatY: oy + 37, corridorY: oy + 41,
       cx: ((x + cellW / 2) * k) / dpr, cy: ((y + cellH / 2) * k) / dpr,
     });
   }
+  const zx = lw - zw;
+  const bandY = WALL_H + 2 + grid.rows * cellH + 2;
+  const band = lh - bandY >= 44 ? { x: MARGIN, y: bandY, w: zx - 2 * MARGIN, h: lh - bandY } : null;
   return {
-    width, height, dpr, k, lw, lh, mid, perSide: grid.perSide, rows: grid.rows, loungeY, slots,
-    door: { x: mid, y: lh - 3 }, laneL: mid - 26, laneR: mid + 26,
+    width, height, dpr, k, lw, lh, cols: grid.cols, rows: grid.rows, slots, band,
+    zone: { x: zx + 14, y: WALL_H + 2, w: zw - 14 - MARGIN, h: lh - WALL_H - 2 },
+    lane: zx + 6,
+    door: { x: zx + 6, y: lh - 3 },
   };
 }
 
@@ -110,15 +114,11 @@ export function assignSlots(previous: ReadonlyMap<string, number>, ids: readonly
 export interface Pt { x: number; y: number }
 export type Dir = 'N' | 'S' | 'E' | 'W';
 
-/** Walking route from the door to a seat: along the bottom to the lane, up the lane, along the row corridor, then to the seat. */
+/** Walking route from the door to a seat: up the corridor to the row, along the row corridor, then onto the seat. */
 export function routeTo(L: Layout, s: Slot): Pt[] {
-  const lane = s.side === 'L' ? L.laneL : L.laneR;
-  const bottom = L.lh - 6;
   return [
     L.door,
-    { x: L.door.x, y: bottom },
-    { x: lane, y: bottom },
-    { x: lane, y: s.corridorY },
+    { x: L.lane, y: s.corridorY },
     { x: s.seatX, y: s.corridorY },
     { x: s.seatX, y: s.seatY },
   ];

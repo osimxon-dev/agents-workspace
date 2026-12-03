@@ -1,11 +1,11 @@
 // Draws the whole office on a small logical canvas, then scales it up by an integer with no smoothing.
-import type { AgentSession } from '@olam/shared';
-import { behaviorFor, type Bubble } from './behavior.js';
-import { computeLayout, routeLength, routeTo, walkAlong, type Layout } from './layout.js';
+import { behaviorFor, monitorOn, type Bubble } from './behavior.js';
+import { computeLayout, routeLength, routeTo, walkAlong, WALL_H, type Layout, type Slot } from './layout.js';
 import { PAL } from './palette.js';
-import { drawAisle, drawFloor, drawLight, drawLounge, drawWall, type BoardTask } from './room.js';
+import { drawBand, drawFloor, drawLight, drawWall, drawZone, wallPlan, type BoardTask } from './room.js';
 import { drawDesk } from './desk.js';
 import { drawWalker, lookFor, px, roleMark, type Ctx } from './people.js';
+import { characterFor, drawSpriteWalker, Wardrobe, type AssetPack } from './sprites.js';
 import type { Presence, Scene } from './scene.js';
 
 export { SPRITE_KEYS, hash } from './people.js';
@@ -16,6 +16,10 @@ export interface DrawOptions {
   selectedId?: string | null;
   font: string;
   tasks?: readonly BoardTask[];
+  /** Decoded free art. Without it the office is drawn with code-drawn people and furniture only. */
+  assets?: AssetPack | null;
+  /** Darkness and light pools. On by default. */
+  atmosphere?: boolean;
 }
 
 export function layoutFor(scene: Scene, width: number, height: number, dpr = 1): Layout {
@@ -45,8 +49,73 @@ function drawSelect(c: Ctx, x: number, y: number, w: number, h: number): void {
   }
 }
 
+interface Glow { x: number; y: number; r: number; /** 0..1 how much darkness it removes. */ a: number; tint?: string }
+
 export class OfficeRenderer {
   private off: HTMLCanvasElement | null = null;
+  private dark: HTMLCanvasElement | null = null;
+  private wardrobe = new Wardrobe();
+  private walkGlows: Glow[] = [];
+
+  /** Light pools: lit monitors of working agents, windows, lamps. */
+  private lights(L: Layout, scene: Scene, now: number, still: boolean): Glow[] {
+    const g: Glow[] = [];
+    const wp = wallPlan(L);
+    g.push({ x: wp.porthole1 + 13, y: WALL_H + 6, r: 46, a: 0.55, tint: '80,170,200' });
+    g.push({ x: wp.porthole2 + 13, y: WALL_H + 6, r: 46, a: 0.55, tint: '80,170,200' });
+    g.push({ x: L.zone.x + L.zone.w / 2, y: WALL_H + 24, r: 38, a: 0.5 });          // meeting table lamp
+    g.push({ x: L.lane, y: L.lh - 6, r: 26, a: 0.7 });                              // the door
+    if (L.band) g.push({ x: L.band.x + 50, y: L.band.y + L.band.h - 22, r: 30, a: 0.6, tint: '240,150,170' }); // jellyfish lamp by the sofa
+    g.push(...this.walkGlows);
+    for (const p of scene.list()) {
+      const s = L.slots[p.slot];
+      if (!s || p.leavingAt !== undefined || scene.progress(p, now) < 1) continue;
+      const on = monitorOn(p.agent.status);
+      const flick = still ? 1 : 0.94 + 0.06 * Math.sin(now / 230 + p.slot * 2.1);
+      if (on) {
+        const tint = p.agent.status === 'error' ? '230,70,60' : p.agent.status === 'waiting_permission' || p.agent.status === 'waiting_input' ? '240,200,80' : '70,220,200';
+        g.push({ x: s.ox + 24, y: s.oy + 22, r: 40, a: 0.98 * flick, tint });
+      } else {
+        g.push({ x: s.ox + 22, y: s.oy + 24, r: 17, a: 0.2 });                       // a faint ambient halo: the desk is still visible
+      }
+    }
+    return g;
+  }
+
+  private atmosphere(c: CanvasRenderingContext2D, L: Layout, scene: Scene, now: number, still: boolean): void {
+    const dark = this.dark ?? (this.dark = document.createElement('canvas'));
+    if (dark.width !== L.lw || dark.height !== L.lh) { dark.width = L.lw; dark.height = L.lh; }
+    const g = dark.getContext('2d');
+    if (!g) return;
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, L.lw, L.lh);
+    g.fillStyle = 'rgba(4,8,16,0.66)';
+    g.fillRect(0, 0, L.lw, L.lh);
+    g.globalCompositeOperation = 'destination-out';
+    const lights = this.lights(L, scene, now, still);
+    for (const l of lights) {
+      const rg = g.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
+      rg.addColorStop(0, `rgba(0,0,0,${l.a})`); rg.addColorStop(0.55, `rgba(0,0,0,${l.a * 0.55})`); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg; g.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+    }
+    // Vignette: the corners and edges sink into the dark.
+    g.globalCompositeOperation = 'source-over';
+    const R = Math.hypot(L.lw, L.lh) / 2;
+    const vg = g.createRadialGradient(L.lw / 2, L.lh / 2, R * 0.45, L.lw / 2, L.lh / 2, R);
+    vg.addColorStop(0, 'rgba(2,4,10,0)'); vg.addColorStop(1, 'rgba(2,4,10,0.7)');
+    g.fillStyle = vg; g.fillRect(0, 0, L.lw, L.lh);
+    c.drawImage(dark, 0, 0);
+    // Coloured glow of the lit screens, added on top.
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (const l of lights) {
+      if (!l.tint || l.a < 0.9) continue;
+      const rg = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * 0.7);
+      rg.addColorStop(0, `rgba(${l.tint},0.22)`); rg.addColorStop(1, `rgba(${l.tint},0)`);
+      c.fillStyle = rg; c.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+    }
+    c.restore();
+  }
 
   render(main: CanvasRenderingContext2D, scene: Scene, L: Layout, now: number, o: DrawOptions): void {
     if (typeof document === 'undefined') return;
@@ -56,12 +125,13 @@ export class OfficeRenderer {
     if (!c) return;
     c.imageSmoothingEnabled = false;
     const still = o.reducedMotion;
+    const pack = o.assets ?? undefined;
 
     drawFloor(c, L);
     drawLight(c, L);
-    drawWall(c, L, o.tasks ?? [], now, still);
-    drawAisle(c, L, now, still);
-    drawLounge(c, L, now, still);
+    drawWall(c, L, o.tasks ?? [], now, still, pack);
+    drawZone(c, L, now, still, pack);
+    drawBand(c, L, now, still, pack);
 
     const byslot = new Map(scene.list().map((p) => [p.slot, p] as const));
     const bubbles: { kind: Bubble; x: number; y: number; frame: number }[] = [];
@@ -72,15 +142,18 @@ export class OfficeRenderer {
       const t = p ? scene.progress(p, now) : 0;
       const seated = !!p && t >= 1 && p.leavingAt === undefined;
       c.save();
-      if (s.side === 'R') { c.translate(s.ox + 40, s.oy); c.scale(-1, 1); } else c.translate(s.ox, s.oy);
+      c.translate(s.ox, s.oy);
+      const look = p ? lookFor(p.agent.id) : undefined;
       drawDesk(c, {
-        ...(p ? { agent: p.agent, look: lookFor(p.agent.spriteKey), mark: roleMark(p.agent.role) } : {}),
+        ...(p ? { agent: p.agent, mark: roleMark(p.agent.role) } : {}),
+        ...(look ? { look } : {}),
+        ...(p && pack ? { character: characterFor(pack, this.wardrobe.get(p.agent.id, p.agent.role)) } : {}),
         seated, now, still,
       });
       c.restore();
       if (p && seated) {
         const b = behaviorFor(p.agent.status);
-        if (b.bubble) bubbles.push({ kind: b.bubble, x: s.side === 'L' ? s.ox + 12 : s.ox + 40 - 12 - 15, y: s.oy - 2, frame: still ? 0 : Math.floor(now / 350) });
+        if (b.bubble) bubbles.push({ kind: b.bubble, x: s.ox + 8, y: s.oy - 6, frame: still ? 0 : Math.floor(now / 350) });
         if (o.selectedId === p.agent.id) drawSelect(c, s.ox - 2, s.oy - 3, 44, 44);
       }
       if (p && !seated) {
@@ -90,18 +163,24 @@ export class OfficeRenderer {
         const route = leaving ? [...fwd].reverse() : fwd;
         const dist = (leaving ? 1 - t : t) * len;
         const w = walkAlong(route, dist);
-        walkers.push({ p, x: w.x, y: w.y, dir: leaving && w.done ? 'S' : w.dir, frame: Math.floor(dist / 3) % 4 });
+        walkers.push({ p, x: w.x, y: w.y, dir: leaving && w.done ? 'S' : w.dir, frame: Math.floor(dist / 3) });
       }
     }
     walkers.sort((a, b) => a.y - b.y);
-    for (const w of walkers) drawWalker(c, lookFor(w.p.agent.spriteKey), roleMark(w.p.agent.role), w.x, w.y, w.dir, still ? 0 : w.frame);
+    this.walkGlows = walkers.map((w) => ({ x: w.x, y: w.y - 14, r: 24, a: 0.85 }));
+    for (const w of walkers) {
+      const frame = still ? 0 : w.frame;
+      if (pack) drawSpriteWalker(c, pack, this.wardrobe.get(w.p.agent.id, w.p.agent.role), w.x, w.y, w.dir, frame);
+      else drawWalker(c, lookFor(w.p.agent.id), roleMark(w.p.agent.role), w.x, w.y, w.dir, frame % 4);
+    }
     for (const b of bubbles) drawBubble(c, b.kind, b.x, b.y, b.frame);
+    if (o.atmosphere !== false) this.atmosphere(c, L, scene, now, still);
 
     // Scale up with whole pixels; the floor covers the whole canvas.
     main.save();
     main.setTransform(1, 0, 0, 1, 0, 0);
     main.imageSmoothingEnabled = false;
-    main.fillStyle = PAL.floor;
+    main.fillStyle = PAL.floorDk;
     main.fillRect(0, 0, main.canvas.width, main.canvas.height);
     main.drawImage(off, 0, 0, L.lw * L.k, L.lh * L.k);
 
@@ -112,7 +191,7 @@ export class OfficeRenderer {
     for (const s of L.slots) {
       const p = byslot.get(s.index);
       if (!p || p.leavingAt !== undefined || scene.progress(p, now) < 1) continue;
-      const lx = (s.ox + (s.side === 'L' ? 24 : 16)) * L.k;
+      const lx = (s.ox + 24) * L.k;
       const ly = (s.oy + 42) * L.k;
       main.fillStyle = PAL.ink; main.fillText(p.agent.name, lx + 1, ly + 1);
       main.fillStyle = PAL.white; main.fillText(p.agent.name, lx, ly);
