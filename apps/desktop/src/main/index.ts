@@ -1,17 +1,27 @@
 // Main process shell (CONTRACT §5). IPC handlers, storage and tools are added by 04.
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { app, BrowserWindow, ipcMain, session } from 'electron';
+import type { AgentEvent } from '@olam/shared';
+import { app, BrowserWindow, dialog, ipcMain, session } from 'electron';
 import { AgentManager } from './agents/manager.js';
 import { broadcast, registerAgentIpc } from './agents/ipc.js';
+import { SqliteStore } from './store.js';
+import { recordSmokeEvent, recordSmokeHook, runChatSmoke, runReopenSmoke } from './reopenSmoke.js';
 import { nodePtySpawn } from './agents/pty.js';
 
 /** Set OLAM_SMOKE=/path/shot.png to open the window, save a screenshot and quit. */
 const smoke = process.env['OLAM_SMOKE'];
 /** Set OLAM_AGENT_SMOKE=/path/to/project to spawn one real claude, watch its events, kill it and quit. */
 const agentSmoke = process.env['OLAM_AGENT_SMOKE'];
+/** OLAM_REOPEN_SMOKE=1|2 (+ OLAM_REOPEN_DIRS, OLAM_REOPEN_STATE): the close-and-reopen test, see scripts/smoke-reopen.mjs. */
+const reopenSmoke = process.env['OLAM_REOPEN_SMOKE'] ?? (process.env['OLAM_CHAT_SMOKE'] ? 'chat' : undefined);
+const smokeEvents: AgentEvent[] = [];
+
+/** OLAM_USER_DATA=/dir keeps the database and session files away from the real profile (smoke tests). Must run before `ready`. */
+if (process.env['OLAM_USER_DATA']) app.setPath('userData', process.env['OLAM_USER_DATA']);
 
 let manager: AgentManager | null = null;
+let store: SqliteStore | null = null;
 
 function createWindow(): BrowserWindow {
   const window = new BrowserWindow({
@@ -41,20 +51,39 @@ function createWindow(): BrowserWindow {
   return window;
 }
 
-void app.whenReady().then(() => {
+void app.whenReady().then(async () => {
   // The app needs no camera, microphone, location or notification permission yet.
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, done) => done(false));
-  const window = createWindow();
 
-  manager = new AgentManager({
+  store = new SqliteStore(join(app.getPath('userData'), 'olam.db'));
+  const m = new AgentManager({
     dataDir: join(app.getPath('userData'), 'sessions'),
     spawnPty: nodePtySpawn(),
-    emit: (event) => { for (const w of BrowserWindow.getAllWindows()) broadcast(w.webContents)(event); if (agentSmoke) smokeLog(event); },
+    store,
+    // out/main/index.js -> apps/desktop/resources (packaging must unpack this file; not done yet)
+    teamMcpPath: join(__dirname, '../../resources/team-mcp.cjs'),
+    onHookRaw: reopenSmoke ? recordSmokeHook : undefined,
+    emit: (event) => { if (reopenSmoke) { recordSmokeEvent(event); smokeEvents.push(event); } for (const w of BrowserWindow.getAllWindows()) broadcast(w.webContents)(event); if (agentSmoke || reopenSmoke) smokeLog(event); },
   });
-  void manager.start().then(() => {
-    registerAgentIpc(ipcMain, manager as AgentManager, { devUrl: process.env['ELECTRON_RENDERER_URL'] });
-    if (agentSmoke) void runAgentSmoke(manager as AgentManager, agentSmoke);
+  manager = m;
+  // Handlers exist before the page loads, so the renderer never calls a missing handler.
+  await m.start();
+  registerAgentIpc(ipcMain, m, {
+    devUrl: process.env['ELECTRON_RENDERER_URL'],
+    store,
+    pickFolder: async () => {
+      const parent = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+      const opts = { properties: ['openDirectory' as const], title: 'Choose a project folder' };
+      const r = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts);
+      return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
+    },
   });
+  const window = createWindow();
+  // Every load (first start and every reload) gets the full list: live workers and the ones saved by the last run.
+  window.webContents.on('did-finish-load', () => { broadcast(window.webContents)(m.snapshot()); });
+  if (agentSmoke) void runAgentSmoke(m, agentSmoke);
+  if (process.env['OLAM_CHAT_SMOKE']) void runChatSmoke(m, smokeEvents, (code) => { if (code === 0) app.quit(); else app.exit(code); });
+  else if (reopenSmoke) void runReopenSmoke(m, (code) => { if (code === 0) app.quit(); else app.exit(code); });
 
   if (smoke) {
     window.webContents.once('did-finish-load', () => {
@@ -77,7 +106,7 @@ void app.whenReady().then(() => {
   });
 });
 
-app.on('before-quit', () => { void manager?.dispose(); });
+app.on('before-quit', () => { void manager?.dispose(); store?.close(); });
 
 function smokeLog(event: { type: string; seq: number; payload: unknown }): void {
   if (event.type === 'terminal.data') {
@@ -96,7 +125,7 @@ async function runAgentSmoke(m: AgentManager, project: string): Promise<void> {
   const agent = await m.spawn({ projectPath: project });
   console.log(`agent-smoke spawned ${agent.id} at ${Date.now() - smokeT0}ms`);
   await sleep(2500);
-  bytes = m.replay(agent.id).length;
+  bytes = m.replay(agent.id).data.length;
   console.log(`agent-smoke terminal bytes after 2.5s: ${bytes}`);
   m.resize(agent.id, 100, 40);
   m.kill(agent.id);

@@ -24,7 +24,7 @@ afterEach(async () => { await manager.dispose(); });
 const call = (c: string, i: unknown, ev = own) => handlers.get(`olam:${c}`)!(ev, i);
 
 describe('agent ipc', () => {
-  it('registers every contract command', () => { expect([...handlers.keys()]).toContain('olam:agent.spawn'); expect(handlers.size).toBe(14); });
+  it('registers every contract command', () => { expect([...handlers.keys()]).toContain('olam:agent.spawn'); expect(handlers.size).toBe(17); });
   it('spawn -> input -> resize -> replay -> kill round trip', async () => {
     const r = await call('agent.spawn', { projectPath: project });
     expect(r.ok).toBe(true);
@@ -32,7 +32,7 @@ describe('agent ipc', () => {
     sp.ptys[0]!.emitData('hi');
     expect(await call('terminal.input', { id, data: 'x' })).toEqual({ ok: true, data: {} });
     expect(await call('terminal.resize', { id, cols: 80, rows: 24 })).toEqual({ ok: true, data: {} });
-    expect(await call('terminal.replay', { id })).toEqual({ ok: true, data: { data: 'hi' } });
+    expect(await call('terminal.replay', { id })).toEqual({ ok: true, data: { data: 'hi', seq: expect.any(Number) } });
     expect((await call('agent.kill', { id })).ok).toBe(true);
   });
   it('validates input (unknown keys, bad size) before touching the manager', async () => {

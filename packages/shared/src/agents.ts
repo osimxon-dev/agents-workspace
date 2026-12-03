@@ -132,18 +132,29 @@ export const agentCommands = {
     output: agentSession,
   },
   'agent.kill': { input: z.strictObject({ id: sessionId }), output: none },
+  /** Saved + live workers, same list as `agents.snapshot` (pull variant, no race with the push). */
+  'agents.list': { input: none, output: z.array(agentSession) },
+  /** Continues a saved session with `claude --resume`. Same id, comes back as `agent.added`. */
   'agent.resume': { input: z.strictObject({ sessionId }), output: agentSession },
   'terminal.input': { input: z.strictObject({ id: sessionId, data: z.string().max(100_000) }), output: none },
-  /** Output so far (last ~200 KB) for a terminal opened after the agent started. */
-  'terminal.replay': { input: z.strictObject({ id: sessionId }), output: z.object({ data: z.string() }) },
+  /**
+   * Output so far (last ~200 KB) for a terminal opened after the agent started.
+   * `seq` (always set by main; optional so demo bridges stay valid) = last event seq already contained in `data`: drop queued `terminal.data` events with `seq <= replay.seq`.
+   */
+  'terminal.replay': { input: z.strictObject({ id: sessionId }), output: z.object({ data: z.string(), seq: z.number().int().nonnegative().optional() }) },
   'terminal.resize': { input: z.strictObject({ id: sessionId, cols: z.number().int().min(10).max(500), rows: z.number().int().min(2).max(200) }), output: none },
+  /** Saves the user's message and emits `chat.message` (with seq). `mode: 'command'` (plan flow) is not available yet and is refused. */
   'chat.send': { input: z.strictObject({ text: z.string().min(1).max(20_000), mode: z.enum(['chat', 'command']), to: z.union([z.literal('all'), sessionId]).optional() }), output: chatMessage },
+  /** Saved chat history (oldest first), for a chat panel opened after the messages were written. */
+  'chat.history': { input: z.strictObject({ limit: z.number().int().min(1).max(500).optional() }), output: z.array(chatMessage) },
   /** Only valid when the request had `answerable: true`. */
   'permission.answer': { input: z.strictObject({ requestId: evId, allow: z.boolean() }), output: none },
   'change.revert': { input: z.strictObject({ sessionId, paths: z.array(z.string()).optional(), force: z.boolean() }), output: z.object({ conflicts: z.array(z.string()) }) },
   'doctor.run': { input: none, output: z.object({ checks: z.array(doctorCheck) }) },
   'projects.list': { input: none, output: z.array(z.object({ path: z.string(), name: z.string(), lastUsedAt: timestamp.optional() })) },
   'projects.add': { input: z.strictObject({ path: z.string().min(1) }), output: none },
+  /** System folder dialog. Returns the realpath of the chosen folder, or null when cancelled. Does not add it. */
+  'projects.pick': { input: none, output: z.string().nullable() },
   'settings.get': { input: none, output: z.object({ locale, skipPermissions: z.boolean() }) },
   'settings.set': { input: z.strictObject({ locale: locale.optional(), skipPermissions: z.boolean().optional() }), output: none },
 } as const satisfies Record<string, { input: z.ZodType; output: z.ZodType }>;
