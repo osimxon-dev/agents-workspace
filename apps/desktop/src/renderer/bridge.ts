@@ -1,6 +1,6 @@
 // One interface for the renderer: the real preload bridge, or a demo bridge that plays fixtures.
 import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession, AgentsBridge } from '@olam/shared';
-import { DEMO_AGENTS, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from './fixtures/demo';
+import { DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_PERMISSIONS, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from './fixtures/demo';
 
 export interface Bridge extends AgentsBridge {
   /** True when no Electron preload is present and fixtures are played instead. */
@@ -14,6 +14,10 @@ function createDemoBridge(): Bridge {
   const emit = (e: AgentEvent): void => { for (const l of listeners) l(e); };
   const ts = (): string => new Date().toISOString();
   const typed = new Map<string, string>();
+  let perms = DEMO_PERMISSIONS.map((p) => ({ ...p }));
+  let changes = DEMO_CHANGES.map((c) => ({ ...c }));
+  const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+  const noGit = params.has('nogit');
 
   let step = 0;
   const tick = (): void => {
@@ -68,6 +72,27 @@ function createDemoBridge(): Bridge {
         return out({});
       }
       case 'terminal.resize': return out({});
+      case 'permission.answer': {
+        const i = input as AgentCommandInput<'permission.answer'>;
+        const p = perms.find((x) => x.requestId === i.requestId);
+        if (!p) return { ok: false, error: { code: 'not_found', message: 'request already closed' } };
+        perms = perms.filter((x) => x !== p);
+        emit({ v: 1, seq: ++seq, ts: ts(), type: 'permission.resolved', payload: { requestId: p.requestId, allowed: i.allow, by: 'user' } });
+        return out({});
+      }
+      case 'change.list': {
+        const sid = (input as AgentCommandInput<'change.list'>).sessionId;
+        const list = changes.filter((c) => !sid || c.sessionId === sid).map((c) => ({ ...c, revertible: c.revertible && !noGit }));
+        return out({ git: !noGit, ...(noGit ? { warning: 'Not a git repository: changes are listed but cannot be reverted.' } : {}), changes: list });
+      }
+      case 'change.revert': {
+        const i = input as AgentCommandInput<'change.revert'>;
+        const hit = changes.filter((c) => c.sessionId === i.sessionId && (!i.paths || i.paths.includes(c.path)));
+        const conflicts = i.force ? [] : hit.filter((c) => c.conflict).map((c) => c.path);
+        changes = changes.filter((c) => !hit.includes(c) || conflicts.includes(c.path));
+        return out({ conflicts });
+      }
+      case 'doctor.run': return out({ checks: DEMO_DOCTOR.map((c) => ({ ...c })) });
       case 'projects.list': return out([{ path: '/home/demo/olam-project', name: 'olam-project' }, { path: '/home/demo/site', name: 'site' }]);
       case 'projects.add': return out({});
       case 'settings.get': return out({ locale: 'uz' as const, skipPermissions: false });
@@ -84,6 +109,9 @@ function createDemoBridge(): Bridge {
       queueMicrotask(() => {
         l({ v: 1, seq: ++seq, ts: ts(), type: 'agents.snapshot', payload: { agents } });
         for (const t of DEMO_TASKS) l({ v: 1, seq: ++seq, ts: ts(), type: 'task.updated', payload: { ...t } });
+        if (params.get('perms') !== 'none') for (const p of perms) l({ v: 1, seq: ++seq, ts: ts(), type: 'permission.requested', payload: { ...p } });
+        if (!params.has('nolimit')) l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000, limitLeftPct: 62 } });
+        else l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000 } });
       });
       start();
       return () => { listeners.delete(l); };

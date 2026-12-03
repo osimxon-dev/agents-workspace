@@ -9,6 +9,7 @@ import { mountOffice } from './office';
 import { mountAgentList } from './agentList';
 import { createTerminalPanel } from './terminal';
 import { createAddDialog } from './addDialog';
+import { createPanels } from './panels';
 
 const $ = <T extends HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
 
@@ -21,6 +22,7 @@ const list = mountAgentList($('#team'), (id) => select(id));
 const term = createTerminalPanel($('#terminal'), bridge, () => { /* canvas follows its container via ResizeObserver */ });
 const addDialog = createAddDialog($<HTMLDialogElement>('#add-dialog'), bridge, (a: AgentSession) => { store.upsert(a); select(a.id); });
 term.onClose(() => select(null, false));
+const panels = createPanels($<HTMLDialogElement>('#panel'), bridge, store, (id) => store.get(id)?.name ?? id.slice(0, 8));
 
 const live = $('#live');
 const announce = (msg: string): void => { live.textContent = msg; };
@@ -43,6 +45,17 @@ function paint(): void {
   $<HTMLButtonElement>('#btn-stop').hidden = !a;
   if (a) term.setTitle(`${a.name} · ${statusLabel(a.status)}`);
   $('#stale-note').hidden = !store.stale;
+  const pending = store.permissions().length;
+  const bubble = $<HTMLButtonElement>('#perm-bubble');
+  bubble.hidden = pending === 0;
+  bubble.textContent = pending ? t('perm.bubble', { n: pending }) : '';
+  const bubble2 = $<HTMLButtonElement>('#perm-bubble-list');
+  bubble2.hidden = pending === 0;
+  bubble2.textContent = bubble.textContent;
+  const pct = store.limitLeftPct();
+  $('[data-limit-text]').textContent = pct === undefined ? t('limit.unknown') : t('limit.known', { pct: Math.round(pct) });
+  $('[data-limit-hint]').textContent = pct === undefined ? t('limit.hintUnknown') : t('limit.hintKnown');
+  panels.refresh();
   const s = summarize(agents);
   document.title = `Olam · ${s.total}`;
 }
@@ -52,6 +65,8 @@ function labels(): void {
   $('#room-name').textContent = bridge.demo ? `${t('app.title')} · ${t('app.demo')}` : t('app.title');
   $('#btn-add').textContent = t('bar.add');
   $('#btn-stop').textContent = t('bar.stop');
+  $('#menu-changes').textContent = t('menu.changes');
+  $('#menu-doctor').textContent = t('menu.doctor');
   $('#btn-menu').setAttribute('aria-label', t('bar.menu'));
   $('#menu-lang-label').textContent = t('bar.language');
   $('#tab-chat').textContent = t('tab.chat');
@@ -61,6 +76,7 @@ function labels(): void {
   $('#office').setAttribute('aria-label', t('office.label'));
   for (const b of Array.from(document.querySelectorAll<HTMLElement>('[data-lang]'))) b.setAttribute('aria-pressed', String(b.dataset['lang'] === getLocale()));
   addDialog.relabel();
+  panels.relabel();
   term.relabel();
   paint();
 }
@@ -83,6 +99,10 @@ $('#btn-stop').addEventListener('click', () => {
     if (!r.ok) announce(r.error.message);
   });
 });
+$('#perm-bubble').addEventListener('click', () => panels.open('permissions'));
+$('#perm-bubble-list').addEventListener('click', () => panels.open('permissions'));
+$('#menu-changes').addEventListener('click', () => { setMenu(false); panels.open('changes'); });
+$('#menu-doctor').addEventListener('click', () => { setMenu(false); panels.open('doctor'); });
 const menu = $('#menu');
 const menuBtn = $('#btn-menu');
 const setMenu = (open: boolean): void => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); };
@@ -128,4 +148,14 @@ void (async () => {
   syncTabs();
   labels();
   bridge.onEvent(onEvent);
+  // Demo/screenshot helper: ?panel=permissions|changes|doctor opens a view at start.
+  const want = new URLSearchParams(location.search).get('panel');
+  if (bridge.demo && (want === 'permissions' || want === 'changes' || want === 'doctor')) {
+    panels.open(want);
+    // Screenshot helpers (demo only): ?confirm opens the revert confirmation, ?explain opens the hook explanation.
+    const q = new URLSearchParams(location.search);
+    const press = (sel: string): void => { setTimeout(() => document.querySelector<HTMLButtonElement>(sel)?.click(), 300); };
+    if (want === 'changes' && q.has('confirm')) press('#panel .change-row .row-head button');
+    if (want === 'doctor' && q.has('explain')) press('#panel .check-row[data-ok="false"] > button');
+  }
 })();
