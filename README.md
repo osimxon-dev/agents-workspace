@@ -1,1 +1,77 @@
-# agents-workspace
+# Olam
+
+Olam — bitta ofis ko'rinishida bir nechta haqiqiy Claude Code ishchisini boshqaradigan ish stoli ilovasi. Har bir ishchi — o'z papkasida ishlaydigan alohida `claude` jarayoni. Ishchilar guruh chatida yozishadi va umumiy vazifalar taxtasidan ish olishadi; siz esa ularning ishini kuzatasiz, ruxsatlarni boshqarasiz va o'zgarishlarni ko'rib qaytarasiz.
+
+> **Holat:** alfa. Hozircha faqat Linux uchun AppImage yig'iladi. Windows va macOS paketlari hali yig'ilmagan va sinalmagan.
+
+## Nima qiladi
+
+- **Ofis:** har bir Claude ishchisi o'z stolida; ishchilarning holati ko'rinadi.
+- **Haqiqiy `claude`:** har bir ishchi sizning kompyuteringizdagi Claude Code CLI'ni terminal (PTY) ichida ishga tushiradi.
+- **Papka:** har bir ishchi uchun ishchi papkani siz tanlaysiz.
+- **Guruh chati:** siz va ishchilar bitta chatda yozishadi.
+- **Vazifalar taxtasi:** koordinator reja tuzadi, siz uni tasdiqlaysiz, ishchilar vazifalarni olib bajaradi.
+- **Ruxsatlar markazi va o'zgarishlar paneli:** ishchilar nimani o'zgartirganini ko'rasiz va kerak bo'lsa qaytarasiz (tasdiqlash bilan).
+- **Limit ko'rsatkichi va xato jurnali:** Claude limiti va muammolar bir joyda ko'rinadi.
+- **Tekshiruv (doctor):** birinchi ochilishda Claude o'rnatilganmi, kirilganmi, terminal moduli ishlayaptimi — tekshiriladi.
+
+Ilovaning ma'lumotlari (`olam.db`, jurnal) foydalanuvchi papkasida saqlanadi (Linux: `~/.config/@olam/desktop/`). Jamoa chati uchun ichki server faqat `127.0.0.1` da ishlaydi.
+
+## Talablar
+
+1. **Claude Code o'rnatilgan.** Terminalda `claude --version` ishlashi kerak.
+2. **Claude Code'ga kirilgan.** Terminalda `claude` ni bir marta ishga tushirib, akkauntingiz bilan kiring. Tekshirish: `claude auth status` → `"loggedIn": true`.
+3. **Linux, x86_64** (hozirgi yagona paket). Taxminan 130 MB joy.
+
+Olam ichidagi doctor ekrani bu talablarni tekshiradi va nima yetishmasligini aytadi. Claude hisobi, API kaliti yoki to'lov Olam tomonidan berilmaydi: Claude Code o'z akkauntingiz bilan ishlaydi.
+
+## O'rnatish (Linux)
+
+Batafsil qo'llanma: [docs/install.md](docs/install.md).
+
+1. Relizlar sahifasidan `Olam-<versiya>-x86_64.AppImage` va `SHA256SUMS` faylini yuklab oling.
+2. Tekshiring (fayl buzilmaganini tasdiqlash), ikkala fayl bir papkada tursin:
+   ```bash
+   sha256sum -c SHA256SUMS
+   ```
+   Natija `Olam-<versiya>-x86_64.AppImage: OK` bo'lishi kerak.
+3. Ishga tushiruvchi ruxsatini bering va oching:
+   ```bash
+   chmod +x Olam-<versiya>-x86_64.AppImage
+   ./Olam-<versiya>-x86_64.AppImage
+   ```
+   Agar ilova `libfuse2` yo'q deb xabar bersa: `./Olam-<versiya>-x86_64.AppImage --appimage-extract-and-run`.
+
+Relizlar avval **qoralama** (draft) holatida chiqadi: egasi tekshirib e'lon qilmaguncha ular ommaga ko'rinmaydi.
+
+## Windows va macOS (hali yig'ilmagan)
+
+Quyidagi ko'rsatmalar paketlar chiqqanda qo'llaniladi. Hozir bunday paket yo'q va u sinalmagan.
+
+- **Windows:** paket imzolanmagan bo'lishi mumkin, SmartScreen ogohlantiradi. **"More info"** → **"Run anyway"** tugmasini bosing. Oldin SHA256 yig'indisini tekshiring.
+- **macOS:** paket imzolanmagan bo'lishi mumkin, Gatekeeper ochishni to'sadi. Finder'da ilovani o'ng tugma bilan bosib **"Open"** ni tanlang. Yoki Terminalda karantin belgisini olib tashlang:
+  ```bash
+  xattr -cr /Applications/Olam.app
+  ```
+
+## Xavfsizlik
+
+- Ishchilar tanlangan papkadagi fayllarni o'qiydi va o'zgartiradi. Papkani ehtiyotkorlik bilan tanlang (butun uy papkasini emas, aniq loyiha papkasini).
+- Ruxsatlar markazi va o'zgarishlar panelini muntazam ko'rib turing.
+- Paket hozircha imzolanmagan. Yuklab olgach SHA256 yig'indisini tekshiring.
+
+## Litsenziya
+
+Hali belgilanmagan (egasi qarori kutilmoqda). Ilovaning grafikasi kodda chiziladi; tashqi rasm to'plamlari ishlatilmagan. Batafsil: [LICENSES.md](LICENSES.md).
+
+## Ishlab chiqish
+
+```bash
+pnpm install --frozen-lockfile
+pnpm --filter @olam/desktop run dev          # ishlab chiqish rejimi
+pnpm --filter @olam/desktop run dist:linux   # AppImage yig'ish -> apps/desktop/dist/
+```
+
+Yig'ilgan paketda `team-mcp.cjs` va `node-pty` `app.asar.unpacked` papkasida turadi. `node-pty` Electron uchun `apps/desktop/scripts/rebuild-pty.mjs` bilan yig'iladi.
+
+Hujjatlar: [docs/install.md](docs/install.md) · holat: [docs/STATUS.md](docs/STATUS.md) · hisobotlar: [docs/reports/](docs/reports/)

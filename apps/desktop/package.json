@@ -8,6 +8,7 @@
     "dev": "electron-vite dev",
     "typecheck": "tsc -p tsconfig.json",
     "build": "electron-vite build",
+    "dist:linux": "electron-vite build && electron-builder --linux AppImage --publish never",
     "smoke": "install-electron && electron .",
     "postinstall": "install-electron && node scripts/rebuild-pty.mjs --soft",
     "test": "vitest run",
@@ -23,6 +24,7 @@
     "@olam/worker": "workspace:*",
     "@types/node": "^22.20.7",
     "electron": "45.5.0",
+    "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
     "node-gyp": "^11.5.0",
     "typescript": "~5.9.3",
@@ -34,5 +36,33 @@
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
     "node-pty": "1.1.0"
+  },
+  "build": {
+    "appId": "dev.olam.desktop",
+    "productName": "Olam",
+    "artifactName": "${productName}-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "out/**",
+      "resources/**",
+      "package.json"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "resources/team-mcp.cjs",
+      "**/node_modules/node-pty/**"
+    ],
+    "npmRebuild": false,
+    "nodeGypRebuild": false,
+    "publish": null,
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "executableName": "olam",
+      "category": "Development"
+    }
   }
 }
