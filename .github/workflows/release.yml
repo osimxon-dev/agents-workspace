@@ -1,0 +1,123 @@
+# Linux AppImage build.
+# - pull_request / manual run: build + checks, the AppImage is uploaded as a workflow artifact (no release).
+# - tag v<semver> (e.g. v0.1.0): build, then create a DRAFT GitHub release with the AppImage and SHA256SUMS.
+#   The draft is never published automatically; the owner reviews it and publishes it by hand on GitHub.
+# electron-builder runs with --publish never, so it cannot upload anything by itself.
+name: release
+
+on:
+  pull_request:
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'package.json'
+      - '.github/workflows/release.yml'
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-linux:
+    name: build AppImage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the version
+        id: version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+            if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "Tag '$TAG' is not vMAJOR.MINOR.PATCH" >&2
+              exit 1
+            fi
+            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.0.0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.25.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck and test
+        run: |
+          pnpm -r --workspace-concurrency=1 run typecheck
+          pnpm --filter @olam/desktop run test
+
+      - name: Build AppImage and checksums
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          pnpm --filter @olam/desktop run build
+          pnpm --filter @olam/desktop exec electron-builder --linux AppImage --publish never \
+            -c.extraMetadata.version="$APP_VERSION" \
+            -c.artifactName="Olam-$APP_VERSION-x86_64.AppImage"
+          cd apps/desktop/dist
+          sha256sum Olam-*.AppImage > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          ls -la
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olam-linux-appimage
+          path: |
+            apps/desktop/dist/Olam-*.AppImage
+            apps/desktop/dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+  draft-release:
+    name: draft release
+    needs: build-linux
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: olam-linux-appimage
+          path: dist
+
+      - name: Create or update the DRAFT release (not published)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c SHA256SUMS
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Olam-*.AppImage SHA256SUMS --clobber
+          else
+            gh release create "$TAG" Olam-*.AppImage SHA256SUMS \
+              --draft \
+              --verify-tag \
+              --title "Olam $TAG" \
+              --notes "Qoralama. Tekshirib chiqing, so'ng qo'lda e'lon qiling. Tekshirish: sha256sum -c SHA256SUMS"
+          fi
