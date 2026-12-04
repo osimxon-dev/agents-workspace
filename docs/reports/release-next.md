@@ -11,7 +11,7 @@ Sana: 2026-12-04. Muhit: Ubuntu, GNOME/Wayland, Node 22.23.4, pnpm 12.25.1, x86_
 | 2. AppImage + SHA256SUMS | **Bajarildi** (lokal) | `Olam-0.0.0-x86_64.AppImage` (129 MB), `sha256sum -c SHA256SUMS` → OK |
 | 3. Toza profil sinovi | **Qisman** | ilova toza HOME da ishga tushdi, jurnal yozdi, `olam.db` yaratildi, doctor `claude_logged_in` ni yiqitdi (kutilgan). Papka tanlash va skrinshot **sinalmagan** (pastda) |
 | 4. README.md + docs/install.md | **Yozildi** | `README.md`, `docs/install.md`. Windows/macOS bo'limlari yozildi, lekin paketlar yo'q, sinalmagan |
-| 5. GitHub Actions: tag build, draft release | **Yozildi, GitHub'da hali ishlamagan** | `.github/workflows/release.yml`. YAML tekshirildi; Actions natijasi PR ochilgach ko'rinadi |
+| 5. GitHub Actions: tag build, draft release | **PR build yashil; tag/draft sinalmagan** | `.github/workflows/release.yml`. PR #25, `dfb9ebc` da `build AppImage` = pass (1m18s), run: https://github.com/osimxon-dev/agents-workspace/actions/runs/47310492309 . `draft release` faqat tag da ishlaydi, hozir skipped |
 | 6. Lockfile: `@olam/worker` | **Saqlandi** (olib tashlanmadi) | pastda sabab |
 
 ## Qilingan o'zgarishlar
@@ -56,7 +56,7 @@ Saqlandi. `apps/desktop/src/main/agents/teamBoard.ts` uni runtime da import qila
 2. **Skrinshot / ekran yozuvi:** olinmadi. Sabab: ekran olish urinishi (GNOME Shell va xdg-desktop-portal orqali) avtomatik xavfsizlik tekshiruvi tomonidan rad etildi, chunki bu foydalanuvchining butun ish stolini tasvirga olish bo'lardi. Shundan keyin boshqa ekran-olish usullari sinalmadi. Doctor ekranining vizual natijasi tasdiqlanmagan.
 3. **Haqiqiy `claude` bilan ishchi:** ishga tushirilmadi (limit sarflanadi, egasi ruxsati kerak).
 4. **Windows va macOS:** paket yo'q, konfiguratsiya yo'q, sinalmagan. README'dagi ko'rsatmalar "hali yig'ilmagan" deb belgilangan.
-5. **GitHub Actions:** GitHub'da hali ishlamagan. PR ochilgach `build-linux` job natijasi `gh pr checks` bilan tekshiriladi. Tag bilan draft release yaratish sinalmagan (tag qo'yilmagan, egasi qaroriga qoldi).
+5. **GitHub Actions:** PR dagi `build-linux` (nomi `build AppImage`) `dfb9ebc` commitida yashil: https://github.com/osimxon-dev/agents-workspace/actions/runs/47310492309 . Tag bilan `draft-release` yo'li sinalmagan: tag qo'yilmagan, egasi qaroriga qoldi. `draft-release` `GH_REPO` ni oladi (checkout yo'q, `gh` repo kontekstini shundan oladi).
 
 ## Topilgan muammolar (kodga tegilmadi, egalariga)
 
@@ -64,7 +64,10 @@ Saqlandi. `apps/desktop/src/main/agents/teamBoard.ts` uni runtime da import qila
 2. **Doctor `pnpm_installed`** oddiy foydalanuvchiga ogohlantirish beradi (pnpm faqat ishlab chiquvchi uchun). Egasi: UI agenti.
 3. **`claude` faqat `PATH` dan qidiriladi** (`doctor.ts:32`, `manager.ts`). AppImage ni desktop launcher'dan ochganda `PATH` boshqacha bo'lishi mumkin (`~/.local/bin` yo'q bo'lishi mumkin). Bu sinovda terminaldan ochilgani uchun tekshirilmadi. Egasi: runtime agenti. Tavsiya: launcher'dan ochish sinovi.
 4. **Ma'lumot papkasi dev va paket uchun bir xil:** `userData` nomi `package.json` `name` (`@olam/desktop`) dan olinadi, `productName` dan emas. Dev va AppImage bir `olam.db` ni ishlatadi. Egasi qarori: alohida nom kerakmi.
-5. **Haqiqiy profilga tasodifiy ta'sir:** men AppImage ni bir marta **haqiqiy HOME** bilan ishga tushirib qo'ydim (versiya sinovida `--version` argumenti ilovani GUI bilan ochdi). Ilova bir necha soniya ishladi va `~/.config/@olam/desktop/logs/olam.log` ga `start 0.0.0` va `global_hooks failed` yozuvlarini qo'shdi. Chromium fayllari (`DIPS-wal` va boshqalar) ham yangilangan bo'lishi mumkin. `olam.db` ga yozilgan-yozilmaganini tekshirmadim. Jarayon darhol to'xtatildi. Hech narsa o'chirilmadi. Egasi: bu yozuvlar zararsiz ekanini tasdiqlashi mumkin.
+5. **Haqiqiy profilga tasodifiy ta'sir (xato, men qildim):** AppImage ni bir marta **haqiqiy HOME** bilan ishga tushirib qo'ydim (versiya sinovida `--version` argumenti ilovani GUI bilan ochdi). Ilova ~14:35 (mahalliy) da ishladi va `~/.config/@olam/desktop/logs/olam.log` ga `start 0.0.0` va `global_hooks failed` yozuvlarini qo'shdi. Jarayon to'xtatildi. Hech narsa o'chirilmadi.
+   - `olam.db` (WAL bilan) mtime: `2026-12-04 14:45:36`, ya'ni ishga tushirishdan keyin o'zgargan. Lekin shu papkani boshqa sessiyaning dev ilovasi (`ui-next` worktree) ham ishlatadi, shuning uchun yozuvni aniq menga bog'lab bo'lmaydi.
+   - `~/.claude` papkasining mtime 14:30 dan keyin o'zgargan. Doctor `claude` ni ishga tushiradi, shuning uchun bu ham shu ishga tushirishdan bo'lishi mumkin.
+   - Egasi: `~/.config/@olam/desktop/` ni tekshirib, yozuvlar zararsizligini tasdiqlashi kerak.
 6. **Ikonka va desktop integratsiyasi:** Electron standart ikonkasi; `desktopName`/`syncDesktopName` yo'q (electron-builder ogohlantiradi). Egasi: ikonka tanlansin.
 7. **`author` maydoni yo'q** (electron-builder ogohlantirishi). Egasi: muallif nomi (litsenziya qarori bilan birga).
 8. **Prototip grafikasi:** paketga kirmaydi (`0/11` nusxa). Bu kutilgan (`packages/assets/prototype` git'dan tashqarida). Ilova kod chizilgan grafikani ishlatadi.
