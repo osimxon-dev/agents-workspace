@@ -2,7 +2,7 @@
 
 Bu hujjat Linux AppImage uchun batafsil qo'llanma. Qisqa variant: [README.md](../README.md).
 
-> Holat: hozir faqat Linux x86_64 AppImage yig'iladi. Sinov: 2026-12-04, Ubuntu (GNOME, Wayland), Electron 45.5.0. Windows va macOS paketlari yo'q va sinalmagan.
+> Holat: hozir faqat Linux x86_64 AppImage yig'iladi (`Olam-0.0.0-x86_64.AppImage`, lokal yig'ish). Sinov: 2026-12-04, Linux 7.0, Wayland sessiyasi, Electron 45.5.0. Windows va macOS paketlari yo'q va sinalmagan. Quyidagi natijalar shu sinovda kuzatilganlar; sinalmagan narsalar [hisobotda](reports/release-next.md).
 
 ## 1. Talablarni tekshirish
 
@@ -58,7 +58,12 @@ Ilova ochilganda tekshiruv ekrani (doctor) quyidagilarni ko'rsatadi:
 | Terminal moduli (node-pty) | pty jarayon ishga tushadi | Paket buzilgan bo'lishi mumkin: qayta yuklang |
 | Umumiy hooklar | `~/.claude/settings.json` da hooklar bormi | Ogohlantirish: ishchilar ularni ham ishga tushiradi |
 
-Sinovda toza HOME bilan ilova jurnali `claude_logged_in` tekshiruvi muvaffaqiyatsiz bo'lganini yozdi. Bu kutilgan natija: yangi HOME da Claude akkaunti yo'q (`claude auth status` → `loggedIn: false`). `node-pty` ni paketlangan Electron ichida alohida sinash muvaffaqiyatli bo'ldi; doctor ekranidagi natija vizual tasdiqlanmagan.
+Sinov natijasi (2026-12-04):
+
+- **Toza HOME** (yangi bo'sh papka): Claude o'rnatilgan, pnpm, Olam hooklari va terminal moduli (node-pty) "yaxshi". "Claude akkauntga kirgan" "muammo" chiqdi. Bu kutilgan: yangi HOME da Claude akkaunti yo'q.
+- **Haqiqiy HOME** (Claude akkaunti kirgan): hamma tekshiruv "yaxshi", faqat "Umumiy hooklar" "muammo" bo'ldi. Sabab: sizning `~/.claude/settings.json` da global hooklar bor. Doctor "Bu nima?" tugmasi bilan tushuntiradi. Bu xavfsizlik xatosi emas, lekin ishchilar ham shu hooklarni ishga tushiradi.
+
+Toza HOME da birinchi ishchi ishga tushganda Claude o'zining birinchi-ishga-tushirish ekranini ko'rsatadi (mavzu tanlash, keyin akkaunt). Bu ekran ishchi terminalida chiqadi, Olam uni avtomatik o'tkazmaydi: terminalda o'zingiz tanlab davom eting.
 
 ## 5. Papka tanlash va birinchi ishchi
 
@@ -66,7 +71,14 @@ Sinovda toza HOME bilan ilova jurnali `claude_logged_in` tekshiruvi muvaffaqiyat
 2. Papkada ishlaydigan loyiha bo'lsin; butun uy papkasini tanlamang.
 3. Ishchi ishga tushgach, uning terminali va guruh chatidagi xabarlari ko'rinadi.
 
-> Bu qadam sinovda tekshirilmagan (quyida "Sinalmagan narsalar").
+Sinovda kuzatilgan natija (haqiqiy HOME, papka matn maydoniga yo'l yozib):
+
+- Ishchi qo'shildi, ishchi terminali ochildi, ishchi `Backend` roli bilan ishga tushdi.
+- Birinchi marta papka uchun Claude **ishonchni tasdiqlash** savolini beradi ("Yes, I trust this folder"). Standart tanlov "No, exit": Enter bosilsa ishchi to'xtaydi. Terminalda pastga tugmasini bosing, so'ng Enter. Olam bu savolni UI da ko'rsatmaydi, ishchi "ishga tushmoqda" holatida qoladi. Bu ma'lum muammo.
+- Ishchi ishladi (`curl`, `touch` buyruqlari bajarildi), Limit ko'rsatkichi real raqam ko'rsatdi ("9% qoldi").
+- Guruh chati: hozir placeholder ("Guruh chati keyingi bosqichda"). Xabar yuborish mumkin emas.
+- Ruxsat so'rovi: bu sinovda Claude auto-mode ruxsat bergani uchun Olam ruxsat markaziga so'rov yubormadi. Ruxsat oqimi to'liq sinalmadi (hisobotda ochiq).
+- Saqlanish: ilovani yopib qayta ochganda ishchi yozuvi saqlanib qoldi (holati "chiqib ketdi"). Chat xabarlari yo'q, chunki chat hali yo'q.
 
 ## Ma'lumot joylashuvi
 

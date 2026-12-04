@@ -85,3 +85,44 @@ Saqlandi. `apps/desktop/src/main/agents/teamBoard.ts` uni runtime da import qila
 - Qo'shilgan fayllar nomi bilan: `README.md`, `apps/desktop/package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `docs/install.md`, `docs/reports/release-next.md`, `.github/workflows/release.yml`.
 - `git add -A` ishlatilmadi. `dist/`, `out/`, `node_modules/` gitignore'da.
 - `apps/desktop/dist/` da `squashfs-root/` (extract natijasi, ~300 MB) qoldi. Gitignore'da, commit qilinmaydi.
+
+## Ikkinchi sinov (2026-12-04, PR #25 birlashgandan keyin)
+
+Bu bo'lim yuqoridagi "Sinalmagan narsalar" ro'yxatidagi 1–3 bandlarni qisman yopadi (pastda). Sinov: ilova `--remote-debugging-port=9222` bilan ochildi, sahifa matni o'qildi va tugmalar bosildi (CDP). Bu **ilova sahifasi** skrinshoti, butun ish stoli emas. Native papka dialogi bosilmadi.
+
+- **Toza HOME** (yangi papka): Tekshiruv: Claude o'rnatilgan, pnpm, Olam hooklari, node-pty — "yaxshi"; Claude akkaunti — "muammo" (kutilgan). Skrinshot: `docs/reports/release-assets/clean-profile-doctor.png`.
+- **Toza HOME, papka va ishchi:** "Ishchi qo'shish" formasining yo'l maydoniga yangi papka yozildi, rol Backend, "Qo'shish" → Agent 1 yaratildi. Skrinshot: `clean-profile-worker-added.png`.
+- **Toza HOME, ishchi:** Claude birinchi-ishga-tushirish (mavzu tanlash) ekranida qoldi. Olam buni ko'rsatmaydi. Skrinshot: `clean-profile-theme-picker.png`.
+- **Haqiqiy HOME** (Claude akkaunti kirgan), `XDG_CONFIG_HOME` alohida papka (egasining `~/.config/@olam` ga tegilmadi). Tekshiruv: hamma "yaxshi", faqat "Umumiy hooklar" "muammo" (egasining `~/.claude/settings.json` hooklari; doctor tushuntiradi). Skrinshot: `real-doctor.png`.
+- **Haqiqiy ishchi:** papka ishonch savoli chiqdi ("Yes, I trust this folder"). Standart tanlov "No, exit". Pastga + Enter bilan tasdiqlandi. Skrinshot: `real-trust-prompt.png`.
+- **Ishchi vazifasi:** `touch perm-test.txt` bajarildi (fayl yaratildi). `curl -sI https://example.com` → `HTTP/2 200`. Limit ko'rsatkichi real qiymat ko'rsatdi ("9% qoldi"). Bu real `claude` chaqiruvi bo'lgani uchun limitdan sarflandi.
+- **Chat: sinalmadi, chunki yo'q.** Chat tab faqat placeholder: "Guruh chati keyingi bosqichda" (`src/renderer/main.ts`: `chat.soon`). Xabar yozish va saqlash oqimi yo'q. PR #24 sarlavhasida "chat paneli" yozilgan, lekin shu build'da bunday panel topilmadi. Egasi tekshirsin.
+- **Ruxsat: to'liq sinalmadi.** Claude auto-mode buyruqlarni o'zi ruxsat berdi, Olam ruxsat markazida so'rov paydo bo'lmadi ("Hozir javob kutayotgan ruxsat yo'q"). Curl'dan keyin ishchi holati "savol bor" / "1 javob kutyapti" bo'ldi, ruxsat markazi esa bo'sh edi: holat va so'rov nomuvofiq (bir marta kuzatildi). Haqiqiy ruxsat so'rovi (Olam'ga tushadigan) hali ko'rilmadi. Skrinshot: `real-permissions-empty.png`.
+- **Saqlanish (ishchi yozuvi):** ilova yopildi va XDG bir xil papka bilan qayta ochildi: Agent 1 ro'yxatda qoldi, holati "chiqib ketdi". Chat xabarlari yo'q, shuning uchun xabar saqlanishi sinalmadi. Skrinshot: `real-reopen-agent.png`.
+- **Sinov artefaktlari:** faqat scratchpad'dagi sinov papkalari va `apps/desktop/dist`. Repoda yangi fayl faqat `docs/reports/release-assets/` (skrinshotlar).
+
+### Yangi topilgan muammolar (kodga tegilmadi)
+
+10. **Papka ishonch savoli UI da ko'rinmaydi.** Ishchi "ishga tushmoqda" holatida qoladi, Enter bosilsa "No, exit" bo'yicha to'xtaydi. Egasi: runtime/UI agenti.
+11. **Toza HOME da Claude birinchi-ishga-tushirish ekrani** ishchi terminalida qoladi, Olam uni yo'naltirmaydi. Yangi foydalanuvchi uchun tushunarsiz. Egasi: runtime agenti. (install.md da yozilgan.)
+12. **Chat paneli placeholder.** PR #24 bilan nomuvofiqlik (yuqorida). Egasi: UI agenti.
+13. **Holat va ruxsat markazi nomuvofiq** ("savol bor" / bo'sh ruxsat ro'yxati). Egasi: runtime agenti.
+
+### Yopilgan yoki ochiq qolgan (yangilangan)
+
+| Band | Holat |
+|---|---|
+| Toza profil: ilova ochiladi, doctor ishlaydi | **Bajarildi** (sahifa darajasida) |
+| Toza profil: papka tanlanadi | **Qisman**: matn maydoni orqali; native dialog sinalmadi |
+| Chat oqimi | **Sinalmadi**: chat hali yo'q (placeholder) |
+| Ruxsat oqimi | **Ochiq**: haqiqiy so'rov Olam'ga tushmadi |
+| Saqlanish (ishchi) | **Bajarildi**: qayta ochilganda ishchi yozuvi qoldi |
+| Saqlanish (chat xabari) | **Sinalmadi** (chat yo'q) |
+| Ekran skrinshoti | **Bajarildi** (ilova sahifasi, CDP); desktop skrinshot yo'q |
+| Windows / macOS | **Ochiq**: paket yo'q |
+| Tag → draft release | **Ochiq**: tag qo'yilmadi, egasi qarori |
+| Plain AppImage ishga tushishi | **Ma'lum muammo**: `libfuse2` yo'q bo'lsa `dlopen` xatosi (README va install.md da) |
+
+### CI
+
+PR #25 dagi uchta `release` run: `47310194043`, `47310492309`, `47310774739` — hammasi `success`. PR #25 `main` ga birlashtirilgan (`6b850a1`). Bu sessiyada birlashtirmadik; kim birlashtirgani noma'lum.
