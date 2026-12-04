@@ -47,7 +47,27 @@
         <p data-empty class="muted" hidden></p>
         <ul data-list class="agent-list"></ul>
       </div>
-      <p id="chat-note" class="muted"></p>
+      <section id="chat" class="chat">
+        <section class="plan-card" data-plan hidden>
+          <div class="plan-head"><h2 data-plan-title></h2><span data-plan-status class="plan-status"></span></div>
+          <p data-plan-hint class="muted" hidden></p>
+          <ol data-plan-tasks class="plan-tasks"></ol>
+          <p data-plan-error class="form-error" role="alert" hidden></p>
+          <button type="button" class="primary" data-plan-approve hidden></button>
+        </section>
+        <p data-messages-empty class="muted" hidden></p>
+        <ol data-messages class="messages"></ol>
+        <form data-composer class="composer">
+          <fieldset class="mode-row">
+            <legend class="sr-only" data-t="chat.mode.legend"></legend>
+            <label><input type="radio" name="mode" value="chat" checked> <span data-t="chat.mode.chat"></span></label>
+            <label><input type="radio" name="mode" value="command"> <span data-t="chat.mode.command"></span></label>
+          </fieldset>
+          <textarea name="text" rows="2" maxlength="20000"></textarea>
+          <p data-composer-error class="form-error" role="alert" hidden></p>
+          <button type="submit" class="primary" data-t="chat.send"></button>
+        </form>
+      </section>
       <p id="stale-note" class="muted" hidden></p>
     </section>
 

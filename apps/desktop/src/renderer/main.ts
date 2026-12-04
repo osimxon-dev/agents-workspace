@@ -10,6 +10,7 @@ import { mountAgentList } from './agentList';
 import { createTerminalPanel } from './terminal';
 import { createAddDialog } from './addDialog';
 import { createPanels } from './panels';
+import { mountChat } from './chatView';
 
 const $ = <T extends HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
 
@@ -26,6 +27,7 @@ const panels = createPanels($<HTMLDialogElement>('#panel'), bridge, store, (id) 
 
 const live = $('#live');
 const announce = (msg: string): void => { live.textContent = msg; };
+const chat = mountChat($<HTMLElement>('#chat'), bridge, (id) => store.get(id)?.name ?? id.slice(0, 8), announce);
 
 function select(id: string | null, openTerminal = true): void {
   selectedId = id && store.get(id) ? id : null;
@@ -71,7 +73,7 @@ function labels(): void {
   $('#menu-lang-label').textContent = t('bar.language');
   $('#tab-chat').textContent = t('tab.chat');
   $('#tab-office').textContent = t('tab.office');
-  $('#chat-note').textContent = t('chat.soon');
+  chat.relabel();
   $('#stale-note').textContent = t('conn.stale');
   $('#office').setAttribute('aria-label', t('office.label'));
   for (const b of Array.from(document.querySelectorAll<HTMLElement>('[data-lang]'))) b.setAttribute('aria-pressed', String(b.dataset['lang'] === getLocale()));
@@ -124,6 +126,7 @@ function syncTabs(): void {
 const statusBefore = new Map<string, string>();
 function onEvent(e: AgentEvent): void {
   if (e.type === 'terminal.data') { term.handleEvent(e); return; }
+  chat.handleEvent(e);
   store.apply(e);
   if (e.type === 'agent.added') announce(t('live.added', { name: e.payload.name }));
   if (e.type === 'agent.removed') announce(t('live.removed', { name: statusBefore.get(e.payload.id) ?? '' }));
@@ -148,6 +151,7 @@ void (async () => {
   syncTabs();
   labels();
   bridge.onEvent(onEvent);
+  void chat.load();
   // Demo/screenshot helper: ?panel=permissions|changes|doctor opens a view at start.
   const want = new URLSearchParams(location.search).get('panel');
   if (bridge.demo && (want === 'permissions' || want === 'changes' || want === 'doctor')) {

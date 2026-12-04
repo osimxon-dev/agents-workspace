@@ -1,6 +1,8 @@
 // One interface for the renderer: the real preload bridge, or a demo bridge that plays fixtures.
 import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession, AgentsBridge } from '@olam/shared';
-import { DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_PERMISSIONS, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from './fixtures/demo';
+import type { PlanInfo } from '@olam/shared';
+import { DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from './fixtures/demo';
+import type { ChatMsg } from './chatModel';
 
 export interface Bridge extends AgentsBridge {
   /** True when no Electron preload is present and fixtures are played instead. */
@@ -18,6 +20,10 @@ function createDemoBridge(): Bridge {
   let changes = DEMO_CHANGES.map((c) => ({ ...c }));
   const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
   const noGit = params.has('nogit');
+  // Chat and plan live in memory here only; the real bridge keeps them in the database.
+  let messages: ChatMsg[] = DEMO_MESSAGES.map((m) => ({ ...m }));
+  let plan: PlanInfo | undefined = { ...DEMO_PLAN, tasks: DEMO_PLAN.tasks.map((t) => ({ ...t })) };
+  let msgSeq = 2;
 
   let step = 0;
   const tick = (): void => {
@@ -92,6 +98,34 @@ function createDemoBridge(): Bridge {
         changes = changes.filter((c) => !hit.includes(c) || conflicts.includes(c.path));
         return out({ conflicts });
       }
+      case 'chat.history': {
+        const limit = (input as AgentCommandInput<'chat.history'>).limit ?? 200;
+        return out(messages.slice(-limit));
+      }
+      case 'chat.send': {
+        const i = input as AgentCommandInput<'chat.send'>;
+        const isCommand = i.mode === 'command';
+        if (isCommand && plan && (plan.status === 'proposed' || plan.status === 'approved')) {
+          return { ok: false, error: { code: 'conflict', message: 'a plan is already active' } };
+        }
+        msgSeq++;
+        const m: ChatMsg = { id: `demo-msg-${msgSeq}`, from: 'user', to: 'all', text: i.text, at: ts(), ...(isCommand ? { kind: 'command' as const } : {}) };
+        messages = [...messages, m];
+        emit({ v: 1, seq: ++seq, ts: ts(), type: 'chat.message', payload: m } as AgentEvent);
+        if (isCommand) {
+          plan = { id: `demo-plan-${msgSeq}`, status: 'proposed', at: ts(), tasks: DEMO_PLAN.tasks.map((t) => ({ ...t, id: `${t.id}-${msgSeq}` })) };
+          emit({ v: 1, seq: ++seq, ts: ts(), type: 'plan.updated', payload: plan } as AgentEvent);
+        }
+        return out(m);
+      }
+      case 'plan.approve': {
+        const i = input as AgentCommandInput<'plan.approve'>;
+        if (!plan || plan.id !== i.planId) return { ok: false, error: { code: 'not_found', message: 'no such plan' } };
+        if (plan.status !== 'proposed') return { ok: false, error: { code: 'conflict', message: `the plan is ${plan.status}` } };
+        plan = { ...plan, status: 'approved' };
+        emit({ v: 1, seq: ++seq, ts: ts(), type: 'plan.updated', payload: plan } as AgentEvent);
+        return out({});
+      }
       case 'doctor.run': return out({ checks: DEMO_DOCTOR.map((c) => ({ ...c })) });
       case 'projects.list': return out([{ path: '/home/demo/olam-project', name: 'olam-project' }, { path: '/home/demo/site', name: 'site' }]);
       case 'projects.add': return out({});
@@ -108,6 +142,7 @@ function createDemoBridge(): Bridge {
       listeners.add(l);
       queueMicrotask(() => {
         l({ v: 1, seq: ++seq, ts: ts(), type: 'agents.snapshot', payload: { agents } });
+        if (plan) l({ v: 1, seq: ++seq, ts: ts(), type: 'plan.updated', payload: plan } as AgentEvent);
         for (const t of DEMO_TASKS) l({ v: 1, seq: ++seq, ts: ts(), type: 'task.updated', payload: { ...t } });
         if (params.get('perms') !== 'none') for (const p of perms) l({ v: 1, seq: ++seq, ts: ts(), type: 'permission.requested', payload: { ...p } });
         if (!params.has('nolimit')) l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000, limitLeftPct: 62 } });

@@ -1,0 +1,23 @@
+// Chat and plan card rules, kept free of DOM so they are unit tested.
+import type { AgentEvent, PlanInfo } from '@olam/shared';
+
+export type ChatMsg = Extract<AgentEvent, { type: 'chat.message' }>['payload'];
+
+/** Adds messages not seen yet (by id). Keeps the order already shown; history and live events can overlap. */
+export function mergeMessages(shown: readonly ChatMsg[], incoming: readonly ChatMsg[]): ChatMsg[] {
+  const seen = new Set(shown.map((m) => m.id));
+  const out = [...shown];
+  for (const m of incoming) {
+    if (seen.has(m.id)) continue;
+    seen.add(m.id);
+    out.push(m);
+  }
+  return out;
+}
+
+/** Only a `proposed` plan waits for the user's approval; tasks run only after `plan.approve`. */
+export const planCanApprove = (p: PlanInfo): boolean => p.status === 'proposed';
+
+/** Chat mode sends to everyone; command mode asks the coordinator for a plan. */
+export type ChatMode = 'chat' | 'command';
+export const sendPayload = (text: string, mode: ChatMode): { text: string; mode: ChatMode; to: 'all' } => ({ text: text.trim(), mode, to: 'all' });

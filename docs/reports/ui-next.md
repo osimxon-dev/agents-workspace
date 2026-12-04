@@ -26,3 +26,41 @@ Branch `agent/ui-next`, 2026-12-03. Papka `~/Desktop/agents-ui-next` (md'dagi `a
 - `data-waiting` ("N javob kutyapti", agentlar soni) va ruxsat pufagi ("N ruxsat") ikki xil sonni ko'rsatadi: biri agentlar, biri so'rovlar. Chalkash bo'lsa egasi hal qiladi.
 - Mobilda (375px) limit qatori faqat "Chat" yorlig'ida ko'rinadi.
 - Guruh chati renderer'da hali yo'q (`chat.soon`), shuning uchun `system` chat qatorlarini ko'rsatish bu raundga kirmagan.
+
+---
+
+## Raund 2 (2026-12-04): chat, reja kartasi, dev CSP
+
+Branch `agent/ui-next`, `origin/main` (b409b6a, PR #23 birlashtirilgan) ustida. 5534eb4 qayta qilinmadi. Yangi bo'limlar faqat `apps/desktop/src/renderer`, `apps/desktop/test`, `docs/reports` ga tegdi.
+
+### Natija
+| Band | Holat | Isbot |
+|---|---|---|
+| 1. Dev CSP | **Tuzatilgan oldin (kod o'zgartirilmadi).** `electron.vite.config.ts` dagi `devCsp` plagini (`apply: 'serve'`) dev'da `style-src 'unsafe-inline'` va `connect-src ws://localhost:*` qo'shadi. Production CSP HEAD bilan bayt-bayt bir xil. | Quyida "Qanday tekshirildi" |
+| 2a. Chat paneli | **Yo'q edi, qurildi.** Oldin `chat.soon` matni bor edi. Endi xabar yozish (Suhbat / Reja tuzish rejimi, Ctrl+Enter), xabarlar ro'yxati, yuborilgan xabar darhol ko'rinadi. | Chrome DevTools: "Sinov xabari 123" yozildi, "Yuborish" bosildi, ro'yxatda paydo bo'ldi, maydon tozalandi |
+| 2b. Saqlanish | **Backend bor, UI'da yo'q edi, qurildi.** Backend SQLite'ga yozadi (`chat.test.ts`: "history survives a restart" o'tadi). Renderer ochilganda `chat.history` dan tarixni yuklaydi, `chat.message` hodisalarini qo'shadi, ikkalasini id bo'yicha birlashtiradi. | `chat.test.ts` (backend, o'tadi); `renderer-chat.test.ts` (birlashtirish). **Haqiqiy Electron'da qayta ishga tushirib sinalmadi.** Demo bridge xotirada saqlaydi. |
+| 2c. Reja kartasi | **Yo'q edi, qurildi.** Backend `plan.updated` yuboradi, UI yo'q edi. Endi karta: sarlavha, holat, vazifalar (sarlavha, holat, qisqa tavsif, qabul sharti), "Tasdiqlash" tugmasi faqat `proposed` holatda. Tasdiqlangach tugma yo'qoladi. | Chrome DevTools: "Tasdiqlash" bosildi, holat "tasdiqlangan" bo'ldi. Backend qoida: `team.test.ts` (tasdiqlanmagan rejada vazifa olinmaydi). |
+| 3. Umumiy tekshiruv | Typecheck, test, build o'tdi (quyida). | Quyida |
+| 4. i18n (uz/en/ru) | Har kalit uchala tilda bor, bo'sh qiymat yo'q. `chat.soon` olib tashlandi. | Skript natijasi quyida |
+
+### Qanday tekshirildi (buyruq va natija)
+- `pnpm typecheck` → exit 0.
+- `pnpm test` → exit 0: worker 49 ✓, shared 37 ✓, world 22 ✓, desktop 135 ✓ (2 o'tkazib yuborilgan). Oldingi raund 128 edi; 7 ta yangi (chat model, demo chat/reja oqimi).
+  - Eslatma: birinchi to'liq yurishda `test/chat.test.ts` ning "to=<id> reaches only that worker" (G3/G4) testi bir marta yiqildi. Alohida 3 marta va to'liq suite qayta ishga tushirilganda o'tdi. Bu vaqtga bog'liq (flaky) test, men backendga tegmaganman; kuzatuv sifatida qoldirildi.
+- `pnpm build` → exit 0 (`electron-vite build`, renderer 3 marta "built").
+- i18n skripti (`key sets` solishtirish, `DICTS` dan): `uz=147 en=147 ru=147; missing=0`, `empty values: none`.
+- Production CSP: `git show HEAD:apps/desktop/src/renderer/index.html` dagi CSP va `apps/desktop/out/renderer/index.html` dagi CSP — bir xil (`IDENTICAL`). Manba `index.html` da CSP qatori o'zgarmagan (`git diff` 0 qator).
+- Dev CSP: `pnpm dev` (renderer-only, soxta Electron ishga tushirgich) `http://localhost:5173/` da `style-src 'self' 'unsafe-inline'; connect-src 'self' ws://localhost:* http://localhost:*`. Chrome headless: CSP buzilishi 0, ofis uslubda chiqdi.
+- Production (`out/renderer`, statik server): CSP buzilishi 0, ofis uslubda chiqdi. Konsolda `assets: 0/11 loaded`: uchinchi tomon (MetroCity) rasmi yuklanmagan, skrinshotlarda faqat kodda chizilgan grafika.
+
+### Skrinshotlar (`docs/reports/ui-next-shots/`)
+- `chat-plan-1440x900.png`, `chat-plan-375x800.png`: reja kartasi, tasdiqlash tugmasi bilan (demo ma'lumot).
+- `csp-dev-office-1440x900.png`, `csp-prod-office-1440x900.png`: ikki holat, bir xil ofis. Eski `csp-*` fayllari shu bilan yangilandi.
+
+### Nima qilinmadi / cheklovlar
+- **Haqiqiy Electron ishga tushirilmadi.** `node_modules/electron` ichida ikkilik fayl yo'q (yuklab olinmadi). Dev server uchun `ELECTRON_EXEC_PATH` bilan soxta ishga tushirgich ishlatildi (repoga yozilmadi). CSP brauzerda (Chromium) tekshirildi; Electron ham shu meta tegni qo'llaydi, lekin oyna ichida sinalmadi.
+- **Haqiqiy `claude` bilan chat/reja oqimi sinalmadi** (limit sarflanmasin). Koordinatorning haqiqiy reja tuzishi, vazifalarning holat o'zgarishi ko'rinmadi. Demo'da reja har doim `proposed` ko'rinadi.
+- **Qayta ochishdan keyingi saqlanish** renderer tomonida haqiqiy ilovada sinalmadi; backend testi bor.
+- 1440x900'da xabarlar reja kartasidan pastda: ro'yxatni aylantirish kerak (`max-height: 50vh`). Keyingi raundda joylashuvni ko'rib chiqish mumkin.
+- Limit: 5 soatlik va haftalik alohida ko'rsatkich bu raundga kirmadi (avvalgi raunddagi so'rov kutadi).
+- Ofis muharriri kodi: yo'q (faqat `docs/design/editor.md`, avvalgi raund).

@@ -1,6 +1,7 @@
 // Demo data for running the UI without Electron or a real claude (browser, screenshots, tests).
 // Shape follows docs/roadmap/00-yagona-reja.md §6. Used only when `window.olam` is absent.
-import type { AgentEvent, AgentSession, AgentStatus } from '@olam/shared';
+import type { AgentEvent, AgentSession, AgentStatus, PlanInfo } from '@olam/shared';
+import type { ChatMsg } from '../chatModel';
 
 const at = '2026-12-02T10:00:00.000Z';
 const uuid = (n: number): string => `3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e${String(n).padStart(2, '0')}`;
@@ -62,6 +63,20 @@ export const DEMO_CHANGES = [
     diff: ['--- a/server/db.ts', '+++ b/server/db.ts', '@@ -10,3 +10,3 @@', ' export const pool = {', '-  max: 5,', '+  max: 10,', ' };'].join('\n') },
   { sessionId: uuid(56), path: `${P}/assets/logo.png`, kind: 'create' as const, revertible: false, conflict: false, diff: '', note: 'Binary file: no copy was kept.' },
 ];
+
+// ---- Demo for the chat pane and the plan card (sample text only, kept in memory by the demo bridge) ----
+export const DEMO_MESSAGES: ChatMsg[] = [
+  { id: 'demo-msg-1', from: uuid(51), to: 'all', text: 'Salom. Men Nur, koordinatorman. Vazifani yozing, reja tuzaman.', at: '2026-12-03T09:00:00.000Z' },
+  { id: 'demo-msg-2', from: 'user', to: 'all', text: 'Landing sahifani tayyorlaylik.', at: '2026-12-03T09:01:00.000Z', kind: 'command' },
+];
+
+export const DEMO_PLAN: PlanInfo = {
+  id: 'demo-plan-1', status: 'proposed', at: '2026-12-03T09:02:00.000Z',
+  tasks: [
+    { id: 'demo-task-1', key: 'layout', title: 'Sahifa tuzilmasi', brief: 'Bo‘limlar va navigatsiya.', acceptance: 'Kompyuterda va telefonda ochiladi.', dependsOn: [], status: 'proposed' },
+    { id: 'demo-task-2', key: 'content', title: 'Matn', brief: 'Uch tilda sarlavha va tavsif.', acceptance: 'uz, en, ru uchalasi to‘liq.', dependsOn: ['layout'], status: 'proposed' },
+  ],
+};
 
 export const DEMO_DOCTOR = [
   { id: 'claude_installed', ok: true, detail: 'claude 2.1 found at /usr/local/bin/claude' },
