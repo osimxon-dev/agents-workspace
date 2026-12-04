@@ -74,7 +74,7 @@ Linux'da:
 
 - `~/.config/@olam/desktop/olam.db`: ilova ma'lumotlari (ishchilar, chat, vazifalar)
 - `~/.config/@olam/desktop/logs/olam.log`: jurnal
-- `~/.claude/`: Claude Code'ning o'z sozlamalari (Olam buni o'qiydi, o'zgartirmaydi)
+- `~/.claude/`: Claude Code'ning o'z sozlamalari. Olam bu papkadagi fayllarni tahrirlamaydi, lekin doctor `claude` buyrug'ini ishga tushirganda Claude Code o'z fayllarini yaratishi mumkin (masalan, `~/.claude.json`)
 
 Ilovadagi ma'lumotlarni o'chirish uchun ilovani yoping va `~/.config/@olam/` papkasini o'chiring. Bu ishchilar va chat tarixini ham o'chiradi.
 

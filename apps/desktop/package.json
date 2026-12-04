@@ -9,7 +9,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "build": "electron-vite build",
     "dist:linux": "electron-vite build && electron-builder --linux AppImage --publish never",
-    "smoke":"install-electron && electron .",
+    "smoke": "install-electron && electron .",
     "postinstall": "install-electron && node scripts/rebuild-pty.mjs --soft",
     "test": "vitest run",
     "rebuild:pty": "node scripts/rebuild-pty.mjs",
