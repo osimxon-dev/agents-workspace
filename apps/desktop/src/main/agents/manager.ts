@@ -4,7 +4,7 @@ import { readdir, realpath, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import {
-  agentCommands, statusForHook, type AgentCommandInput, type AgentErrorReason, type AgentEvent, type AgentSession, type AgentStatus,
+  agentCommands, STARTUP_PROMPT_TOOL, statusForHook, type AgentCommandInput, type AgentErrorReason, type AgentEvent, type AgentSession, type AgentStatus,
   type WorkerPermissionMode,
 } from '@olam/shared';
 import { cleanEnv } from './env.js';
@@ -88,6 +88,8 @@ interface Live {
   /** The waiting nudge is about tasks/team updates (not only a chat message). */
   teamNudge: boolean;
   retry?: NodeJS.Timeout;
+  /** Fires when SessionStart is late: see `startupPromptMs`. */
+  startupTimer?: NodeJS.Timeout;
 }
 
 interface PendingPermission {
@@ -96,7 +98,12 @@ interface PendingPermission {
   settle: (decision: 'allow' | 'deny' | 'none', by: 'user' | 'terminal' | 'timeout', denyMessage?: string) => void;
 }
 
-const DEFAULT_TIMING = { typingQuietMs: 3000, readySettleMs: 1000, enterDelayMs: 300, turnTimeoutMs: 15_000, nudgeMinMs: LIMITS.nudgeMinMs as number };
+/**
+ * `startupPromptMs`: no SessionStart this long after launch means Claude is asking something in the terminal before it
+ * starts (folder trust, first-run theme or login). No hook fires while those screens are up (checked with claude 2.1.337),
+ * so the silence is the only signal. SessionStart normally comes in about 1 s.
+ */
+const DEFAULT_TIMING = { typingQuietMs: 3000, readySettleMs: 1000, enterDelayMs: 300, turnTimeoutMs: 15_000, nudgeMinMs: LIMITS.nudgeMinMs as number, startupPromptMs: 8000 };
 
 const REPLAY_LIMIT = 200_000;
 const SPRITES = ['worker-1', 'worker-2', 'worker-3', 'worker-4'];
@@ -389,8 +396,20 @@ export class AgentManager {
       this.opts.emit(event);
     });
     pty.onExit(() => void this.remove(entry, entry.killRequested ? 'killed' : 'terminal_closed'));
+    entry.startupTimer = setTimeout(() => this.startupPrompt(entry), this.t.startupPromptMs);
     this.opts.emit(this.build('agent.added', session));
     return session;
+  }
+
+  /** SessionStart is late: Claude waits for an answer in the worker's terminal. Shown as a question, once. */
+  private startupPrompt(entry: Live): void {
+    if (entry.removed || entry.ready) return;
+    const patch = { status: 'waiting_input' as const, activity: { tool: STARTUP_PROMPT_TOOL } };
+    entry.session = { ...entry.session, ...patch };
+    this.opts.log?.info('agent', 'no SessionStart yet: waiting for an answer in the terminal');
+    this.opts.emit(this.build('agent.updated', { id: entry.session.id, patch }));
+    const name = entry.session.name;
+    this.chat?.system(`${name} has not started yet: Claude is asking something in ${name}'s terminal (for example whether to trust the folder). Open ${name}'s terminal and answer there.`);
   }
 
   /** Stops a running worker, or removes a saved (not running) one from the list. Either way it leaves the saved list. */
@@ -416,7 +435,7 @@ export class AgentManager {
   async dispose(): Promise<void> {
     this.disposing = true;
     for (const p of [...this.pending.values()]) p.settle('none', 'terminal');
-    for (const e of this.live.values()) clearTimeout(e.retry);
+    for (const e of this.live.values()) { clearTimeout(e.retry); clearTimeout(e.startupTimer); }
     for (const entry of this.live.values()) { entry.killRequested = true; try { entry.pty.kill(); } catch { /* already gone */ } }
     await Promise.all([...this.live.values()].map((e) => this.remove(e, 'killed')));
     await this.hook?.close();
@@ -459,6 +478,7 @@ export class AgentManager {
     entry.removed = true;
     this.live.delete(entry.session.id);
     clearTimeout(entry.retry);
+    clearTimeout(entry.startupTimer);
     // Closing the app is not the user removing a worker: the row stays active and the worker returns next start.
     this.team?.unregister(entry.session.id);
     this.lastUsageKey.delete(entry.session.id);
@@ -480,7 +500,7 @@ export class AgentManager {
     const entry = this.live.get(sessionId);
     if (!entry || entry.removed) return {};
     if (event === 'StatusLine') { this.onStatusLine(entry, payload); return {}; }
-    if (event === 'SessionStart') { entry.ready = true; entry.readyAt = Date.now(); }
+    if (event === 'SessionStart') { entry.ready = true; entry.readyAt = Date.now(); clearTimeout(entry.startupTimer); }
     if (event === 'UserPromptSubmit') { entry.awaitingTurn = false; clearTimeout(entry.retry); }
     // Anything but a new permission request means the worker moved on: an open request was answered in the terminal.
     if (event !== 'PermissionRequest' && event !== 'Notification' && event !== 'SubagentStop') this.resolveFor(sessionId, event === 'PostToolUse' ? 'allow' : 'none', 'terminal');
@@ -490,7 +510,7 @@ export class AgentManager {
     if (event === 'PreToolUse' && typeof payload.tool_name === 'string') {
       const target = targetOf(payload);
       patch.activity = target ? { tool: payload.tool_name, target } : { tool: payload.tool_name };
-    } else if (event === 'Stop' || event === 'UserPromptSubmit' || event === 'SessionEnd') {
+    } else if (event === 'Stop' || event === 'UserPromptSubmit' || event === 'SessionEnd' || event === 'SessionStart') {
       if (entry.session.activity) patch.activity = undefined;
     }
     if (Object.keys(patch).length > 0) {

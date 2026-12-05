@@ -11,6 +11,8 @@ export interface TerminalPanel {
   /** Show the terminal for this agent, or hide the panel for `null`. */
   open(id: string | null, title?: string): void;
   setTitle(title: string): void;
+  /** Shows how to answer a question Claude asks in the terminal before it starts (trust, first run). */
+  setStartupHint(show: boolean): void;
   relabel(): void;
   handleEvent(e: AgentEvent): void;
   /** Called when the user closes the panel. */
@@ -49,6 +51,7 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
   const closeBtn = root.querySelector<HTMLButtonElement>('[data-term-close]')!;
   const host = root.querySelector<HTMLElement>('[data-term-host]')!;
   const errEl = root.querySelector<HTMLElement>('[data-term-error]')!;
+  const hintEl = root.querySelector<HTMLElement>('[data-term-hint]')!;
 
   let term: Terminal | null = null;
   let fit: FitAddon | null = null;
@@ -79,6 +82,7 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
     toggleBtn.setAttribute('aria-expanded', String(!collapsed));
     toggleBtn.setAttribute('aria-label', collapsed ? t('term.expand') : t('term.collapse'));
     closeBtn.setAttribute('aria-label', t('term.close'));
+    hintEl.textContent = t('term.startupHint');
     root.classList.toggle('collapsed', collapsed);
   };
 
@@ -106,6 +110,7 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
       currentId = id;
       lastSize = '';
       errEl.hidden = true;
+      hintEl.hidden = true;
       if (!id) { root.hidden = true; pending = null; onLayoutChange(); return; }
       root.hidden = false;
       titleEl.textContent = `${t('term.title')} · ${title ?? ''}`;
@@ -128,6 +133,7 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
       });
     },
     setTitle(title) { if (currentId) titleEl.textContent = `${t('term.title')} · ${title}`; },
+    setStartupHint(show) { hintEl.hidden = !show || !currentId; },
     relabel() { refreshButtons(); },
     handleEvent(e) {
       if (e.type !== 'terminal.data' || e.payload.id !== currentId || !term) return;
