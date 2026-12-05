@@ -38,7 +38,7 @@ CSP ikkalasini ham bloklaydi. Natijada terminal matni faqat `body` rangini (oq) 
 | T3 | **Bajarildi, haqiqiy ilovada ko'rildi** | `reason` + `detail` (to'liq yo'l), uz/en/ru matn, hamma xato joylarida |
 | T4 | **Qisman** | `COLORTERM=truecolor` va 16 ANSI rang qo'shildi, baytlar darajasida isbotlandi. Lekin ilovada ranglar **ko'rinmaydi**: sabab CSP (yuqorida) |
 | T5 | **Bajarildi** (fayl menejeri ochilishi sinalmadi) | `logs.open` IPC, "Jurnalni ochish" tugmasi |
-| T6 | **Bajarildi** (CI nomi PR CI'da tekshiriladi) | `0.1.0`, `Olam-0.1.0-x86_64.AppImage` lokal yig'ildi |
+| T6 | **Bajarildi** | `0.1.0`, `Olam-0.1.0-x86_64.AppImage` lokal va PR #28 CI'da yig'ildi |
 
 ## T1. Ishchilar `default` ruxsat rejimida
 **Nima qilindi**
@@ -156,7 +156,9 @@ CSP ikkalasini ham bloklaydi. Natijada terminal matni faqat `body` rangini (oq) 
 - Shu AppImage ishga tushganda jurnalda `start 0.1.0`.
 - `jq -r .version apps/desktop/package.json` → `0.1.0`.
 
-**Sinalmadi:** CI'dagi artefakt nomi. U shu PR'ning `build AppImage` ishida chiqadi (PR izohiga qarang).
+- CI (PR #28, `build AppImage` = pass, 1m18s, https://github.com/osimxon-dev/agents-workspace/actions/runs/47533616539): `building target=AppImage arch=x64 file=dist/Olam-0.1.0-x86_64.AppImage`.
+
+**Sinalmadi:** teg (`v0.1.0`) bilan draft release yig'ishi (teg qo'yilmadi).
 
 ## Umumiy tekshiruv (buyruqlar)
 - `pnpm -r --workspace-concurrency=1 run typecheck` → exit 0, `error TS` yo'q.
