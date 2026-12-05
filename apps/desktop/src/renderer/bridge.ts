@@ -126,7 +126,11 @@ function createDemoBridge(): Bridge {
         emit({ v: 1, seq: ++seq, ts: ts(), type: 'plan.updated', payload: plan } as AgentEvent);
         return out({});
       }
-      case 'doctor.run': return out({ checks: DEMO_DOCTOR.map((c) => ({ ...c })) });
+      case 'doctor.run': {
+        // ?doctor=noclaude|nologin|nopty plays a failing first-open check (screenshots of the welcome screen).
+        const fail = { noclaude: ['claude_installed', 'claude_logged_in'], nologin: ['claude_logged_in'], nopty: ['node_pty'] }[params.get('doctor') ?? ''] ?? [];
+        return out({ checks: DEMO_DOCTOR.map((c) => (fail.includes(c.id) ? { ...c, ok: false, detail: 'demo: failed' } : { ...c })) });
+      }
       case 'projects.list': return out([{ path: '/home/demo/olam-project', name: 'olam-project' }, { path: '/home/demo/site', name: 'site' }]);
       case 'projects.add': return out({});
       // ?pick=cancel plays a cancelled folder dialog (the field must not change).

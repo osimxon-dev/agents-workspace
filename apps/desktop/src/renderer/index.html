@@ -18,6 +18,7 @@
         <div id="menu" role="group" hidden>
           <button type="button" id="menu-changes"></button>
           <button type="button" id="menu-doctor"></button>
+          <button type="button" id="menu-about"></button>
           <span id="menu-lang-label"></span>
           <div class="lang-row">
             <button type="button" data-lang="uz">O‘zbek</button>
@@ -32,6 +33,7 @@
   <div class="tabs" role="tablist">
     <button type="button" role="tab" id="tab-chat" data-tab-btn="chat" aria-controls="pane-chat"></button>
     <button type="button" role="tab" id="tab-office" data-tab-btn="office" aria-controls="pane-office"></button>
+    <button type="button" role="tab" id="tab-terminal" data-tab-btn="terminal" aria-controls="pane-terminal"></button>
   </div>
 
   <main class="split">
@@ -71,24 +73,31 @@
       <p id="stale-note" class="muted" hidden></p>
     </section>
 
-    <section id="pane-office" class="pane" aria-labelledby="tab-office">
-      <div class="office-wrap">
-        <canvas id="office" tabindex="-1" aria-hidden="true"></canvas>
-        <button type="button" id="perm-bubble" class="bubble" hidden></button>
+    <div class="stage">
+      <div class="view-tabs" role="tablist">
+        <button type="button" role="tab" id="view-office" data-tab-btn="office" aria-controls="pane-office"></button>
+        <button type="button" role="tab" id="view-terminal" data-tab-btn="terminal" aria-controls="pane-terminal"></button>
       </div>
-      <div id="terminal" class="terminal" hidden>
-        <div class="term-head">
-          <span data-term-title></span>
-          <span class="term-actions">
-            <button type="button" data-term-toggle></button>
-            <button type="button" data-term-close>×</button>
-          </span>
+      <section id="pane-office" class="pane" aria-labelledby="view-office">
+        <div class="office-wrap">
+          <canvas id="office" tabindex="-1" aria-hidden="true"></canvas>
+          <button type="button" id="perm-bubble" class="bubble" hidden></button>
         </div>
-        <p data-term-hint class="term-hint" role="status" hidden></p>
-        <p data-term-error class="term-error" role="alert" hidden></p>
-        <div data-term-host class="term-host"></div>
-      </div>
-    </section>
+      </section>
+      <section id="pane-terminal" class="pane" aria-labelledby="view-terminal">
+        <div id="terminal" class="terminal" hidden>
+          <div class="term-head">
+            <span data-term-title></span>
+            <span class="term-actions">
+              <button type="button" data-term-close>×</button>
+            </span>
+          </div>
+          <p data-term-hint class="term-hint" role="status" hidden></p>
+          <p data-term-error class="term-error" role="alert" hidden></p>
+          <div data-term-host class="term-host"></div>
+        </div>
+      </section>
+    </div>
   </main>
   <div id="live" class="sr-only" aria-live="polite"></div>
 </div>
@@ -99,6 +108,19 @@
     <button type="button" data-panel-close>×</button>
   </div>
   <div data-panel-body class="panel-body"></div>
+</dialog>
+
+<dialog id="welcome" aria-labelledby="welcome-title">
+  <h2 id="welcome-title" data-welcome-title></h2>
+  <p data-welcome-intro class="muted"></p>
+  <ol data-welcome-steps class="welcome-steps"></ol>
+  <button type="button" data-welcome-other class="link-button" hidden></button>
+  <p data-welcome-error class="form-error" role="alert" hidden></p>
+  <div class="dialog-actions">
+    <button type="button" data-welcome-recheck></button>
+    <button type="button" data-welcome-later></button>
+    <button type="button" class="primary" data-welcome-add></button>
+  </div>
 </dialog>
 
 <dialog id="add-dialog" aria-labelledby="add-title">

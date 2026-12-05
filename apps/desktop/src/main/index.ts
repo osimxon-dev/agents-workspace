@@ -43,6 +43,8 @@ function createWindow(): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // Off: on Linux Chromium would download Hunspell dictionaries from a Google server. The app makes no outside requests.
+      spellcheck: false,
     },
   });
 

@@ -60,6 +60,15 @@ Quyidagi ko'rsatmalar paketlar chiqqanda qo'llaniladi. Hozir bunday paket yo'q v
 - Ruxsatlar markazi va o'zgarishlar panelini muntazam ko'rib turing.
 - Paket hozircha imzolanmagan. Yuklab olgach SHA256 yig'indisini tekshiring.
 
+## Maxfiylik
+
+- Olam o'zi hech qanday serverga ma'lumot yubormaydi: telemetriya, statistika va avtomatik yangilanish yo'q. Ilova faqat shu kompyuter ichidagi aloqani (`127.0.0.1`) ishlatadi; imlo tekshiruvi ham o'chirilgan, chunki u Linux'da lug'atni internetdan yuklaydi.
+- Ishchilar rasmiy Claude Code (`claude`) orqali ishlaydi. Shuning uchun siz yozgan so'rovlar, chat xabarlari va ishchilar o'qigan fayllar mazmuni Anthropic'ga yuboriladi, xuddi terminalda `claude` ishlatgandagidek. Anthropic'ning shartlari va maxfiylik siyosati amal qiladi.
+- Olam Claude'ning kirish ma'lumotlarini o'qimaydi va global sozlamalaringizni (`~/.claude/settings.json`) o'zgartirmaydi.
+- Ishchilar ro'yxati, chat va jurnal faqat shu kompyuterda saqlanadi. Qayerda ekani [docs/install.md](docs/install.md#malumot-joylashuvi) da.
+
+Ilova ichida xuddi shu matnning qisqa varianti bor: menyu (⋯) → "Ma'lumot".
+
 ## Litsenziya
 
 [MIT](LICENSE). Ilovaning grafikasi kodda chiziladi; tashqi rasm to'plamlari ishlatilmagan. Batafsil: [LICENSES.md](LICENSES.md).

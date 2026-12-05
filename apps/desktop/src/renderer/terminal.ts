@@ -46,7 +46,6 @@ export function terminalTheme(token: (name: string) => string): Record<string, s
 
 export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutChange: () => void): TerminalPanel {
   const titleEl = root.querySelector<HTMLElement>('[data-term-title]')!;
-  const toggleBtn = root.querySelector<HTMLButtonElement>('[data-term-toggle]')!;
   const closeBtn = root.querySelector<HTMLButtonElement>('[data-term-close]')!;
   const host = root.querySelector<HTMLElement>('[data-term-host]')!;
   const errEl = root.querySelector<HTMLElement>('[data-term-error]')!;
@@ -56,7 +55,6 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
   let fit: FitAddon | null = null;
   let currentId: string | null = null;
   let pending: string[] | null = null; // events that arrive while replay is loading
-  let collapsed = false;
   let lastSize = '';
 
   const colors = (): Record<string, string> => {
@@ -65,7 +63,8 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
   };
 
   const syncSize = (): void => {
-    if (!term || !fit || !currentId || collapsed || host.clientWidth === 0) return;
+    // Hidden (another tab is open): nothing to measure. The ResizeObserver fits again when the tab is shown.
+    if (!term || !fit || !currentId || host.clientWidth === 0) return;
     fit.fit();
     const key = `${currentId}:${term.cols}x${term.rows}`;
     if (key === lastSize) return;
@@ -77,15 +76,10 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
   ro.observe(host);
 
   const refreshButtons = (): void => {
-    toggleBtn.textContent = collapsed ? '▴' : '▾';
-    toggleBtn.setAttribute('aria-expanded', String(!collapsed));
-    toggleBtn.setAttribute('aria-label', collapsed ? t('term.expand') : t('term.collapse'));
     closeBtn.setAttribute('aria-label', t('term.close'));
     hintEl.textContent = t('term.startupHint');
-    root.classList.toggle('collapsed', collapsed);
   };
 
-  toggleBtn.addEventListener('click', () => { collapsed = !collapsed; refreshButtons(); onLayoutChange(); queueMicrotask(syncSize); });
   closeBtn.addEventListener('click', () => { panel.open(null); onSelectNone(); });
   let onSelectNone = (): void => {};
 
@@ -127,7 +121,7 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
           if (r.ok) x.write(r.data.data);
           else { errEl.hidden = false; errEl.textContent = t('term.failed', { msg: errorText(r.error) }); }
           for (const d of queued) x.write(d);
-          if (!collapsed) x.focus();
+          x.focus();
         });
       });
     },

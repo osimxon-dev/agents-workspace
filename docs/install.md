@@ -80,6 +80,10 @@ Sinovda kuzatilgan natija (haqiqiy HOME, papka matn maydoniga yo'l yozib):
 - Ruxsat so'rovi: bu sinovda Claude auto-mode ruxsat bergani uchun Olam ruxsat markaziga so'rov yubormadi. Ruxsat oqimi to'liq sinalmadi (hisobotda ochiq).
 - Saqlanish: ilovani yopib qayta ochganda ishchi yozuvi saqlanib qoldi (holati "chiqib ketdi"). Chat xabarlari yo'q, chunki chat hali yo'q.
 
+## Maxfiylik
+
+Olam o'zi hech qanday serverga ma'lumot yubormaydi: telemetriya va avtomatik yangilanish yo'q, imlo tekshiruvi o'chirilgan. Ishchilar Claude Code orqali ishlaydi, shuning uchun so'rovlar, chat xabarlari va ishchilar o'qigan fayllar mazmuni Anthropic'ga yuboriladi. To'liq matn: [README](../README.md#maxfiylik). Ilovada: menyu (⋯) → "Ma'lumot".
+
 ## Ma'lumot joylashuvi
 
 Linux'da:
