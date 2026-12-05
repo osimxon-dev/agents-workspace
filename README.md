@@ -29,18 +29,18 @@ Olam ichidagi doctor ekrani bu talablarni tekshiradi va nima yetishmasligini ayt
 
 Batafsil qo'llanma: [docs/install.md](docs/install.md).
 
-1. Relizlar sahifasidan `Olam-<versiya>-x86_64.AppImage` va `SHA256SUMS` faylini yuklab oling.
+1. Relizlar sahifasidan `Olam-0.1.0-x86_64.AppImage` va `SHA256SUMS` faylini yuklab oling. (Hozirgi versiya `0.1.0`; boshqa versiyada fayl nomidagi raqam boshqacha bo'ladi.)
 2. Tekshiring (fayl buzilmaganini tasdiqlash), ikkala fayl bir papkada tursin:
    ```bash
    sha256sum -c SHA256SUMS
    ```
-   Natija `Olam-<versiya>-x86_64.AppImage: OK` bo'lishi kerak.
+   Natija `Olam-0.1.0-x86_64.AppImage: OK` bo'lishi kerak.
 3. Ishga tushiruvchi ruxsatini bering va oching:
    ```bash
-   chmod +x Olam-<versiya>-x86_64.AppImage
-   ./Olam-<versiya>-x86_64.AppImage
+   chmod +x Olam-0.1.0-x86_64.AppImage
+   ./Olam-0.1.0-x86_64.AppImage
    ```
-   Agar ilova `libfuse2` yo'q deb xabar bersa: `./Olam-<versiya>-x86_64.AppImage --appimage-extract-and-run`.
+   Agar ilova `libfuse2` yo'q deb xabar bersa: `./Olam-0.1.0-x86_64.AppImage --appimage-extract-and-run`.
 
 Relizlar avval **qoralama** (draft) holatida chiqadi: egasi tekshirib e'lon qilmaguncha ular ommaga ko'rinmaydi.
 

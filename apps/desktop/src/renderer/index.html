@@ -103,7 +103,10 @@
 <dialog id="add-dialog" aria-labelledby="add-title">
   <form method="dialog">
     <h2 id="add-title" data-t="title"></h2>
-    <label><span data-t="folder"></span><input name="folder" type="text" autocomplete="off" spellcheck="false"></label>
+    <div class="field">
+      <label for="add-folder" data-t="folder" class="field-label"></label>
+      <div class="folder-row"><input id="add-folder" name="folder" type="text" autocomplete="off" spellcheck="false"><button type="button" data-pick></button></div>
+    </div>
     <label hidden><span data-t="recent"></span><select name="recent"></select></label>
     <label><span data-t="role"></span><select name="role"></select></label>
     <label><span data-t="name"></span><input name="name" type="text" autocomplete="off" maxlength="40"></label>

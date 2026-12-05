@@ -9,6 +9,7 @@ import { mountOffice } from './office';
 import { mountAgentList } from './agentList';
 import { createTerminalPanel } from './terminal';
 import { createAddDialog } from './addDialog';
+import { errorText } from './errors';
 import { createPanels } from './panels';
 import { mountChat } from './chatView';
 
@@ -98,7 +99,7 @@ $('#btn-stop').addEventListener('click', () => {
   const id = selectedId;
   if (!id) return;
   void bridge.invoke('agent.kill', { id }).then((r) => {
-    if (!r.ok) announce(r.error.message);
+    if (!r.ok) announce(errorText(r.error));
   });
 });
 $('#perm-bubble').addEventListener('click', () => panels.open('permissions'));

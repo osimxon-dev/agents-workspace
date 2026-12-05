@@ -167,6 +167,24 @@ export const agentEvent = z.discriminatedUnion('type', [
 ]);
 export type AgentEvent = z.infer<typeof agentEvent>;
 
+/**
+ * The `--permission-mode` every worker `claude` starts with. Only modes in which Claude still asks before risky actions:
+ * `bypassPermissions`, `auto` and `dontAsk` are not allowed (the permissions center would stay empty).
+ * `default` is not listed in `claude --help` of 2.1.x (it shows `manual`) but is still accepted.
+ */
+export const workerPermissionMode = z.enum(['default', 'acceptEdits', 'plan']);
+export type WorkerPermissionMode = z.infer<typeof workerPermissionMode>;
+
+/**
+ * Why a command failed, for the UI to say it in the user's language. Optional: without it the UI falls back to `code`.
+ * `detail` carries the one value the text needs (a full folder path, a number).
+ */
+export const agentErrorReason = z.enum([
+  'folder_not_found', 'claude_not_started', 'too_many_workers', 'already_running', 'no_transcript', 'agent_gone',
+  'permission_closed', 'no_coordinator', 'coordinator_stopped', 'plan_active', 'unsafe_permissions',
+]);
+export type AgentErrorReason = z.infer<typeof agentErrorReason>;
+
 // ---- renderer -> main commands ----
 const none = z.strictObject({});
 export const agentCommands = {
@@ -205,8 +223,11 @@ export const agentCommands = {
   'projects.add': { input: z.strictObject({ path: z.string().min(1) }), output: none },
   /** System folder dialog. Returns the realpath of the chosen folder, or null when cancelled. Does not add it. */
   'projects.pick': { input: none, output: z.string().nullable() },
-  'settings.get': { input: none, output: z.object({ locale, skipPermissions: z.boolean() }) },
-  'settings.set': { input: z.strictObject({ locale: locale.optional(), skipPermissions: z.boolean().optional() }), output: none },
+  'settings.get': { input: none, output: z.object({ locale, skipPermissions: z.boolean(), permissionMode: workerPermissionMode }) },
+  /** `permissionMode` applies to workers started or resumed after the change. */
+  'settings.set': { input: z.strictObject({ locale: locale.optional(), skipPermissions: z.boolean().optional(), permissionMode: workerPermissionMode.optional() }), output: none },
+  /** Shows the error log (<userData>/logs/olam.log) in the system file manager. */
+  'logs.open': { input: none, output: none },
 } as const satisfies Record<string, { input: z.ZodType; output: z.ZodType }>;
 export type AgentCommand = keyof typeof agentCommands;
 export type AgentCommandInput<C extends AgentCommand> = z.infer<(typeof agentCommands)[C]['input']>;
@@ -216,7 +237,8 @@ export type AgentCommandOutput<C extends AgentCommand> = z.infer<(typeof agentCo
 export const AGENT_EVENT_CHANNEL = 'olam:agent-event';
 
 /** Shape of `window.olam.agents`, exposed by the preload script. Every command returns a result, never throws. */
-export type AgentResult<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
+export interface AgentErrorInfo { code: string; message: string; reason?: AgentErrorReason; detail?: string }
+export type AgentResult<T> = { ok: true; data: T } | { ok: false; error: AgentErrorInfo };
 export interface AgentsBridge {
   invoke<C extends AgentCommand>(command: C, input: AgentCommandInput<C>): Promise<AgentResult<AgentCommandOutput<C>>>;
   /** Returns an unsubscribe function. */

@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { AgentSession, Locale } from '@olam/shared';
+import { workerPermissionMode, type AgentSession, type Locale, type WorkerPermissionMode } from '@olam/shared';
 
 export interface StoredMessage { n: number; id: string; from: string; to: string; text: string; at: string; kind?: 'command'; depth: number }
 
@@ -42,9 +42,10 @@ export interface StoredSession {
   endReason?: string;
 }
 export interface StoredProject { path: string; name: string; lastUsedAt?: string }
-export interface Settings { locale: Locale; skipPermissions: boolean }
+/** `permissionMode`: what every worker `claude` gets as `--permission-mode` (owner's decision: `default`, Claude asks before risky actions). */
+export interface Settings { locale: Locale; skipPermissions: boolean; permissionMode: WorkerPermissionMode }
 
-const DEFAULT_SETTINGS: Settings = { locale: 'uz', skipPermissions: false };
+const DEFAULT_SETTINGS: Settings = { locale: 'uz', skipPermissions: false, permissionMode: 'default' };
 
 type Row = Record<string, unknown>;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -262,6 +263,8 @@ export class SqliteStore {
       const value = str(r['value']);
       if (key === 'locale' && (value === 'uz' || value === 'en' || value === 'ru')) out.locale = value;
       if (key === 'skipPermissions') out.skipPermissions = value === 'true';
+      // Anything else in the database (a hand edit, an older or newer app) falls back to `default`, never to a looser mode.
+      if (key === 'permissionMode') { const m = workerPermissionMode.safeParse(value); if (m.success) out.permissionMode = m.data; }
     }
     return out;
   }
@@ -270,6 +273,7 @@ export class SqliteStore {
     const put = this.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
     if (patch.locale !== undefined) put.run('locale', patch.locale);
     if (patch.skipPermissions !== undefined) put.run('skipPermissions', String(patch.skipPermissions));
+    if (patch.permissionMode !== undefined) put.run('permissionMode', workerPermissionMode.parse(patch.permissionMode));
   }
 }
 

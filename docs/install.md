@@ -2,7 +2,7 @@
 
 Bu hujjat Linux AppImage uchun batafsil qo'llanma. Qisqa variant: [README.md](../README.md).
 
-> Holat: hozir faqat Linux x86_64 AppImage yig'iladi (`Olam-0.0.0-x86_64.AppImage`, lokal yig'ish). Sinov: 2026-12-04, Linux 7.0, Wayland sessiyasi, Electron 45.5.0. Windows va macOS paketlari yo'q va sinalmagan. Quyidagi natijalar shu sinovda kuzatilganlar; sinalmagan narsalar [hisobotda](reports/release-next.md).
+> Holat: hozir faqat Linux x86_64 AppImage yig'iladi (hozirgi versiya `0.1.0`: `Olam-0.1.0-x86_64.AppImage`; 2026-12-04 dagi lokal sinovda versiya hali `0.0.0` edi). Sinov: 2026-12-04, Linux 7.0, Wayland sessiyasi, Electron 45.5.0. Windows va macOS paketlari yo'q va sinalmagan. Quyidagi natijalar shu sinovda kuzatilganlar; sinalmagan narsalar [hisobotda](reports/release-next.md).
 
 ## 1. Talablarni tekshirish
 

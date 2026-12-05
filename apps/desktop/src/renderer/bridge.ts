@@ -129,7 +129,10 @@ function createDemoBridge(): Bridge {
       case 'doctor.run': return out({ checks: DEMO_DOCTOR.map((c) => ({ ...c })) });
       case 'projects.list': return out([{ path: '/home/demo/olam-project', name: 'olam-project' }, { path: '/home/demo/site', name: 'site' }]);
       case 'projects.add': return out({});
-      case 'settings.get': return out({ locale: 'uz' as const, skipPermissions: false });
+      // ?pick=cancel plays a cancelled folder dialog (the field must not change).
+      case 'projects.pick': return out(params.get('pick') === 'cancel' ? null : '/home/demo/olam-project');
+      case 'logs.open': return out({});
+      case 'settings.get': return out({ locale: 'uz' as const, skipPermissions: false, permissionMode: 'default' as const });
       case 'settings.set': return out({});
       default:
         return { ok: false, error: { code: 'internal', message: `${command} is not available in demo mode` } };

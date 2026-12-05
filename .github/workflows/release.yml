@@ -47,7 +47,9 @@ jobs:
             fi
             echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           else
-            echo "version=0.0.0" >> "$GITHUB_OUTPUT"
+            # Not a tag: the version in apps/desktop/package.json (so a PR build is named like the next release).
+            VERSION="$(jq -r .version apps/desktop/package.json)"
+            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: pnpm/action-setup@v4

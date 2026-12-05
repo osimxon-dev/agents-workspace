@@ -2,6 +2,7 @@
 // The backend saves every message and plan; this view only shows them and sends the user's answers back.
 import type { AgentEvent, PlanInfo } from '@olam/shared';
 import type { Bridge } from './bridge';
+import { errorText } from './errors';
 import { getLocale, t } from './i18n';
 import { mergeMessages, planCanApprove, sendPayload, type ChatMode, type ChatMsg } from './chatModel';
 
@@ -123,7 +124,7 @@ export function mountChat(root: HTMLElement, bridge: Bridge, nameOf: (id: string
     void bridge.invoke('plan.approve', { planId: plan.id }).then((r) => {
       approving = false;
       if (!r.ok) {
-        planErr.textContent = t('plan.approveError', { msg: r.error.message });
+        planErr.textContent = t('plan.approveError', { msg: errorText(r.error) });
         planErr.hidden = false;
         announce(planErr.textContent);
       }
@@ -143,7 +144,7 @@ export function mountChat(root: HTMLElement, bridge: Bridge, nameOf: (id: string
       sending = false;
       sendBtn.disabled = false;
       if (!r.ok) {
-        composerErr.textContent = t('chat.error', { msg: r.error.message });
+        composerErr.textContent = t('chat.error', { msg: errorText(r.error) });
         composerErr.hidden = false;
         return;
       }
@@ -171,7 +172,7 @@ export function mountChat(root: HTMLElement, bridge: Bridge, nameOf: (id: string
   return {
     async load() {
       const r = await bridge.invoke('chat.history', {});
-      if (!r.ok) { announce(t('chat.error', { msg: r.error.message })); return; }
+      if (!r.ok) { announce(t('chat.error', { msg: errorText(r.error) })); return; }
       messages = mergeMessages(r.data, messages);
       renderMessages();
     },

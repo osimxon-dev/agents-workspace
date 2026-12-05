@@ -2,6 +2,7 @@
 import { SPRITE_KEYS } from '@olam/world';
 import type { AgentSession } from '@olam/shared';
 import type { Bridge } from './bridge';
+import { errorText } from './errors';
 import { t } from './i18n';
 
 export const ROLES = ['coordinator', 'frontend', 'backend', 'tests', 'reviewer', 'docs'] as const;
@@ -9,10 +10,21 @@ const LAST_FOLDER = 'olam.lastFolder';
 
 export interface AddDialog { open(): void; relabel(): void }
 
+/**
+ * "Choose folder": opens the system folder dialog in main (`projects.pick`). The chosen folder replaces the field;
+ * cancel (`null`) leaves the field as it was; a failure leaves it too and comes back as a sentence to show.
+ */
+export async function pickFolder(bridge: Pick<Bridge, 'invoke'>, current: string): Promise<{ value: string; error?: string }> {
+  const r = await bridge.invoke('projects.pick', {});
+  if (!r.ok) return { value: current, error: errorText(r.error) };
+  return { value: r.data ?? current };
+}
+
 export function createAddDialog(dialog: HTMLDialogElement, bridge: Bridge, onAdded: (a: AgentSession) => void): AddDialog {
   const $ = <T extends HTMLElement>(sel: string): T => dialog.querySelector<T>(sel)!;
   const form = $<HTMLFormElement>('form');
   const folder = $<HTMLInputElement>('[name=folder]');
+  const pick = $<HTMLButtonElement>('[data-pick]');
   const recent = $<HTMLSelectElement>('[name=recent]');
   const role = $<HTMLSelectElement>('[name=role]');
   const name = $<HTMLInputElement>('[name=name]');
@@ -26,6 +38,7 @@ export function createAddDialog(dialog: HTMLDialogElement, bridge: Bridge, onAdd
     $('[data-t=title]').textContent = t('add.title');
     $('[data-t=folder]').textContent = t('add.folder');
     folder.placeholder = t('add.folderHint');
+    pick.textContent = t('add.pick');
     $('[data-t=recent]').textContent = t('add.folderPick');
     $('[data-t=role]').textContent = t('add.role');
     $('[data-t=name]').textContent = t('add.name');
@@ -49,6 +62,15 @@ export function createAddDialog(dialog: HTMLDialogElement, bridge: Bridge, onAdd
 
   recent.addEventListener('change', () => { if (recent.value) folder.value = recent.value; });
   cancel.addEventListener('click', () => dialog.close());
+  pick.addEventListener('click', () => {
+    pick.disabled = true;
+    void pickFolder(bridge, folder.value).then((r) => {
+      pick.disabled = false;
+      if (r.error) { error.hidden = false; error.textContent = t('add.pickError', { msg: r.error }); }
+      else if (r.value !== folder.value) { folder.value = r.value; error.hidden = true; }
+      folder.focus();
+    });
+  });
 
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
@@ -62,7 +84,7 @@ export function createAddDialog(dialog: HTMLDialogElement, bridge: Bridge, onAdd
       const r = await bridge.invoke('agent.spawn', { projectPath: path, role: role.value, spriteKey: sprite, ...(label ? { name: label } : {}) });
       submit.disabled = false;
       submit.textContent = t('add.submit');
-      if (!r.ok) { error.hidden = false; error.textContent = t('add.errorSpawn', { msg: r.error.message }); return; }
+      if (!r.ok) { error.hidden = false; error.textContent = t('add.errorSpawn', { msg: errorText(r.error) }); return; }
       void bridge.invoke('projects.add', { path }); // best effort; may not exist yet
       try { localStorage.setItem(LAST_FOLDER, path); } catch { /* storage unavailable */ }
       dialog.close();

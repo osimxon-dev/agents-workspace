@@ -1,5 +1,5 @@
 // IPC for agents: every request is validated with the shared zod schema; every reply is {ok, data|error}.
-import { agentCommands, AGENT_EVENT_CHANNEL, type AgentCommand, type AgentEvent } from '@olam/shared';
+import { agentCommands, AGENT_EVENT_CHANNEL, type AgentCommand, type AgentErrorInfo, type AgentEvent, type WorkerPermissionMode } from '@olam/shared';
 import { basename } from 'node:path';
 import type { Logger } from '../log.js';
 import type { SqliteStore } from '../store.js';
@@ -10,8 +10,12 @@ export interface IpcLike {
 }
 export interface Broadcaster { send(channel: string, event: AgentEvent): void }
 
-type Result = { ok: true; data: unknown } | { ok: false; error: { code: string; message: string } };
+type Result = { ok: true; data: unknown } | { ok: false; error: AgentErrorInfo };
 const fail = (code: string, message: string): Result => ({ ok: false, error: { code, message } });
+/** An AgentError as the renderer sees it: `reason` and `detail` only when set, so old callers see the same shape. */
+const failWith = (e: AgentError): Result => ({
+  ok: false, error: { code: e.code, message: e.message, ...(e.reason ? { reason: e.reason } : {}), ...(e.detail !== undefined ? { detail: e.detail } : {}) },
+});
 
 /** Our packaged page (file:) or, in dev, exactly the dev server origin. A prefix match would accept localhost:5173.evil.test. */
 export const isOwnFrame = (url: string | undefined, devUrl: string | undefined): boolean => {
@@ -30,6 +34,8 @@ export interface IpcOptions {
   pickFolder?: () => Promise<string | null>;
   /** Runs the doctor checks (first-run and doctor.run). */
   doctor?: () => Promise<{ id: string; ok: boolean; detail: string }[]>;
+  /** Shows the error log file in the system file manager (`logs.open`). */
+  openLogs?: () => Promise<void> | void;
   log?: Logger;
 }
 
@@ -67,10 +73,20 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
       return picked ? resolveFolder(picked) : null;
     },
     'settings.get': () => needStore().getSettings(),
-    'settings.set': (i: { locale?: 'uz' | 'en' | 'ru'; skipPermissions?: boolean }) => {
+    'settings.set': (i: { locale?: 'uz' | 'en' | 'ru'; skipPermissions?: boolean; permissionMode?: WorkerPermissionMode }) => {
       // `--dangerously-skip-permissions` is never enabled (project rule), so turning it on is refused instead of silently ignored.
-      if (i.skipPermissions === true) throw new AgentError('validation', 'skipPermissions cannot be enabled: Olam never starts Claude without permission prompts');
-      needStore().setSettings({ ...(i.locale ? { locale: i.locale } : {}), ...(i.skipPermissions === false ? { skipPermissions: false } : {}) });
+      // Modes without prompts (bypassPermissions, auto, dontAsk) are not in the schema: they fail validation before this runs.
+      if (i.skipPermissions === true) throw new AgentError('validation', 'skipPermissions cannot be enabled: Olam never starts Claude without permission prompts', 'unsafe_permissions');
+      needStore().setSettings({
+        ...(i.locale ? { locale: i.locale } : {}),
+        ...(i.skipPermissions === false ? { skipPermissions: false } : {}),
+        ...(i.permissionMode ? { permissionMode: i.permissionMode } : {}),
+      });
+      return {};
+    },
+    'logs.open': async () => {
+      if (!opts.openLogs) throw new AgentError('internal', 'the log folder cannot be opened here');
+      await opts.openLogs();
       return {};
     },
   };
@@ -85,7 +101,7 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
         const data = await (impl as (i: unknown) => unknown)(parsed.data);
         return { ok: true, data } satisfies Result;
       } catch (e) {
-        if (e instanceof AgentError) return fail(e.code, e.message);
+        if (e instanceof AgentError) return failWith(e);
         opts.log?.error('ipc', `${name} failed: ${e instanceof Error ? e.message : 'unknown error'}`);
         return fail('internal', e instanceof Error ? e.message : 'unknown error');
       }

@@ -36,7 +36,7 @@ async function hook(sessionId: string, event: string, payload: object = {}): Pro
 }
 
 describe('stage A: spawn', () => {
-  it('spawns real argv without a shell, no permission flags, clean env, project as cwd', async () => {
+  it('spawns real argv without a shell, no prompt-skipping flags, clean env, project as cwd', async () => {
     const a = await manager.spawn({ projectPath: project, role: 'frontend' });
     const p = sp.ptys[0]!;
     expect(p.file).toBe('claude');
@@ -45,7 +45,7 @@ describe('stage A: spawn', () => {
     expect(p.args.join(' ')).not.toMatch(/dangerously|skip-permissions|bypass/i);
     expect(p.args[p.args.indexOf('--append-system-prompt') + 1]).toContain('frontend');
     expect(p.opts.cwd).toBe(await (await import('node:fs/promises')).realpath(project));
-    expect(p.opts.env).toEqual({ PATH: '/bin', HOME: '/h', TERM: 'xterm-256color' });
+    expect(p.opts.env).toEqual({ PATH: '/bin', HOME: '/h', TERM: 'xterm-256color', COLORTERM: 'truecolor' });
     expect(a.status).toBe('starting');
     expect(types()).toEqual(['agent.added']);
   });
