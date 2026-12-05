@@ -7,7 +7,7 @@ import type { AgentStore } from './store';
 import { diffStats, parseDiff, shortPath } from './diff';
 import { t } from './i18n';
 
-export type PanelKind = 'permissions' | 'changes' | 'doctor';
+export type PanelKind = 'permissions' | 'changes' | 'doctor' | 'about';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
   const n = document.createElement(tag);
@@ -250,11 +250,22 @@ export function createPanels(dlg: HTMLDialogElement, bridge: Bridge, store: Agen
     body.replaceChildren(wrap);
   }
 
+  /** Privacy in short; the same points as README "Maxfiylik". */
+  function renderAbout(): void {
+    title.textContent = t('about.title');
+    const wrap = el('div', 'panel-section about');
+    const ul = el('ul', 'about-list');
+    for (const k of ['about.local', 'about.claude', 'about.creds', 'about.data']) ul.append(el('li', undefined, t(k)));
+    wrap.append(el('h3', undefined, t('about.privacy')), ul);
+    body.replaceChildren(wrap);
+  }
+
   function render(): void {
     closeBtn.setAttribute('aria-label', t('panel.close'));
     if (kind === 'permissions') renderPermissions();
     else if (kind === 'changes') renderChanges();
     else if (kind === 'doctor') renderDoctor();
+    else if (kind === 'about') renderAbout();
   }
 
   const api: Panels = {

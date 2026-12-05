@@ -13,9 +13,11 @@ import { createAddDialog } from './addDialog';
 import { errorText } from './errors';
 import { createPanels } from './panels';
 import { mountChat } from './chatView';
+import { createWelcome, shouldShowWelcome, WELCOME_FLAG } from './welcome';
 import { limitLine } from './limits';
 
 const $ = <T extends HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
+const app = $('#app');
 
 const bridge = getBridge();
 const store = new AgentStore();
@@ -24,9 +26,12 @@ let selectedId: string | null = null;
 const office = mountOffice($<HTMLCanvasElement>('#office'), (id) => select(id));
 const list = mountAgentList($('#team'), (id) => select(id));
 const term = createTerminalPanel($('#terminal'), bridge, () => { /* canvas follows its container via ResizeObserver */ });
+// A new worker opens in the Terminal tab: Claude may ask about trusting the folder there before it starts.
 const addDialog = createAddDialog($<HTMLDialogElement>('#add-dialog'), bridge, (a: AgentSession) => { store.upsert(a); select(a.id); });
-term.onClose(() => select(null, false));
+term.onClose(() => { select(null, false); setTab('office'); });
 const panels = createPanels($<HTMLDialogElement>('#panel'), bridge, store, (id) => store.get(id)?.name ?? id.slice(0, 8));
+const setWelcomed = (): void => { try { localStorage.setItem(WELCOME_FLAG, '1'); } catch { /* storage unavailable */ } };
+const welcome = createWelcome($<HTMLDialogElement>('#welcome'), bridge, () => addDialog.open(), () => panels.open('doctor'), setWelcomed);
 
 const live = $('#live');
 const announce = (msg: string): void => { live.textContent = msg; };
@@ -36,13 +41,15 @@ function select(id: string | null, openTerminal = true): void {
   selectedId = id && store.get(id) ? id : null;
   office.setSelected(selectedId);
   const a = selectedId ? store.get(selectedId) : undefined;
-  if (a && openTerminal) term.open(a.id, a.name);
+  // Show the Terminal tab first: xterm measures its box when it opens, and a hidden box is 0 wide.
+  if (a && openTerminal) { setTab('terminal'); term.open(a.id, a.name); }
   if (!a && openTerminal) term.open(null);
   paint();
 }
 
 function paint(): void {
   const agents = store.list();
+  syncTabs();
   office.setAgents(agents);
   office.setTasks(store.tasks());
   list.render(agents, selectedId);
@@ -73,16 +80,21 @@ function labels(): void {
   $('#btn-stop').textContent = t('bar.stop');
   $('#menu-changes').textContent = t('menu.changes');
   $('#menu-doctor').textContent = t('menu.doctor');
+  $('#menu-about').textContent = t('menu.about');
   $('#btn-menu').setAttribute('aria-label', t('bar.menu'));
   $('#menu-lang-label').textContent = t('bar.language');
   $('#tab-chat').textContent = t('tab.chat');
   $('#tab-office').textContent = t('tab.office');
+  $('#tab-terminal').textContent = t('tab.terminal');
+  $('#view-office').textContent = t('tab.office');
+  $('#view-terminal').textContent = t('tab.terminal');
   chat.relabel();
   $('#stale-note').textContent = t('conn.stale');
   $('#office').setAttribute('aria-label', t('office.label'));
   for (const b of Array.from(document.querySelectorAll<HTMLElement>('[data-lang]'))) b.setAttribute('aria-pressed', String(b.dataset['lang'] === getLocale()));
   addDialog.relabel();
   panels.relabel();
+  welcome.relabel();
   term.relabel();
   paint();
 }
@@ -109,6 +121,7 @@ $('#perm-bubble').addEventListener('click', () => panels.open('permissions'));
 $('#perm-bubble-list').addEventListener('click', () => panels.open('permissions'));
 $('#menu-changes').addEventListener('click', () => { setMenu(false); panels.open('changes'); });
 $('#menu-doctor').addEventListener('click', () => { setMenu(false); panels.open('doctor'); });
+$('#menu-about').addEventListener('click', () => { setMenu(false); panels.open('about'); });
 const menu = $('#menu');
 const menuBtn = $('#btn-menu');
 const setMenu = (open: boolean): void => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); };
@@ -117,13 +130,26 @@ for (const b of Array.from(document.querySelectorAll<HTMLElement>('[data-lang]')
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
 document.addEventListener('click', (e) => { if (!menu.hidden && !(e.target as HTMLElement).closest('.menu-wrap')) setMenu(false); });
 
-// Tabs (<= 900px)
-const app = $('#app');
-for (const b of Array.from(document.querySelectorAll<HTMLElement>('[data-tab-btn]'))) {
-  b.addEventListener('click', () => { app.dataset['tab'] = b.dataset['tabBtn']; syncTabs(); });
+// Tabs: Chat | Office | Terminal at <= 900px; Office | Terminal over the right column when wider (chat is always shown there).
+// The Terminal tab needs a selected worker.
+type Tab = 'chat' | 'office' | 'terminal';
+for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tab-btn]'))) {
+  b.addEventListener('click', () => {
+    const tab = b.dataset['tabBtn'] as Tab;
+    // The terminal of the selected worker stays open behind the Office tab; showing it again refits it (ResizeObserver).
+    if (tab !== 'terminal' || selectedId) setTab(tab);
+  });
 }
+function setTab(tab: Tab): void { app.dataset['tab'] = tab; syncTabs(); }
+// Wider than 900px the chat is always on screen: a Chat tab chosen on a narrow window becomes Office.
+const wide = matchMedia('(min-width: 901px)');
+wide.addEventListener('change', () => { if (wide.matches && app.dataset['tab'] === 'chat') setTab('office'); });
 function syncTabs(): void {
-  for (const b of Array.from(document.querySelectorAll<HTMLElement>('[data-tab-btn]'))) b.setAttribute('aria-selected', String(b.dataset['tabBtn'] === app.dataset['tab']));
+  if (app.dataset['tab'] === 'terminal' && !selectedId) app.dataset['tab'] = 'office';
+  for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tab-btn]'))) {
+    b.setAttribute('aria-selected', String(b.dataset['tabBtn'] === app.dataset['tab']));
+    if (b.dataset['tabBtn'] === 'terminal') b.disabled = !selectedId;
+  }
 }
 
 // Events
@@ -156,9 +182,10 @@ void (async () => {
   labels();
   bridge.onEvent(onEvent);
   void chat.load();
+  void maybeWelcome();
   // Demo/screenshot helper: ?panel=permissions|changes|doctor opens a view at start.
   const want = new URLSearchParams(location.search).get('panel');
-  if (bridge.demo && (want === 'permissions' || want === 'changes' || want === 'doctor')) {
+  if (bridge.demo && (want === 'permissions' || want === 'changes' || want === 'doctor' || want === 'about')) {
     panels.open(want);
     // Screenshot helpers (demo only): ?confirm opens the revert confirmation, ?explain opens the hook explanation.
     const q = new URLSearchParams(location.search);
@@ -167,3 +194,19 @@ void (async () => {
     if (want === 'doctor' && q.has('explain')) press('#panel .check-row[data-ok="false"] > button');
   }
 })();
+
+/** First-open screen (C3): once, and never for someone who already has workers or folders. Demo: only with ?welcome. */
+async function maybeWelcome(): Promise<void> {
+  let flagSet = false;
+  try { flagSet = localStorage.getItem(WELCOME_FLAG) === '1'; } catch { /* storage unavailable */ }
+  const forced = new URLSearchParams(location.search).has('welcome');
+  if (!bridge.demo && flagSet) return;
+  let agents = 0, projects = 0;
+  if (!bridge.demo) {
+    const [a, p] = await Promise.all([bridge.invoke('agents.list', {}), bridge.invoke('projects.list', {})]);
+    agents = a.ok ? a.data.length : 0;
+    projects = p.ok ? p.data.length : 0;
+  }
+  if (shouldShowWelcome({ flagSet, agents, projects, demo: bridge.demo, forced })) welcome.open();
+  else if (!bridge.demo) setWelcomed(); // an existing user: never show it later either
+}

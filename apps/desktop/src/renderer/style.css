@@ -54,7 +54,13 @@ button:disabled { opacity: 0.5; cursor: default; }
 .split { flex: 1 1 0; display: grid; grid-template-columns: minmax(340px, 400px) 1fr; grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .pane { min-height: 0; min-width: 0; }
 #pane-chat { overflow: auto; border-right: 1px solid var(--color-border); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
-#pane-office { display: flex; flex-direction: column; }
+/* Right column: Office | Terminal tabs (wide), each view full height. */
+.stage { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.view-tabs { display: flex; border-bottom: 1px solid var(--color-border); }
+.view-tabs button { border: 0; border-radius: 0; min-height: 40px; padding: 0 var(--space-4); border-bottom: 2px solid transparent; }
+.view-tabs button[aria-selected="true"] { border-bottom-color: var(--color-accent); }
+#pane-office, #pane-terminal { flex: 1 1 0; display: flex; flex-direction: column; }
+#app[data-tab="terminal"] #pane-office, #app:not([data-tab="terminal"]) #pane-terminal { display: none; }
 .office-wrap { flex: 1 1 0; min-height: 0; position: relative; background: var(--color-bg); }
 #office { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; cursor: pointer; }
 
@@ -79,9 +85,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .agent-row[data-status="waiting_input"] .agent-status { color: var(--color-accent); font-weight: 600; }
 
 /* Terminal */
-.terminal { flex: 0 0 38%; min-height: 160px; max-height: 60%; display: flex; flex-direction: column; border-top: 1px solid var(--color-border-strong); background: var(--color-bg); }
-.terminal.collapsed { flex: 0 0 auto; min-height: 0; }
-.terminal.collapsed .term-host, .terminal.collapsed .term-error, .terminal.collapsed .term-hint { display: none; }
+.terminal { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: var(--color-bg); }
 .term-head { display: flex; justify-content: space-between; align-items: center; padding: var(--space-1) var(--space-3); font-size: var(--text-xs); color: var(--color-text-muted); }
 .term-actions { display: flex; gap: var(--space-1); }
 .term-actions button { min-height: 28px; min-width: 32px; padding: 0 var(--space-2); border-color: var(--color-border); }
@@ -110,10 +114,10 @@ dialog input, dialog select { min-height: 40px; padding: 0 var(--space-3); backg
   .tabs { display: flex; }
   .split { grid-template-columns: 1fr; }
   #pane-chat { border-right: 0; }
-  #app[data-tab="office"] #pane-chat { display: none; }
-  #app[data-tab="chat"] #pane-office { display: none; }
+  .view-tabs { display: none; }
+  #app:not([data-tab="chat"]) #pane-chat { display: none; }
+  #app[data-tab="chat"] .stage { display: none; }
   .bar { padding: var(--space-2) var(--space-3); }
-  .terminal { flex-basis: 45%; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
@@ -182,3 +186,11 @@ details > summary { cursor: pointer; font-size: var(--text-xs); color: var(--col
 .mode-row { display: flex; gap: var(--space-3); flex-wrap: wrap; border: 0; padding: 0; margin: 0; font-size: var(--text-xs); }
 .mode-row label { display: inline-flex; gap: var(--space-1); align-items: center; cursor: pointer; }
 .composer textarea { min-height: 64px; resize: vertical; padding: var(--space-2) var(--space-3); background: var(--color-surface-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); }
+.about-list { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-2); }
+.welcome-steps { list-style: none; margin: var(--space-4) 0; padding: 0; display: grid; gap: var(--space-3); }
+.welcome-step-head { display: flex; gap: var(--space-2); align-items: baseline; }
+.welcome-mark { width: 1.2em; text-align: center; font-family: var(--font-mono); color: var(--color-text-muted); }
+.welcome-step[data-state="ok"] .welcome-mark { color: var(--color-accent); }
+.welcome-step[data-state="fail"] .welcome-mark { color: var(--color-danger); }
+.welcome-help { margin: var(--space-1) 0 0 calc(1.2em + var(--space-2)); user-select: text; }
+.link-button { border: 0; padding: 0; min-height: 0; text-decoration: underline; color: var(--color-text-muted); }
