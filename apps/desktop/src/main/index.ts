@@ -43,7 +43,7 @@ function createWindow(): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      // Off: on Linux Chromium would download Hunspell dictionaries from a Google server. The app makes no outside requests.
+      // Off, and off for the whole session in whenReady (no dictionary download).
       spellcheck: false,
     },
   });
@@ -63,6 +63,11 @@ function createWindow(): BrowserWindow {
 void app.whenReady().then(async () => {
   // The app needs no camera, microphone, location or notification permission yet.
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, done) => done(false));
+  // No spellchecker and no spellcheck language. On Linux and Windows Chromium otherwise downloads a Hunspell dictionary
+  // from a Google server (redirector.gvt1.com) at start-up, even with webPreferences.spellcheck and the session switch
+  // off: an empty language list leaves nothing to download. The app makes no outside requests (README "Maxfiylik").
+  session.defaultSession.setSpellCheckerEnabled(false);
+  session.defaultSession.setSpellCheckerLanguages([]);
 
   logger = createLogger(join(app.getPath('userData'), 'logs', 'olam.log'));
   logger.info('app', `start ${app.getVersion()} electron ${process.versions.electron}`);

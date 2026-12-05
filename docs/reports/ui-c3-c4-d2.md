@@ -12,7 +12,10 @@ Branch `agent/ui-c3-c4-d2`, 2026-12-06. Asos: `main` @ `10d62db`, keyin `main` @
   - ma'lumotlar faqat shu kompyuterda saqlanadi.
 - `docs/install.md` ga qisqa "Maxfiylik" bo'limi qo'shildi; u README'ga havola beradi.
 - Ilovada menyu (⋯) → "Ma'lumot" bandi qo'shildi. Panel README bilan bir xil 4 bandni o'zbek, ingliz va rus tilida ko'rsatadi.
-- Imlo tekshiruvi o'chirildi (`spellcheck: false`, `apps/desktop/src/main/index.ts`). Sabab: Linux'da Chromium Hunspell lug'atlarini Google serveridan yuklab oladi. Bu o'chirilmasa, "hech narsa yubormaydi" degan gap noto'g'ri bo'lardi.
+- Imlo tekshiruvi o'chirildi (`apps/desktop/src/main/index.ts`). Sabab: Linux'da Chromium Hunspell lug'atini Google serveridan (`redirector.gvt1.com`) yuklab oladi. Bu o'chirilmasa, "hech narsa yubormaydi" degan gap noto'g'ri bo'lardi. O'lchov natijalari:
+  - faqat `webPreferences.spellcheck: false` bilan lug'at baribir yuklandi: bo'sh profilda `Dictionaries/en-US-10-2.bdic` (452 KB) paydo bo'ldi;
+  - `session.setSpellCheckerEnabled(false)` qo'shilgandan keyin ham yuklandi, tarmoq jurnalida `redirector.gvt1.com` va `*.gvt1.com` ko'rindi;
+  - `session.setSpellCheckerLanguages([])` qo'shilgach, yuklash to'xtadi. Hozir uchalasi ham turibdi.
 - Ilova kodida boshqa tashqi ulanish yo'qligi tekshirildi. Grep natijasi:
   - hook `curl` va team MCP `fetch` faqat `127.0.0.1` ga boradi;
   - `hookSelfTest` ham `127.0.0.1` ga boradi;
@@ -81,6 +84,13 @@ Agar egasi alohida PR'ni afzal ko'rsa, bu fayllarni ajratib berish mumkin.
   - 1-ochilish: welcome ochiq, qadamlar `fail, wait, wait`, belgi yo'q. "Keyinroq" bosildi: welcome yopildi, `olam.welcomed = 1`.
   - 2-ochilish (xuddi shu profil): welcome ochilmadi, qadamlar chizilmadi, belgi `1`.
   - Jurnalda `doctor` `claude_installed failed` yozdi, xato yoki crash yo'q.
+- **Tarmoq (haqiqiy ilova):**
+  - Sharoit: AppImage bo'sh profil bilan, `claude` ishga tushmagan holda `--log-net-log` bilan 30 soniyadan ortiq ishladi.
+  - Yakuniy build: jurnalda 13 hodisa, **birorta ham host yo'q**; `Dictionaries` papkasi bo'sh.
+  - Oldingi build (`setSpellCheckerLanguages([])` siz): faqat `redirector.gvt1.com` (12 hodisa) va `*.gvt1.com` (9 hodisa).
+  - Bu jurnal Chromium tarmoq xizmatini qamraydi. Main jarayondagi Node so'rovlari unda ko'rinmaydi; ular kod grep'i bilan tekshirildi.
+- `crashReporter`, `autoUpdater` va `electron-updater` kodda yo'q. Crashpad papkasi Electron'ning o'zi yaratadi, yuklash manzili berilmagan.
+- Smoke yo'llari (`OLAM_SMOKE` va boshqalar) faqat `capturePage` qiladi, DOM'ni o'qimaydi. Toza profilda skrinshotda welcome ko'rinadi, buni kutish kerak.
   - Eslatma: birinchi urinishda 1-jarayon to'xtamagan va 2-sinov unga ulangan edi. Bu payqalib, jarayonlar to'xtatildi va 2-ochilish qayta, to'g'ri qilindi.
 
 ### Skrinshotlar
@@ -100,5 +110,5 @@ Agar egasi alohida PR'ni afzal ko'rsa, bu fayllarni ajratib berish mumkin.
 - **Haqiqiy ilovada "kirilmagan" va "tayyor" holatlari sinalmadi.** Ikkalasi uchun ham `claude` ni ishga tushirish kerak. "Kirilmagan" holati uchun bo'sh HOME bilan `claude auth status` chaqiriladi; `AGENTS.md` bo'yicha haqiqiy `claude` foydalanuvchi ruxsatisiz ishga tushirilmaydi. Bu holatlar demo va unit testlarda tekshirildi.
 - **Mavjud foydalanuvchi yo'li haqiqiy ilovada sinalmadi.** Bunda ishchi yoki papkasi bor profilda welcome chiqmasligi kerak. Profilga papka qo'shish uchun native dialog yoki haqiqiy ishchi kerak. Mantiq unit testda tekshirildi (`shouldShowWelcome`).
 - **"Manzilni nusxalash" haqiqiy ilovada bosilmadi.** Electron'da `navigator.clipboard` ruxsati sinalmagan. Rad etilsa, manzil yuqoridagi matnda ko'rinib turadi.
-- **Tarmoq trafigi o'lchanmadi.** "Hech narsa yubormaydi" degan gap kod tahliliga va `spellcheck: false` ga tayanadi. Electron/Chromium ichki xizmatlari bo'yicha alohida trafik yozib olinmadi.
+- **Tarmoq faqat `claude` yo'q holatda o'lchandi.** `claude` bor bo'lsa, doctor `claude auth status` ni chaqiradi. Bu Claude Code'ning o'z jarayoni, Olam emas, shuning uchun matndagi "Claude Code orqali" bandiga kiradi. Windows va macOS'da o'lchanmadi.
 - `docs/STATUS.md` ga tegilmadi. U PR #35–#37 da yangilangan; bu PR birlashgach, C3, C4 va D2 qatorini qo'shish kerak.
