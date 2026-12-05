@@ -7,9 +7,10 @@ import type { Plugin } from 'vite';
 // preload is emitted as CommonJS, which a sandboxed preload requires.
 
 /**
- * Dev only (`apply: 'serve'`): Vite's dev server injects CSS as inline <style> tags and talks to the page over a
- * websocket, so the strict production CSP leaves the page unstyled. This loosens exactly those two directives for the
- * dev server. The production build never runs this plugin, so index.html keeps `style-src 'self'; connect-src 'none'`.
+ * Dev only (`apply: 'serve'`): Vite's dev server talks to the page over a websocket, which the production CSP
+ * (`connect-src 'none'`) blocks. This loosens exactly that directive for the dev server; the production build never runs
+ * this plugin. `style-src 'self' 'unsafe-inline'` is already in index.html for both (owner decision 2026-12-05: xterm's
+ * DOM renderer colours text through inline styles, docs/reports/terminal-csp.md).
  */
 function devCsp(): Plugin {
   return {
@@ -19,7 +20,6 @@ function devCsp(): Plugin {
       order: 'post',
       handler(html) {
         return html
-          .replace("style-src 'self'", "style-src 'self' 'unsafe-inline'")
           .replace("connect-src 'none'", "connect-src 'self' ws://localhost:* http://localhost:*");
       },
     },
