@@ -20,6 +20,12 @@ export const agentActivity = z.object({
   target: z.string().max(300).optional(),
 });
 
+/**
+ * `activity.tool` while the worker has not started because Claude asks something in its terminal first (folder trust,
+ * first-run theme, login). Status is `waiting_input` then; SessionStart clears both.
+ */
+export const STARTUP_PROMPT_TOOL = 'olam:startup';
+
 export const agentSession = z.object({
   id: sessionId,
   name: z.string().min(1),
