@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import {
   agentCommands, STARTUP_PROMPT_TOOL, statusForHook, type AgentCommandInput, type AgentErrorReason, type AgentEvent, type AgentSession, type AgentStatus,
-  type WorkerPermissionMode,
+  type LimitWindow, type WorkerPermissionMode,
 } from '@olam/shared';
 import { cleanEnv } from './env.js';
 import {
@@ -609,11 +609,21 @@ export class AgentManager {
     // The tighter of the 5-hour and 7-day windows. Neither present (API key, no first reply yet, older Claude) = unknown, never a guess.
     const lefts = ['five_hour', 'seven_day'].map((k) => num(obj(rl[k])['used_percentage'])).filter((x): x is number => x !== undefined).map((u) => Math.max(0, Math.min(100, 100 - u)));
     const limitLeftPct = lefts.length > 0 ? Math.round(Math.min(...lefts)) : undefined;
+    // Each window on its own, with its reset time (`resets_at` is Unix seconds per the status line docs). Missing = absent.
+    const windowOf = (k: string): LimitWindow | undefined => {
+      const w = obj(rl[k]); const u = num(w['used_percentage']);
+      if (u === undefined) return undefined;
+      const at = num(w['resets_at']);
+      const resetsAt = at !== undefined && at > 0 && at < 1e11 ? new Date(at * 1000).toISOString() : undefined;
+      return { leftPct: Math.max(0, Math.min(100, Math.round(100 - u))), ...(resetsAt ? { resetsAt } : {}) };
+    };
+    const fiveHour = windowOf('five_hour'); const weekly = windowOf('seven_day');
+    const limits = fiveHour || weekly ? { ...(fiveHour ? { fiveHour } : {}), ...(weekly ? { weekly } : {}) } : undefined;
     const inputTokens = num(cw['total_input_tokens']); const outputTokens = num(cw['total_output_tokens']);
-    const key = `${entry.session.id}|${limitLeftPct}|${inputTokens}|${outputTokens}`;
+    const key = `${entry.session.id}|${limitLeftPct}|${inputTokens}|${outputTokens}|${JSON.stringify(limits ?? null)}`;
     if (key === this.lastUsageKey.get(entry.session.id) || (inputTokens === undefined && outputTokens === undefined && limitLeftPct === undefined)) return;
     this.lastUsageKey.set(entry.session.id, key);
-    this.opts.emit(this.build('usage.updated', { sessionId: entry.session.id, inputTokens: Math.max(0, Math.trunc(inputTokens ?? 0)), outputTokens: Math.max(0, Math.trunc(outputTokens ?? 0)), ...(limitLeftPct !== undefined ? { limitLeftPct } : {}) }));
+    this.opts.emit(this.build('usage.updated', { sessionId: entry.session.id, inputTokens: Math.max(0, Math.trunc(inputTokens ?? 0)), outputTokens: Math.max(0, Math.trunc(outputTokens ?? 0)), ...(limitLeftPct !== undefined ? { limitLeftPct } : {}), ...(limits ? { limits } : {}) }));
   }
 
   private build<T extends AgentEvent['type']>(type: T, payload: Extract<AgentEvent, { type: T }>['payload']): AgentEvent {

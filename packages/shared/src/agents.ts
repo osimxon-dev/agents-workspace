@@ -127,12 +127,21 @@ export type PlanInfo = z.infer<typeof planInfo>;
 export type TeamNotice = z.infer<typeof teamNotice>;
 export const fileChanged = z.object({ sessionId, path: z.string(), kind: z.enum(['create', 'edit', 'delete']), at: timestamp });
 export const conflict = z.object({ path: z.string(), sessionIds: z.array(sessionId).min(2), at: timestamp });
+/** One subscription limit window: percent left and when it resets (from Claude's `resets_at`, Unix seconds). */
+export const limitWindow = z.object({
+  leftPct: z.number().min(0).max(100),
+  resetsAt: timestamp.optional(),
+});
+export type LimitWindow = z.infer<typeof limitWindow>;
+
 export const usage = z.object({
   sessionId: sessionId.optional(),
   inputTokens: z.number().int().nonnegative(),
   outputTokens: z.number().int().nonnegative(),
-  /** Subscription limit left, when known. Never invented. */
+  /** Subscription limit left, when known. Never invented. The lower of the two windows below. */
   limitLeftPct: z.number().min(0).max(100).optional(),
+  /** Each window as Claude reports it (status line `rate_limits`). A window Claude does not report is absent. */
+  limits: z.object({ fiveHour: limitWindow.optional(), weekly: limitWindow.optional() }).optional(),
 });
 /** One file a worker changed with an editing tool (Edit, Write, MultiEdit, NotebookEdit). Edits made through Bash are not tracked. */
 export const changeInfo = z.object({

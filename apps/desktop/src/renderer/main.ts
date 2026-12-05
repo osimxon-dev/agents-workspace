@@ -14,6 +14,7 @@ import { errorText } from './errors';
 import { createPanels } from './panels';
 import { mountChat } from './chatView';
 import { createWelcome, shouldShowWelcome, WELCOME_FLAG } from './welcome';
+import { limitLine } from './limits';
 
 const $ = <T extends HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
 const app = $('#app');
@@ -64,9 +65,9 @@ function paint(): void {
   const bubble2 = $<HTMLButtonElement>('#perm-bubble-list');
   bubble2.hidden = pending === 0;
   bubble2.textContent = bubble.textContent;
-  const pct = store.limitLeftPct();
-  $('[data-limit-text]').textContent = pct === undefined ? t('limit.unknown') : t('limit.known', { pct: Math.round(pct) });
-  $('[data-limit-hint]').textContent = pct === undefined ? t('limit.hintUnknown') : t('limit.hintKnown');
+  const lim = limitLine(store.limits(), store.limitLeftPct());
+  $('[data-limit-text]').textContent = lim.text;
+  $('[data-limit-hint]').textContent = lim.hint;
   panels.refresh();
   const s = summarize(agents);
   document.title = `Olam · ${s.total}`;

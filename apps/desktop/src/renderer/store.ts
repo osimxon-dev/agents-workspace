@@ -1,5 +1,5 @@
 // Agent list kept in step with main's events. Pure: no DOM, so it is unit tested.
-import type { AgentEvent, AgentSession } from '@olam/shared';
+import type { AgentEvent, AgentSession, LimitWindow } from '@olam/shared';
 
 export interface PendingPermission {
   requestId: string;
@@ -11,6 +11,8 @@ export interface PendingPermission {
 }
 /** Latest usage seen. `limitLeftPct` stays undefined while the source does not report it: unknown is shown, never a guess. */
 export interface UsageState { inputTokens: number; outputTokens: number; limitLeftPct?: number }
+/** The 5-hour and weekly windows as Claude last reported them (account-wide). A window not reported is absent. */
+export interface LimitWindows { fiveHour?: LimitWindow; weekly?: LimitWindow }
 
 export type Listener = () => void;
 
@@ -19,6 +21,7 @@ export class AgentStore {
   private taskMap = new Map<string, { id: string; title: string; status: string }>();
   private permMap = new Map<string, PendingPermission>();
   private usageBySession = new Map<string, UsageState>();
+  private lastLimits: LimitWindows | undefined;
   private changeBump = 0;
   private listeners = new Set<Listener>();
   private lastSeq = 0;
@@ -36,6 +39,8 @@ export class AgentStore {
     for (const u of this.usageBySession.values()) if (u.limitLeftPct !== undefined && (!best || u.limitLeftPct < best.pct)) best = { pct: u.limitLeftPct };
     return best?.pct;
   }
+  /** The latest per-window limits any session reported, or undefined while unknown. */
+  limits(): LimitWindows | undefined { return this.lastLimits; }
   usage(): UsageState { let i = 0, o = 0; for (const u of this.usageBySession.values()) { i += u.inputTokens; o += u.outputTokens; } const pct = this.limitLeftPct(); return pct === undefined ? { inputTokens: i, outputTokens: o } : { inputTokens: i, outputTokens: o, limitLeftPct: pct }; }
   /** Grows with every file.changed / conflict.detected, so panels know to reload their list. */
   changeVersion(): number { return this.changeBump; }
@@ -85,6 +90,7 @@ export class AgentStore {
         const key = e.payload.sessionId ?? '*';
         const u: UsageState = { inputTokens: e.payload.inputTokens, outputTokens: e.payload.outputTokens };
         if (e.payload.limitLeftPct !== undefined) u.limitLeftPct = e.payload.limitLeftPct;
+        if (e.payload.limits) this.lastLimits = e.payload.limits;
         this.usageBySession.set(key, u);
         break;
       }
