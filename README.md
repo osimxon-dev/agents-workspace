@@ -62,7 +62,7 @@ Quyidagi ko'rsatmalar paketlar chiqqanda qo'llaniladi. Hozir bunday paket yo'q v
 
 ## Litsenziya
 
-Hali belgilanmagan (egasi qarori kutilmoqda). Ilovaning grafikasi kodda chiziladi; tashqi rasm to'plamlari ishlatilmagan. Batafsil: [LICENSES.md](LICENSES.md).
+[MIT](LICENSE). Ilovaning grafikasi kodda chiziladi; tashqi rasm to'plamlari ishlatilmagan. Batafsil: [LICENSES.md](LICENSES.md).
 
 ## Ishlab chiqish
 

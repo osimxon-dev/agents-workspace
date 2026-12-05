@@ -4,7 +4,7 @@ Faqat Arxitektor o'zgartiradi. Boshqa agentga o'zgarish kerak bo'lsa `docs/contr
 
 Olam **desktop dastur**, serversiz va xarajatsiz. Botlar foydalanuvchi tanlagan papkada haqiqiy fayl yaratadi va kod yozadi.
 
-**Ustunlik:** shu fayl → UI masalalarida `promptlar/dizayn-v2/00-minimal-yonalish.md`. `docs/archive/CONTRACT-v1.md` faqat tarix: undan kuchda qolgan hamma narsa shu yerga ko'chirilgan. Eski promptlardagi server qismlari bekor.
+**Ustunlik:** shu fayl → UI masalalarida `docs/design/README.md` (va `docs/roadmap/next/02-ui.md`). Eski v1 shartnomasi git tarixida saqlanadi: undan kuchda qolgan hamma narsa shu yerga ko'chirilgan. Eski promptlardagi server qismlari bekor.
 
 §1–§7 raqamlari agent promptlarida ishlatiladi, ularni o'zgartirmang.
 

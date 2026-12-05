@@ -1,6 +1,6 @@
 # Olam: yagona reja (ikkala agent avval shuni o'qiydi)
 
-Bu fayl avvalgi `ROADMAP.md`, `TOMORROWS-WORK.md`, interfeys hujjati va egasining oxirgi talablarini **bitta joyga** yig'adi. Eskilari shu faylga yo'llanma bo'lib qoldi.
+Bu fayl avvalgi reja hujjatlari (git tarixida), interfeys hujjati va egasining oxirgi talablarini **bitta joyga** yig'adi. Holat: `docs/STATUS.md`, keyingi raund: `docs/roadmap/next/00-umumiy.md`.
 Shu bosqichda bu fayl `docs/CONTRACT.md` dan **ustun**: CONTRACT §2 (orkestrator, provayderlar), §3 (o'z fayl asboblarimiz va papka chegarasi), §4 (Ollama/Anthropic) to'xtatilgan. Kuchda: §5 Electron himoyasi, bot chati chegaralari, vazifa holat mashinasi, qulaylik, uch til.
 Boshlashdan oldin tekshir: shu fayl ishchi papkangda bormi. Yo'q bo'lsa to'xta va foydalanuvchiga ayt.
 
@@ -11,13 +11,13 @@ Pixel Agents'ga o'xshab **haqiqiy ishlaydigan** dastur, lekin o'zimizniki (fork 
 1. **Bitta umumiy ofis:** hamma agent bitta oynada, bitta canvas'da. Har agent uchun alohida oyna yoki ofis yo'q. Ofis oynaning asosiy qismini egallaydi, **pastda bo'sh qora joy qolmaydi** (1440×900 va ≤900px).
 2. Haqiqiy ishlaydi, soxta emas: har harakat haqiqiy hodisadan.
 3. Pixel Agents imkoniyatlariga teng, ulardan yaxshi, ustiga qo'shimcha.
-4. Minimal qora dizayn (`promptlar/dizayn-v2/00-minimal-yonalish.md`): kam tugma, bitta urg'u, ichma-ich karta yo'q. Chapda chat, o'ngda ofis.
+4. Minimal qora dizayn (`docs/design/README.md`, `docs/roadmap/next/02-ui.md`): kam tugma, bitta urg'u, ichma-ich karta yo'q. Chapda chat, o'ngda ofis.
 5. Uch til: o'zbek, ingliz, rus. Serversiz, xarajatsiz.
 6. Fayl soni maqsad emas: har band testi va tayyor mezoni bilan yopiladi.
 
-## 3. Spike natijasi (2026-12-02, `spikes/claude-cli`, branch `agent/spike-claude-cli`)
+## 3. Spike natijasi (2026-12-02, PR #9 git tarixida)
 **Isbotlangan:** `--settings` bilan berilgan hook'lar interaktiv sessiyada ishlaydi (SessionStart, UserPromptSubmit, Pre/PostToolUse, PermissionRequest, Notification, Stop, SubagentStop); terminalga yozish agentni boshqaradi; `--mcp-config` asboblari ko'rinadi va chaqiriladi; `Write` → `typing`, `Stop` → `idle` haqiqiy sessiyada ishladi.
-**Hal qilish kerak (dalil `spikes/claude-cli/FINDINGS.md` da):**
+**Hal qilish kerak (xulosa shu bo'limda va `docs/reports/runtime-open-questions.md` da):**
 - Agent band paytida terminalga yozilgan xabar darhol qabul qilinadi va navbatga tushadi → **navbatni o'zimiz yuritamiz**, faqat `Stop`/idle holatida yozamiz.
 - Ruxsat so'rovi ochiq paytda yozish **sinalmagan**; qoida: yozmaymiz.
 - `CLAUDE_CODE_*`, `CLAUDECODE`, `AI_AGENT` muhit o'zgaruvchilari tozalanmasa ishchi sessiya transkript yozmaydi.
@@ -40,7 +40,7 @@ Pixel Agents'ga o'xshab **haqiqiy ishlaydigan** dastur, lekin o'zimizniki (fork 
 | Agent | Papkalar |
 |---|---|
 | **1. UI/UX** | `apps/desktop/src/renderer`, `packages/tokens`, `packages/world`, `packages/assets`, `docs/design` |
-| **2. Runtime** | `apps/desktop/src/main`, `apps/desktop/src/preload`, `apps/worker`, `packages/shared`, `spikes/` |
+| **2. Runtime** | `apps/desktop/src/main`, `apps/desktop/src/preload`, `apps/worker`, `packages/shared` |
 
 `packages/shared` ni faqat Runtime o'zgartiradi (UI so'rovni `docs/contract-requests/ui-<mavzu>.md` ga yozadi). Har agent o'z branchida; `git add -A` yo'q; o'zgarish Pull Request bilan `main` ga.
 

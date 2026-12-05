@@ -1,10 +1,10 @@
 # 2-agent: Runtime (haqiqiy Claude sessiyalari, jamoa serveri, xotira)
 
-Avval `docs/roadmap/00-yagona-reja.md` (u `docs/CONTRACT.md` dan ustun) va `spikes/claude-cli/FINDINGS.md` ni o'qi. Fayl yo'q bo'lsa to'xta va ayt.
-Egalik: `apps/desktop/src/main`, `apps/desktop/src/preload`, `apps/worker`, `packages/shared`, `spikes/`. Branch: `agent/runtime-core`.
+Avval `docs/roadmap/00-yagona-reja.md` (§3 spike natijalari; u `docs/CONTRACT.md` dan ustun) va `docs/reports/runtime-open-questions.md` ni o'qi. Fayl yo'q bo'lsa to'xta va ayt.
+Egalik: `apps/desktop/src/main`, `apps/desktop/src/preload`, `apps/worker`, `packages/shared`. Branch: `agent/runtime-core`.
 
 ## Boshlang'ich kod
-Spike allaqachon bajarilgan (**qayta qilma**): `spikes/claude-cli` (branch `agent/spike-claude-cli`). Ishlaydigan qismlar: `session.js` (sessiya ochish, hook qabul qiluvchi lokal server, muhitni tozalash), `ptyhost.js` (PTY alohida `node` jarayonida), `mcp-team.js` (jamoa serveri namunasi). Ularni TypeScript'ga o'tkazib `apps/desktop/src/main` ga ko'chir, spike papkasi o'zgarishsiz qoladi.
+Spike allaqachon bajarilgan (**qayta qilma**; batafsil `docs/roadmap/00-yagona-reja.md` §3 va PR #9 git tarixida). Ishlaydigan qismlar (`session.js`, `ptyhost.js`, `mcp-team.js`) TypeScript'ga o'tkazilib `apps/desktop/src/main` ga ko'chirildi.
 
 ## Spike'dan o'rganilganlar (majburiy)
 1. Hook'lar `--settings` bilan; foydalanuvchining global sozlamasiga tegilmaydi.

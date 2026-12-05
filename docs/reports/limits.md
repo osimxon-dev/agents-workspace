@@ -25,7 +25,7 @@ Branch `agent/limits-split`, 2026-12-05. Asos: `main` @ `b01a3fb`. Vazifa: `docs
   - takror qiymat jim o'tadi, yangi vaqt yangi hodisa beradi;
   - UI matni en/uz/ru da, soat yoki sana, bitta oyna, eski raqam va "noma'lum" holatlari;
   - store limit ma'lumoti yo'q hodisada oxirgi oynalarni o'chirib yubormaydi.
-- `pnpm -r --workspace-concurrency=1 run typecheck` → exit 0. `run test` → exit 0: worker 49, shared 37, world 22, **desktop 162** (`main` da 154, +8). `pnpm --filter @olam/desktop run build` → exit 0. Renderer bundle'ida zod yo'q (`ZodError` 0).
+- `pnpm -r --workspace-concurrency=1 run typecheck` → exit 0. `run test` → exit 0: worker 49, shared 37, world 22, **desktop 162** (`main` da 154, +8). `main` (PR #29, #31) bilan birlashtirilgandan keyin: **desktop 169**, build exit 0. `pnpm --filter @olam/desktop run build` → exit 0. Renderer bundle'ida zod yo'q (`ZodError` 0).
 - Skrinshotlar demo rejimda olindi: yig'ilgan renderer, headless Chrome, `?still`, claude ishlatilmadi.
 
 ![1440x900: chap paneldagi limit qatori](limits-shots/limits-1440.png)

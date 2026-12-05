@@ -1,4 +1,4 @@
-# Ikki agentni ishga tushirish
+# Ikki agentni ishga tushirish (1-raund — tarixiy, joriy reja: `docs/roadmap/next/00-umumiy.md`)
 
 | Agent | Fayl |
 |---|---|
@@ -18,11 +18,7 @@ cd ~/Desktop/agents-workspace-main && git fetch && git worktree add ~/Desktop/ag
 cd ~/Desktop/agents-workspace-main && git fetch && git worktree add ~/Desktop/agents-runtime -b agent/runtime-core origin/docs/roadmap
 ```
 
-Runtime uchun spike kodini ham olish:
-
-```bash
-cd ~/Desktop/agents-runtime && git checkout origin/agent/spike-claude-cli -- spikes/claude-cli
-```
+Runtime uchun spike natijalari `docs/roadmap/00-yagona-reja.md` §3 da jamlangan (kod PR #9 git tarixida).
 
 Agentni ochish (har biri alohida terminalda):
 
@@ -46,7 +42,7 @@ docs/roadmap/00-yagona-reja.md mavjudligini tekshir (yo'q bo'lsa to'xta va ayt).
 Runtime:
 
 ```text
-docs/roadmap/00-yagona-reja.md mavjudligini tekshir (yo'q bo'lsa to'xta va ayt). Keyin uni va spikes/claude-cli/FINDINGS.md ni o'qi, so'ng docs/roadmap/02-runtime-agent.md ni bajar. Faqat o'z papkangda ishla. git add -A ishlatma.
+docs/roadmap/00-yagona-reja.md (§3 spike natijalari bilan) mavjudligini tekshir (yo'q bo'lsa to'xta va ayt). Keyin uni o'qi, so'ng docs/roadmap/02-runtime-agent.md ni bajar. Faqat o'z papkangda ishla. git add -A ishlatma.
 ```
 
 ## Tartib

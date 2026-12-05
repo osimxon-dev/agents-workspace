@@ -2,6 +2,7 @@ import '@olam/tokens/tokens.css';
 import './style.css';
 import { summarize } from '@olam/world';
 import type { AgentEvent, AgentSession } from '@olam/shared';
+import { STARTUP_PROMPT_TOOL } from './startup';
 import { getBridge } from './bridge';
 import { AgentStore } from './store';
 import { detectLocale, getLocale, setLocale, statusLabel, t, type Locale } from './i18n';
@@ -48,6 +49,7 @@ function paint(): void {
   const a = selectedId ? store.get(selectedId) : undefined;
   $<HTMLButtonElement>('#btn-stop').hidden = !a;
   if (a) term.setTitle(`${a.name} · ${statusLabel(a.status)}`);
+  term.setStartupHint(a?.activity?.tool === STARTUP_PROMPT_TOOL);
   $('#stale-note').hidden = !store.stale;
   const pending = store.permissions().length;
   const bubble = $<HTMLButtonElement>('#perm-bubble');

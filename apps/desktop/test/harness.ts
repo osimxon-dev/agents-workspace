@@ -17,7 +17,7 @@ export async function runCleanups(): Promise<void> { for (const c of cleanups.sp
 export const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 export const FAST = { typingQuietMs: 60, readySettleMs: 20, enterDelayMs: 10, turnTimeoutMs: 400, nudgeMinMs: 0 };
 
-export async function setup(db?: string, extra: { timing?: Partial<typeof FAST>; maxWorkers?: number; permissionWaitMs?: number; gitCheck?: (cwd: string) => Promise<boolean> } = {}) {
+export async function setup(db?: string, extra: { timing?: Partial<typeof FAST & { startupPromptMs: number }>; maxWorkers?: number; permissionWaitMs?: number; gitCheck?: (cwd: string) => Promise<boolean> } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'olam-chat-'));
   const proj = join(root, 'proj'); await mkdir(proj);
   const store = new SqliteStore(db ?? join(root, 'olam.db'));

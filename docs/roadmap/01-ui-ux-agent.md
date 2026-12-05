@@ -1,6 +1,6 @@
 # 1-agent: UI/UX (bitta ofis, chat, terminal paneli, ekranlar)
 
-Avval `docs/roadmap/00-yagona-reja.md` ni o'qi (u `docs/CONTRACT.md` dan ustun), keyin dizayn: `promptlar/dizayn-v2/00-minimal-yonalish.md` va `docs/design`. Eski maket (`docs/design/mockups`) ko'rinish namunasi, kod emas.
+Avval `docs/roadmap/00-yagona-reja.md` ni o'qi (u `docs/CONTRACT.md` dan ustun), keyin dizayn: `docs/design/README.md` va `docs/design`. Eski maket (`docs/design/mockups`) ko'rinish namunasi, kod emas.
 Fayl yo'q bo'lsa to'xta va ayt. Egalik: `apps/desktop/src/renderer`, `packages/tokens`, `packages/world`, `packages/assets`, `docs/design`. Branch: `agent/ui-office`.
 
 ## Asosiy talab
