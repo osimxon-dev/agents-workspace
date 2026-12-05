@@ -31,7 +31,7 @@ Eslatma: oldingi STATUS'dagi "shared 49, tokens 37" yorliqlari noto'g'ri edi, to
 ## Egasi qarorlari
 **Qabul qilingan:**
 - Litsenziya: MIT (#27).
-- Production CSP: `style-src 'self' 'unsafe-inline'`, xterm ranglari uchun (2026-12-05). Bu `docs/roadmap/next/02-ui.md` 5-banddagi "Production CSP o'zgarmasin" qoidasini almashtiradi.
+- Production CSP: `style-src 'self' 'unsafe-inline'`, xterm ranglari uchun (2026-12-05). Bu `docs/roadmap/next/02-ui.md` 5-banddagi "Production CSP o'zgarmasin" qoidasini almashtiradi. `docs/CONTRACT.md` §5 dagi "qat'iy CSP" so'zi o'zgartirilmagan, unga istisno yozish egasiga qoldi.
 - Ishchi ruxsat rejimi: `default` qoladi, `manual` ga hozircha o'tilmaydi (2026-12-05).
 
 **Hali javobsiz** (`docs/roadmap/next/00-umumiy.md`): palitra; "Olam" nomi band emasligi; MetroCity litsenziyasi yoki pullik to'plam; ochiq repo tarixidagi uchinchi tomon rasmlari (ishchi daraxtdan #21 da olib tashlangan, tarixda qolgan, qarang `qa-next.md` §1); "suv ostidagi stansiya" mavzusi.

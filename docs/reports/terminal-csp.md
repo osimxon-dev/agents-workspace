@@ -4,6 +4,7 @@ Branch `agent/terminal-csp`, papka `~/Desktop/olam-agents/quickfix`, 2026-12-05.
 
 ## Egasi qarori (2026-12-05)
 - **CSP:** (a) variant tanlandi, ya'ni ishlab chiqarishda `style-src 'self' 'unsafe-inline'`. Egasiga oldindan aytilgan edi: bu `docs/roadmap/next/02-ui.md` 5-bandidagi "Production CSP o'zgarmasin" qoidasini va `style.css` boshidagi izohni bekor qiladi.
+- **Egasi ko'rib chiqsin:** `docs/CONTRACT.md` §5 "Electron himoyasi" (`00-yagona-reja.md` bo'yicha hali kuchda) "qat'iy CSP" deydi. Uning nusxasi `promptlar/desktop/00-DESKTOP-SHARTNOMA.md` da ham bor. Bu PR'dan keyin CSP faqat uslublar bo'yicha bo'shatilgan, skript, tarmoq va embed qattiq qoladi. Shartnoma matni o'zgartirilmadi: bu egasining hujjati, kerak bo'lsa u istisno qatorini qo'shadi.
 - **Ruxsat rejimi:** standart `default` qoladi, hozircha `manual` ga o'tkazilmaydi (`docs/contract-requests/quickfix.md`, ochiq savol).
 
 ## Nima qilindi
