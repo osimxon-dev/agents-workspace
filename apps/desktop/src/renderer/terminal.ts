@@ -22,9 +22,8 @@ export interface TerminalPanel {
  * (Claude's `*-ansi` themes, git, test runners). Where a token exists it is used; green, blue and cyan have no token yet,
  * so they are fixed values chosen to read on the dark background. 256-colour and 24-bit colours (Claude's default
  * themes, including its orange) do not go through this table.
- * Known limit (docs/reports/quickfix.md, T4): xterm's DOM renderer applies every colour (and its font, cursor and
- * selection rules) through inline styles, which the page CSP (`style-src 'self'`) blocks. Until the owner picks a fix,
- * none of these colours is visible.
+ * xterm's DOM renderer applies every colour (and its font, cursor and selection rules) through inline styles, so the
+ * page CSP allows `style-src 'unsafe-inline'` (docs/reports/terminal-csp.md). Without it none of these colours shows.
  */
 export function terminalTheme(token: (name: string) => string): Record<string, string> {
   const v = (name: string, fallback: string): string => token(name).trim() || fallback;

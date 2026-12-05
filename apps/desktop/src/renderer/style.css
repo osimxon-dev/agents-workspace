@@ -1,5 +1,6 @@
 /* Minimal black layout: chat/team left, one pixel office right. One accent; red only for Stop and errors.
-   Text sizes: xs, sm, md, lg (tokens). No inline styles: the CSP forbids them. */
+   Text sizes: xs, sm, md, lg (tokens). No inline styles in our own code: they belong here. (The CSP
+   allows 'unsafe-inline' styles only because xterm's DOM renderer needs them for terminal colours.) */
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {

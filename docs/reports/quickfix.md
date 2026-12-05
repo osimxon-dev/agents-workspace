@@ -17,6 +17,8 @@ CSP ikkalasini ham bloklaydi. Natijada terminal matni faqat `body` rangini (oq) 
 
 **Nega oldin sezilmagan:** `electron.vite.config.ts` dagi `olam-dev-csp` plagini **faqat `pnpm dev` da** `style-src` ga `'unsafe-inline'` qo'shadi. Dev rejimda terminal to'g'ri ko'rinadi, yig'ilgan ilovada esa yo'q.
 
+**Yangilanish (2026-12-05):** egasi (a) variantni tanladi va u keyingi PR'da bajarildi. Yig'ilgan ilovada ranglar endi ko'rinadi, qarang [`terminal-csp.md`](terminal-csp.md).
+
 **Bu PR CSP'ni o'zgartirmadi.** Bu xavfsizlik qarori, egasiniki (`style.css` boshida "No inline styles: the CSP forbids them" deb yozilgan). `git diff origin/main -- apps/desktop/src/renderer/index.html` da CSP qatori o'zgarmagan, faqat dialog belgilanishi o'zgargan.
 
 **Variantlar** (CSP ikki joyda: `index.html` meta va dev uchun `olam-dev-csp`):
