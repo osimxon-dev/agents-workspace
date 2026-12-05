@@ -18,7 +18,7 @@ Yangi papkada Claude avval "Is this a project you created or one you trust?" deb
 - **UI:**
   - terminal panelining tepasida izoh chiqadi: "Claude ishga tushishdan oldin savol bermoqda (masalan, shu papkaga ishonasizmi). Terminalni bosing, ↑/↓ bilan tanlang va Enter bosing.";
   - ishchilar ro'yxatida faoliyat sifatida "terminalda javob kutyapti" yoziladi;
-  - ofisda "savol" pufagi ko'rinadi (mavjud `waiting_input` holati);
+  - ofisda "savol" pufagi ko'rinadi (mavjud `waiting_input` holati). Marker (`olam:startup`) asbob nomi bo'lmagani uchun personaj ostidagi yorliqda ko'rsatilmaydi;
   - matnlar uch tilda (uz/en/ru). Izoh yig'ilgan terminalda ko'rinmaydi va boshqa ishchi tanlanganda yo'qoladi.
 - **Shartnoma:** `packages/shared` ga faqat konstanta qo'shildi. Renderer uning nusxasini saqlaydi, chunki shared'dan qiymat import qilinsa zod renderer bundle'iga tushadi (`ZodError` 5 marta uchradi; nusxa bilan 0). Tenglikni test tekshiradi.
 
@@ -45,6 +45,11 @@ Yangi papkada Claude avval "Is this a project you created or one you trust?" deb
 
 Skrinshotda terminal oq va shrift proporsional, chunki bu branch PR #29 (CSP tuzatishi) dan oldingi `main` ustida.
 
+**Demo rejimda 1440x900 va 375px** (`AGENTS.md` talabi; yig'ilgan renderer, headless Chrome, `?still&startup`; claude ishlatilmadi). Yangi `?startup` demo parametri "Dilya" ishchisini shu holatda ko'rsatadi. Birinchi demo skrinshotda ofis yorlig'ida `olam:startup` xom holda chiqqan edi; shu topildi va tuzatildi. Ofis grafikasi kodda chizilgan: bundle'da PNG yo'q, proto papka ham yo'q.
+
+![1440x900: ro'yxat, ofisdagi savol pufagi, terminal ustidagi izoh](startup-prompt-shots/startup-1440.png)
+![375px: Ofis yorlig'i, terminal izohi](startup-prompt-shots/startup-375.png)
+
 ## Nima qilinmadi / cheklovlar
 - **Toza profildagi birinchi ishga tushirish ekrani** (mavzu tanlash, kirish) haqiqiyda sinalmadi: buning uchun yangi `HOME` kerak. Mexanizm bir xil (`SessionStart` yo'q), shuning uchun izoh chiqishi kutiladi. Lekin izoh matnida misol sifatida faqat papkaga ishonch aytilgan.
 - Chatdagi tizim qatori **inglizcha**. Main'dagi boshqa tizim qatorlari ham inglizcha, chunki chat matni saqlanadi va tarjima qilinmaydi. Tarjima qilish alohida ish.
@@ -53,5 +58,6 @@ Skrinshotda terminal oq va shrift proporsional, chunki bu branch PR #29 (CSP tuz
 - `docs/STATUS.md` yangilanmadi, chunki PR #29 uni o'zgartiradi. Ikkalasi birlashgandan keyin bitta qator qo'shiladi.
 
 ## Haqiqiy `claude` sarfi
+Eslatma: `AGENTS.md` (PR #30, shu ish davomida `main` ga qo'shilgan) haqiqiy `claude` ishga tushiradigan sinovlarni foydalanuvchi ruxsatisiz o'tkazishni taqiqlaydi. Quyidagi ikki ishga tushirish shu qoidani o'qishdan oldin qilingan; ikkalasida ham xabar yuborilmagan.
 - 1 ta ishga tushirish `script` orqali (15 s, ishonch ekranida to'xtadi).
 - 1 ta ishchi ilovada: ishonch ekrani, "Yes", boshlang'ich ekran. Xabar yuborilmadi.

@@ -3,6 +3,7 @@ import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, A
 import type { PlanInfo } from '@olam/shared';
 import { DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from './fixtures/demo';
 import type { ChatMsg } from './chatModel';
+import { STARTUP_PROMPT_TOOL } from './startup';
 
 export interface Bridge extends AgentsBridge {
   /** True when no Electron preload is present and fixtures are played instead. */
@@ -12,7 +13,9 @@ export interface Bridge extends AgentsBridge {
 function createDemoBridge(): Bridge {
   const listeners = new Set<(e: AgentEvent) => void>();
   let seq = 1;
-  let agents = DEMO_AGENTS.map((a) => ({ ...a }));
+  const startupParams = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+  // ?startup plays a worker whose Claude asks something in the terminal before it starts (folder trust).
+  let agents = DEMO_AGENTS.map((a) => (startupParams.has('startup') && a.name === 'Dilya' ? { ...a, status: 'waiting_input' as const, activity: { tool: STARTUP_PROMPT_TOOL } } : { ...a }));
   const emit = (e: AgentEvent): void => { for (const l of listeners) l(e); };
   const ts = (): string => new Date().toISOString();
   const typed = new Map<string, string>();

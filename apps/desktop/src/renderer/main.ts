@@ -42,7 +42,8 @@ function select(id: string | null, openTerminal = true): void {
 
 function paint(): void {
   const agents = store.list();
-  office.setAgents(agents);
+  // The startup marker is not a tool name: the office shows the question bubble and no label for it.
+  office.setAgents(agents.map((a) => (a.activity?.tool === STARTUP_PROMPT_TOOL ? { ...a, activity: undefined } : a)));
   office.setTasks(store.tasks());
   list.render(agents, selectedId);
   const a = selectedId ? store.get(selectedId) : undefined;
