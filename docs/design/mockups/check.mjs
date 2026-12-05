@@ -1,6 +1,6 @@
 // Opens every mockup in headless Chrome (DevTools protocol, no dependencies) and
 // checks: console errors, horizontal overflow, unnamed or unfocusable controls,
-// target size, the measurable room rules from promptlar/dizayn-v2, and the 7-step scenario.
+// target size, the measurable room rules from docs/design/README.md, and the 7-step scenario.
 // Usage: node check.mjs [screenshot-dir]
 import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
@@ -76,7 +76,7 @@ const AUDIT = `(() => {
   return [...new Set(out)];
 })()`;
 
-/* Measurable rules of 00-minimal-yonalish.md. Every rule reports what it found, so a pass is a count and not an opinion. */
+/* Measurable rules from the v2 minimal design (see docs/design/README.md and docs/roadmap/next/02-ui.md). Every rule reports what it found, so a pass is a count and not an opinion. */
 const RULES = `(() => {
   const visible = (el) => el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 0;
   const all = [...document.querySelectorAll('body *')].filter((el) => visible(el) && !el.closest('.mockbar, .skip, script'));
