@@ -11,6 +11,8 @@ export interface TerminalPanel {
   /** Show the terminal for this agent, or hide the panel for `null`. */
   open(id: string | null, title?: string): void;
   setTitle(title: string): void;
+  /** Shows how to answer a question Claude asks in the terminal before it starts (trust, first run). */
+  setStartupHint(show: boolean): void;
   relabel(): void;
   handleEvent(e: AgentEvent): void;
   /** Called when the user closes the panel. */
@@ -22,9 +24,8 @@ export interface TerminalPanel {
  * (Claude's `*-ansi` themes, git, test runners). Where a token exists it is used; green, blue and cyan have no token yet,
  * so they are fixed values chosen to read on the dark background. 256-colour and 24-bit colours (Claude's default
  * themes, including its orange) do not go through this table.
- * Known limit (docs/reports/quickfix.md, T4): xterm's DOM renderer applies every colour (and its font, cursor and
- * selection rules) through inline styles, which the page CSP (`style-src 'self'`) blocks. Until the owner picks a fix,
- * none of these colours is visible.
+ * xterm's DOM renderer applies every colour (and its font, cursor and selection rules) through inline styles, so the
+ * page CSP allows `style-src 'unsafe-inline'` (docs/reports/terminal-csp.md). Without it none of these colours shows.
  */
 export function terminalTheme(token: (name: string) => string): Record<string, string> {
   const v = (name: string, fallback: string): string => token(name).trim() || fallback;
@@ -49,6 +50,7 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
   const closeBtn = root.querySelector<HTMLButtonElement>('[data-term-close]')!;
   const host = root.querySelector<HTMLElement>('[data-term-host]')!;
   const errEl = root.querySelector<HTMLElement>('[data-term-error]')!;
+  const hintEl = root.querySelector<HTMLElement>('[data-term-hint]')!;
 
   let term: Terminal | null = null;
   let fit: FitAddon | null = null;
@@ -79,6 +81,7 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
     toggleBtn.setAttribute('aria-expanded', String(!collapsed));
     toggleBtn.setAttribute('aria-label', collapsed ? t('term.expand') : t('term.collapse'));
     closeBtn.setAttribute('aria-label', t('term.close'));
+    hintEl.textContent = t('term.startupHint');
     root.classList.toggle('collapsed', collapsed);
   };
 
@@ -106,6 +109,7 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
       currentId = id;
       lastSize = '';
       errEl.hidden = true;
+      hintEl.hidden = true;
       if (!id) { root.hidden = true; pending = null; onLayoutChange(); return; }
       root.hidden = false;
       titleEl.textContent = `${t('term.title')} · ${title ?? ''}`;
@@ -128,6 +132,7 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
       });
     },
     setTitle(title) { if (currentId) titleEl.textContent = `${t('term.title')} · ${title}`; },
+    setStartupHint(show) { hintEl.hidden = !show || !currentId; },
     relabel() { refreshButtons(); },
     handleEvent(e) {
       if (e.type !== 'terminal.data' || e.payload.id !== currentId || !term) return;

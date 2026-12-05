@@ -1,6 +1,7 @@
 // Text view of the office: summary line, and a list that always names every agent and its state (works without the canvas).
 import { summarize } from '@olam/world';
 import type { AgentSession } from '@olam/shared';
+import { STARTUP_PROMPT_TOOL } from './startup';
 import { getLocale, statusLabel, summaryText, t } from './i18n';
 
 export interface AgentListView {
@@ -44,7 +45,7 @@ export function mountAgentList(root: HTMLElement, onSelect: (id: string) => void
         const role = document.createElement('span'); role.className = 'agent-role'; role.textContent = t(`role.${a.role}`) === `role.${a.role}` ? a.role : t(`role.${a.role}`);
         const st = document.createElement('span'); st.className = 'agent-status'; st.textContent = statusLabel(a.status);
         b.append(nm, role, st);
-        const act = a.activity?.target ?? a.activity?.tool;
+        const act = a.activity?.tool === STARTUP_PROMPT_TOOL ? t('activity.startup') : a.activity?.target ?? a.activity?.tool;
         if (act) { const d = document.createElement('span'); d.className = 'agent-activity'; d.textContent = act; b.append(d); }
         b.addEventListener('click', () => onSelect(a.id));
         li.append(b);
