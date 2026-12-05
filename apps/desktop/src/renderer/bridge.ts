@@ -148,7 +148,7 @@ function createDemoBridge(): Bridge {
         if (plan) l({ v: 1, seq: ++seq, ts: ts(), type: 'plan.updated', payload: plan } as AgentEvent);
         for (const t of DEMO_TASKS) l({ v: 1, seq: ++seq, ts: ts(), type: 'task.updated', payload: { ...t } });
         if (params.get('perms') !== 'none') for (const p of perms) l({ v: 1, seq: ++seq, ts: ts(), type: 'permission.requested', payload: { ...p } });
-        if (!params.has('nolimit')) l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000, limitLeftPct: 62 } });
+        if (!params.has('nolimit')) l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000, limitLeftPct: 62, limits: { fiveHour: { leftPct: 77, resetsAt: new Date(Date.now() + 2 * 3600_000).toISOString() }, weekly: { leftPct: 62, resetsAt: new Date(Date.now() + 4 * 86_400_000).toISOString() } } } });
         else l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000 } });
       });
       start();
