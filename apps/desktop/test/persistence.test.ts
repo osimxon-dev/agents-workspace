@@ -222,21 +222,21 @@ describe('projects and settings', () => {
   it('settings: defaults, partial set, persistence; skipPermissions can never be turned on', async () => {
     const d = await dirs();
     const a = await appRun(d.db, d.data);
-    expect((await a.call('settings.get')).data).toEqual({ locale: 'uz', skipPermissions: false });
+    expect((await a.call('settings.get')).data).toEqual({ locale: 'uz', skipPermissions: false, permissionMode: 'default' });
     expect((await a.call('settings.set', { locale: 'ru' })).ok).toBe(true);
     expect((await a.call('settings.set', {})).ok).toBe(true);
-    expect((await a.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false });
+    expect((await a.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false, permissionMode: 'default' });
     const bad = await a.call('settings.set', { skipPermissions: true });
     expect(bad.ok).toBe(false);
     expect(bad.error?.code).toBe('validation');
     expect((await a.call('settings.set', { locale: 'xx' })).error?.code).toBe('validation');
-    expect((await a.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false });
+    expect((await a.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false, permissionMode: 'default' });
     await a.close();
     const b = await appRun(d.db, d.data);
     cleanups.push(b.close);
-    expect((await b.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false });
+    expect((await b.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false, permissionMode: 'default' });
   });
-  it('even if the database says skipPermissions=true, spawn and resume argv never carry a permission flag', async () => {
+  it('even if the database says skipPermissions=true, spawn and resume argv never carry a prompt-skipping flag', async () => {
     const d = await dirs();
     const a = await appRun(d.db, d.data);
     a.store.setSettings({ skipPermissions: true });
@@ -245,7 +245,12 @@ describe('projects and settings', () => {
     const b = await appRun(d.db, d.data);
     cleanups.push(b.close);
     await b.manager.resume(w.id);
-    for (const p of [...a.sp.ptys, ...b.sp.ptys]) expect(p.args.join(' ')).not.toMatch(/dangerously|skip-permissions|bypass|permission-mode/i);
+    for (const p of [...a.sp.ptys, ...b.sp.ptys]) {
+      expect(p.args.join(' ')).not.toMatch(/dangerously|skip-permissions|bypass/i);
+      // The one permission flag there is: the mode in which Claude asks (T1).
+      expect(p.args.filter((x) => x === '--permission-mode')).toHaveLength(1);
+      expect(p.args[p.args.indexOf('--permission-mode') + 1]).toBe('default');
+    }
   });
 });
 

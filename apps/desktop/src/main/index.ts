@@ -1,8 +1,9 @@
 // Main process shell (CONTRACT §5). IPC handlers, storage and tools are added by 04.
+import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { AgentEvent } from '@olam/shared';
-import { app, BrowserWindow, dialog, ipcMain, session } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
 import { AgentManager } from './agents/manager.js';
 import { broadcast, registerAgentIpc } from './agents/ipc.js';
 import { SqliteStore } from './store.js';
@@ -85,6 +86,14 @@ void app.whenReady().then(async () => {
     store,
     log: logger,
     doctor: doctorChecks,
+    // Selects olam.log in the file manager. Before the first line is written there is no file yet: open its folder instead.
+    openLogs: async () => {
+      const file = logger?.file;
+      if (!file) throw new Error('no log file');
+      if (existsSync(file)) { shell.showItemInFolder(file); return; }
+      const err = await shell.openPath(dirname(file));
+      if (err) throw new Error(err);
+    },
     pickFolder: async () => {
       const parent = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
       const opts = { properties: ['openDirectory' as const], title: 'Choose a project folder' };

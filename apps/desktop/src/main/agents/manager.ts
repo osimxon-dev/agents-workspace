@@ -2,9 +2,10 @@
 import { randomUUID } from 'node:crypto';
 import { readdir, realpath, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import {
-  agentCommands, statusForHook, type AgentCommandInput, type AgentEvent, type AgentSession, type AgentStatus,
+  agentCommands, statusForHook, type AgentCommandInput, type AgentErrorReason, type AgentEvent, type AgentSession, type AgentStatus,
+  type WorkerPermissionMode,
 } from '@olam/shared';
 import { cleanEnv } from './env.js';
 import {
@@ -18,8 +19,17 @@ import { nudgeLine, startTeamServer, teamApi, teamSystemPrompt, teamUpdateLine, 
 import { BoardError, TaskBoard } from './teamBoard.js';
 import { LIMITS, TeamGuard, type NoticeKind } from './teamLimits.js';
 
+/**
+ * A refusal the user may see. `message` is short technical English (for logs and tests); `reason` + `detail` let the UI
+ * say it in the user's language (for example the full path of a folder that does not exist).
+ */
 export class AgentError extends Error {
-  constructor(readonly code: 'validation' | 'not_found' | 'conflict' | 'internal', message: string) { super(message); }
+  constructor(
+    readonly code: 'validation' | 'not_found' | 'conflict' | 'internal',
+    message: string,
+    readonly reason?: AgentErrorReason,
+    readonly detail?: string,
+  ) { super(message); }
 }
 
 export interface ManagerOptions {
@@ -48,6 +58,8 @@ export interface ManagerOptions {
   /** Is this folder inside a git repository? (tests replace it; revert is only allowed in a git project) */
   gitCheck?: (cwd: string) => Promise<boolean>;
   claudeBin?: string;
+  /** `--permission-mode` for workers when there is no store (tests). With a store, its `permissionMode` setting wins. Default `default`. */
+  permissionMode?: WorkerPermissionMode;
   env?: NodeJS.ProcessEnv;
   cols?: number;
   rows?: number;
@@ -100,14 +112,17 @@ async function claudeTranscriptExists(sessionId: string): Promise<boolean> {
   return false;
 }
 
-/** realpath of an existing directory, or a `not_found` error that names only the folder, not the full path. */
+/**
+ * realpath of an existing directory, or a `not_found` error. The message names only the folder (it may end up in a log);
+ * `detail` holds the full path that was tried, which the UI shows to the user.
+ */
 export async function resolveFolder(path: string): Promise<string> {
   try {
     const real = await realpath(path);
     if (!(await stat(real)).isDirectory()) throw new Error('not a directory');
     return real;
   } catch {
-    throw new AgentError('not_found', `project folder not found: ${basename(path)}`);
+    throw new AgentError('not_found', `project folder not found: ${basename(path)}`, 'folder_not_found', resolve(path));
   }
 }
 
@@ -185,13 +200,13 @@ export class AgentManager {
     if (!chat) throw new AgentError('internal', 'team chat is not available');
     if (mode === 'command') {
       const coordinator = this.list().find((a) => a.isCoordinator);
-      if (!coordinator) throw new AgentError('validation', "there is no coordinator: start a worker with the role 'coordinator' first");
+      if (!coordinator) throw new AgentError('validation', "there is no coordinator: start a worker with the role 'coordinator' first", 'no_coordinator');
       if (to !== 'all' && to !== coordinator.id) throw new AgentError('validation', 'a command goes to the coordinator');
-      if (!this.live.has(coordinator.id)) throw new AgentError('conflict', 'the coordinator is not running: resume it first');
-      try { chat.board.startDraft(); } catch (e) { throw new AgentError('conflict', e instanceof Error ? e.message : 'a plan is already active'); }
+      if (!this.live.has(coordinator.id)) throw new AgentError('conflict', 'the coordinator is not running: resume it first', 'coordinator_stopped');
+      try { chat.board.startDraft(); } catch (e) { throw new AgentError('conflict', e instanceof Error ? e.message : 'a plan is already active', 'plan_active'); }
       return chat.fromUser(text, coordinator.id, 'command');
     }
-    if (to !== 'all' && !this.list().some((a) => a.id === to)) throw new AgentError('not_found', `no such agent ${to}`);
+    if (to !== 'all' && !this.list().some((a) => a.id === to)) throw new AgentError('not_found', `no such agent ${to}`, 'agent_gone');
     return chat.fromUser(text, to);
   }
 
@@ -311,19 +326,19 @@ export class AgentManager {
 
   private checkCapacity(): void {
     const max = this.opts.maxWorkers ?? LIMITS.maxWorkers;
-    if (this.live.size >= max) throw new AgentError('conflict', `at most ${max} workers can run at once (memory). Stop one first.`);
+    if (this.live.size >= max) throw new AgentError('conflict', `at most ${max} workers can run at once (memory). Stop one first.`, 'too_many_workers', String(max));
   }
 
   /** Continues a saved session with `claude --resume <id>` in its original folder. The id stays the same. */
   async resume(sessionId: string): Promise<AgentSession> {
     if (!this.hook) throw new AgentError('internal', 'hook server is not running');
-    if (this.live.has(sessionId)) throw new AgentError('conflict', 'this worker is already running');
+    if (this.live.has(sessionId)) throw new AgentError('conflict', 'this worker is already running', 'already_running');
     this.checkCapacity();
     const saved = this.opts.store?.getSession(sessionId);
-    if (!saved) throw new AgentError('not_found', `no saved worker ${sessionId}`);
+    if (!saved) throw new AgentError('not_found', `no saved worker ${sessionId}`, 'agent_gone');
     const projectPath = await this.checkProject(saved.projectPath);
     const exists = await (this.opts.transcriptExists ?? claudeTranscriptExists)(sessionId);
-    if (!exists) throw new AgentError('not_found', 'Claude has no conversation saved for this worker (nothing was ever sent to it), so it cannot be resumed');
+    if (!exists) throw new AgentError('not_found', 'Claude has no conversation saved for this worker (nothing was ever sent to it), so it cannot be resumed', 'no_transcript');
     const session = toSession({ ...saved, projectPath }, 'starting');
     return this.launch(session, ['--resume', sessionId], saved.role !== 'worker');
   }
@@ -333,9 +348,11 @@ export class AgentManager {
     if (!hook) throw new AgentError('internal', 'hook server is not running');
     const { id, projectPath, role } = session;
     const { settingsPath, dir } = await writeSessionSettings({ dir: this.opts.dataDir, sessionId: id, port: hook.port, token: hook.token });
-    // No shell and no user text in a command line except as separate argv items. No permission flags, ever
-    // (the `skipPermissions` setting is stored but never turned into a flag).
-    const args = [...sessionArgs, '--settings', settingsPath];
+    // No shell and no user text in a command line except as separate argv items. The only permission flag is
+    // `--permission-mode` with a mode in which Claude still asks (owner's decision: `default`). Nothing that skips
+    // prompts, ever: the `skipPermissions` setting is stored but never turned into a flag.
+    const mode = this.opts.store?.getSettings().permissionMode ?? this.opts.permissionMode ?? 'default';
+    const args = [...sessionArgs, '--permission-mode', mode, '--settings', settingsPath];
     if (this.team && this.opts.teamMcpPath) {
       const mcpPath = join(dir, 'mcp.json');
       // The token is in this 0600 file (not in argv, so not in `ps`).
@@ -354,7 +371,8 @@ export class AgentManager {
       });
     } catch (e) {
       await removeSessionDir(dir);
-      throw new AgentError('internal', `could not start claude: ${e instanceof Error ? e.message : String(e)}`);
+      const why = e instanceof Error ? e.message : String(e);
+      throw new AgentError('internal', `could not start claude: ${why}`, 'claude_not_started', why.slice(0, 200));
     }
     const entry: Live = { session, pty, dir, replay: '', removed: false, killRequested: false, replaySeq: 0, ready: false, nudgeDue: 0, awaitingTurn: false, lastInputAt: 0, readyAt: 0, lastNudgeAt: 0, teamNudge: false };
     if (this.chat) {
@@ -380,7 +398,7 @@ export class AgentManager {
     const entry = this.live.get(id);
     if (entry) { entry.killRequested = true; entry.pty.kill(); return; }
     const saved = this.opts.store?.getSession(id);
-    if (!saved?.active) throw new AgentError('not_found', `no such agent ${id}`);
+    if (!saved?.active) throw new AgentError('not_found', `no such agent ${id}`, 'agent_gone');
     this.opts.store?.deactivate(id, 'killed');
     this.opts.emit(this.build('agent.removed', { id, reason: 'killed' }));
   }
@@ -430,7 +448,7 @@ export class AgentManager {
   // ---- internals ----
   private get(id: string): Live {
     const entry = this.live.get(id);
-    if (!entry) throw new AgentError('not_found', `no such agent ${id}`);
+    if (!entry) throw new AgentError('not_found', `no such agent ${id}`, 'agent_gone');
     return entry;
   }
 
@@ -538,7 +556,7 @@ export class AgentManager {
   /** `permission.answer` from the UI. */
   answerPermission(requestId: string, allow: boolean): void {
     const p = this.pending.get(requestId);
-    if (!p) throw new AgentError('not_found', 'this permission request is no longer waiting (it was answered, timed out or the worker ended)');
+    if (!p) throw new AgentError('not_found', 'this permission request is no longer waiting (it was answered, timed out or the worker ended)', 'permission_closed');
     p.settle(allow ? 'allow' : 'deny', 'user');
   }
 

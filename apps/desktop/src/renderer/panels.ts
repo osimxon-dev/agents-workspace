@@ -1,6 +1,8 @@
 // One dialog, three views: permissions, changes, system check. Everything the user decides here lives in one place, not in the chat.
+import type { AgentErrorInfo } from '@olam/shared';
 import type { ChangeInfoT, DoctorCheckT } from './types';
 import type { Bridge } from './bridge';
+import { errorText } from './errors';
 import type { AgentStore } from './store';
 import { diffStats, parseDiff, shortPath } from './diff';
 import { t } from './i18n';
@@ -37,16 +39,18 @@ export function createPanels(dlg: HTMLDialogElement, bridge: Bridge, store: Agen
   let seenChangeVersion = -1;
   // changes view state
   let changes: { git: boolean; warning?: string; list: ChangeInfoT[] } | null = null;
-  let changesError = '';
+  // Errors are kept as main sent them and turned into text when drawn, so a language switch re-translates them.
+  let changesError: AgentErrorInfo | null = null;
   let pending: { items: ChangeInfoT[]; sessionId: string } | null = null;
   let revertNote = '';
   // doctor view state
   let checks: DoctorCheckT[] | null = null;
   let doctorBusy = false;
-  let doctorError = '';
+  let doctorError: AgentErrorInfo | null = null;
+  let logError: AgentErrorInfo | null = null;
   const explained = new Set<string>();
   // permission view state
-  const permError = new Map<string, string>();
+  const permError = new Map<string, AgentErrorInfo>();
 
   closeBtn.addEventListener('click', () => api.close());
   dlg.addEventListener('close', () => { kind = null; });
@@ -68,14 +72,14 @@ export function createPanels(dlg: HTMLDialogElement, bridge: Bridge, store: Agen
         const actions = el('div', 'row-actions');
         const answer = (allow: boolean): void => {
           void bridge.invoke('permission.answer', { requestId: r.requestId, allow }).then((res) => {
-            if (!res.ok) { permError.set(r.requestId, res.error.message); render(); }
+            if (!res.ok) { permError.set(r.requestId, res.error); render(); }
           });
         };
         actions.append(button(t('perm.allow'), 'primary', () => answer(true)), button(t('perm.deny'), 'danger', () => answer(false)));
         li.append(actions);
       } else li.append(el('p', 'muted', t('perm.terminalOnly')));
       const err = permError.get(r.requestId);
-      if (err) { const p = el('p', 'form-error', t('perm.error', { msg: err })); p.setAttribute('role', 'alert'); li.append(p); }
+      if (err) { const p = el('p', 'form-error', t('perm.error', { msg: errorText(err) })); p.setAttribute('role', 'alert'); li.append(p); }
       ul.append(li);
     }
     wrap.append(ul);
@@ -85,8 +89,8 @@ export function createPanels(dlg: HTMLDialogElement, bridge: Bridge, store: Agen
   async function loadChanges(): Promise<void> {
     seenChangeVersion = store.changeVersion();
     const r = await bridge.invoke('change.list', {});
-    if (!r.ok) { changesError = r.error.message; changes = null; }
-    else { changesError = ''; changes = { git: r.data.git, ...(r.data.warning ? { warning: r.data.warning } : {}), list: r.data.changes }; }
+    if (!r.ok) { changesError = r.error; changes = null; }
+    else { changesError = null; changes = { git: r.data.git, ...(r.data.warning ? { warning: r.data.warning } : {}), list: r.data.changes }; }
     if (kind === 'changes') render();
   }
 
@@ -94,7 +98,7 @@ export function createPanels(dlg: HTMLDialogElement, bridge: Bridge, store: Agen
     title.textContent = t('changes.title');
     if (pending) { renderConfirm(); return; }
     const wrap = el('div', 'panel-section');
-    if (changesError) { const p = el('p', 'form-error', t('changes.loadError', { msg: changesError })); p.setAttribute('role', 'alert'); wrap.append(p); }
+    if (changesError) { const p = el('p', 'form-error', t('changes.loadError', { msg: errorText(changesError) })); p.setAttribute('role', 'alert'); wrap.append(p); }
     if (!changes) { body.replaceChildren(wrap); return; }
     if (!changes.git) wrap.append(el('p', 'notice', changes.warning ?? t('changes.nogit')));
     if (revertNote) wrap.append(el('p', 'notice', revertNote));
@@ -179,7 +183,7 @@ export function createPanels(dlg: HTMLDialogElement, bridge: Bridge, store: Agen
     const go = button(t('changes.confirm'), 'danger', () => {
       go.disabled = true;
       void bridge.invoke('change.revert', { sessionId: p.sessionId, paths: p.items.map((c) => c.path), force: !!forceBox?.checked }).then(async (r) => {
-        if (!r.ok) { err.textContent = t('changes.error', { msg: r.error.message }); err.hidden = false; go.disabled = false; return; }
+        if (!r.ok) { err.textContent = t('changes.error', { msg: errorText(r.error) }); err.hidden = false; go.disabled = false; return; }
         const skipped = r.data.conflicts;
         revertNote = skipped.length ? t('changes.skipped', { list: skipped.map(shortPath).join(', ') }) : t('changes.done', { n: p.items.length });
         pending = null;
@@ -192,11 +196,11 @@ export function createPanels(dlg: HTMLDialogElement, bridge: Bridge, store: Agen
   }
 
   async function runDoctor(): Promise<void> {
-    doctorBusy = true; doctorError = '';
+    doctorBusy = true; doctorError = null;
     if (kind === 'doctor') render();
     const r = await bridge.invoke('doctor.run', {});
     doctorBusy = false;
-    if (r.ok) checks = r.data.checks; else doctorError = r.error.message;
+    if (r.ok) checks = r.data.checks; else doctorError = r.error;
     if (kind === 'doctor') render();
   }
 
@@ -205,8 +209,20 @@ export function createPanels(dlg: HTMLDialogElement, bridge: Bridge, store: Agen
     const wrap = el('div', 'panel-section');
     const run = button(doctorBusy ? t('doctor.running') : t('doctor.run'), '', () => { void runDoctor(); });
     run.disabled = doctorBusy;
-    wrap.append(run);
-    if (doctorError) { const p = el('p', 'form-error', t('doctor.error', { msg: doctorError })); p.setAttribute('role', 'alert'); wrap.append(p); }
+    // The error log (<userData>/logs/olam.log), shown in the file manager: what to attach to a bug report.
+    const openLog = button(t('doctor.openLog'), '', () => {
+      openLog.disabled = true;
+      void bridge.invoke('logs.open', {}).then((r) => {
+        logError = r.ok ? null : r.error;
+        openLog.disabled = false;
+        if (kind === 'doctor') render();
+      });
+    });
+    const head = el('div', 'doctor-actions');
+    head.append(run, openLog);
+    wrap.append(head);
+    if (doctorError) { const p = el('p', 'form-error', t('doctor.error', { msg: errorText(doctorError) })); p.setAttribute('role', 'alert'); wrap.append(p); }
+    if (logError) { const p = el('p', 'form-error', t('doctor.openLogError', { msg: errorText(logError) })); p.setAttribute('role', 'alert'); wrap.append(p); }
     const ul = el('ul', 'plain-list');
     for (const c of checks ?? []) {
       const li = el('li', 'check-row');

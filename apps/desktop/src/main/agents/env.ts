@@ -8,6 +8,9 @@ export function cleanEnv(source: NodeJS.ProcessEnv): Record<string, string> {
     if (value === undefined || DROP.test(key)) continue;
     out[key] = value;
   }
+  // The pty is xterm.js: 256 colours and 24-bit colour both render. Without COLORTERM, colour detection (supports-color)
+  // stops at 256 colours, so Claude's RGB colours are rounded to the nearest palette entry.
   out['TERM'] = 'xterm-256color';
+  out['COLORTERM'] = 'truecolor';
   return out;
 }
