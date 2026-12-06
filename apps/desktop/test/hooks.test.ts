@@ -10,7 +10,7 @@ let server: HookServer | null = null;
 afterEach(async () => { await server?.close(); server = null; });
 
 const post = (s: HookServer, path: string, body: string, headers: Record<string, string> = {}) =>
-  fetch(`http://127.0.0.1:${s.port}${path}`, { method: 'POST', body, headers: { 'x-olam-token': s.token, ...headers } });
+  fetch(`http://127.0.0.1:${s.port}${path}`, { method: 'POST', body, headers: { 'x-agentlounge-token': s.token, ...headers } });
 
 describe('hook server', () => {
   it('delivers a valid hook and returns the handler JSON', async () => {
@@ -24,7 +24,7 @@ describe('hook server', () => {
   it('rejects a wrong or missing token without calling the handler', async () => {
     let called = false;
     server = await startHookServer(() => { called = true; });
-    expect((await post(server, `/${SID}/Stop`, '{}', { 'x-olam-token': 'nope' })).status).toBe(403);
+    expect((await post(server, `/${SID}/Stop`, '{}', { 'x-agentlounge-token': 'nope' })).status).toBe(403);
     expect((await fetch(`http://127.0.0.1:${server.port}/${SID}/Stop`, { method: 'POST', body: '{}' })).status).toBe(403);
     expect(called).toBe(false);
   });
@@ -32,10 +32,10 @@ describe('hook server', () => {
     server = await startHookServer(() => ({}));
     expect((await post(server, '/not-a-uuid/Stop', '{}')).status).toBe(404);
     expect((await post(server, `/${SID}/Nope`, '{}')).status).toBe(404);
-    expect((await fetch(`http://127.0.0.1:${server.port}/${SID}/Stop`, { headers: { 'x-olam-token': server.token } })).status).toBe(404);
+    expect((await fetch(`http://127.0.0.1:${server.port}/${SID}/Stop`, { headers: { 'x-agentlounge-token': server.token } })).status).toBe(404);
     // fetch() will not let us set Host, so use a raw request
     const status = await new Promise<number>((resolve, reject) => {
-      const r = request({ host: '127.0.0.1', port: server!.port, path: `/${SID}/Stop`, method: 'POST', headers: { host: 'evil.example', 'x-olam-token': server!.token } }, (res) => { res.resume(); resolve(res.statusCode ?? 0); });
+      const r = request({ host: '127.0.0.1', port: server!.port, path: `/${SID}/Stop`, method: 'POST', headers: { host: 'evil.example', 'x-agentlounge-token': server!.token } }, (res) => { res.resume(); resolve(res.statusCode ?? 0); });
       r.on('error', reject); r.end('{}');
     });
     expect(status).toBe(403);
@@ -59,7 +59,7 @@ describe('hook server', () => {
 
 describe('session settings', () => {
   it('writes one hook per event, token only in a 0600 header file, never in settings.json', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'olam-'));
+    const dir = await mkdtemp(join(tmpdir(), 'agentlounge-'));
     const { settingsPath, dir: sdir } = await writeSessionSettings({ dir, sessionId: SID, port: 4567, token: 'secrettoken123' });
     const text = await readFile(settingsPath, 'utf8');
     const json = JSON.parse(text) as { hooks: Record<string, { hooks: { command: string }[] }[]> };

@@ -1,11 +1,11 @@
 // Mounts the shared office on one canvas that always fills its container.
-import { OfficeRenderer, Scene, hitTest, layoutFor, type AssetPack, type BoardTask, type Layout } from '@olam/world';
-import type { AgentSession } from '@olam/shared';
+import { OfficeRenderer, Scene, hitTest, layoutFor, type AssetPack, type BoardTask, type Layout } from '@agentlounge/world';
+import type { AgentSession } from '@agentlounge/shared';
 import { loadAssets } from './assets';
 
 /** Diagnostics for `?perf` (frame times, status-change latency). Off unless the URL asks for it. */
 export interface PerfLog { frames: number[]; latency: { id: string; status: string; ms: number; seated: boolean }[]; assets: string }
-declare global { interface Window { __olamPerf?: PerfLog } }
+declare global { interface Window { __agentloungePerf?: PerfLog } }
 
 export interface OfficeView {
   setAgents(agents: readonly AgentSession[]): void;
@@ -29,7 +29,7 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
   let assets: AssetPack | null = null;
   const perf = location.search.includes('perf');
   const log: PerfLog = { frames: [], latency: [], assets: 'pending' };
-  if (perf) window.__olamPerf = log;
+  if (perf) window.__agentloungePerf = log;
   // status changes waiting for the first frame that draws them
   const pending = new Map<string, { status: string; t: number; seatedAtChange: boolean }>();
   const lastStatus = new Map<string, string>();

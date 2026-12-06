@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, mkdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type AgentEvent } from '@olam/shared';
+import { type AgentEvent } from '@agentlounge/shared';
 import { expect } from 'vitest';
 import { registerAgentIpc } from '../src/main/agents/ipc.js';
 import { AgentManager } from '../src/main/agents/manager.js';
@@ -18,16 +18,16 @@ export const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout
 export const FAST = { typingQuietMs: 60, readySettleMs: 20, enterDelayMs: 10, turnTimeoutMs: 400, nudgeMinMs: 0 };
 
 export async function setup(db?: string, extra: { timing?: Partial<typeof FAST & { startupPromptMs: number }>; maxWorkers?: number; permissionWaitMs?: number; gitCheck?: (cwd: string) => Promise<boolean> } = {}) {
-  const root = await mkdtemp(join(tmpdir(), 'olam-chat-'));
+  const root = await mkdtemp(join(tmpdir(), 'agentlounge-chat-'));
   const proj = join(root, 'proj'); await mkdir(proj);
-  const store = new SqliteStore(db ?? join(root, 'olam.db'));
+  const store = new SqliteStore(db ?? join(root, 'agentlounge.db'));
   const sp = fakeSpawner();
   const events: AgentEvent[] = [];
   const manager = new AgentManager({ dataDir: join(root, 's'), spawnPty: sp.spawn, store, emit: (e) => events.push(e), env: { PATH: '/bin' }, transcriptExists: async () => true, teamMcpPath: MCP, mcpCommand: process.execPath, timing: { ...FAST, ...extra.timing }, ...(extra.maxWorkers ? { maxWorkers: extra.maxWorkers } : {}), ...(extra.permissionWaitMs ? { permissionWaitMs: extra.permissionWaitMs } : {}), ...(extra.gitCheck ? { gitCheck: extra.gitCheck } : {}) });
   await manager.start();
   const handlers = new Map<string, (e: unknown, i: unknown) => Promise<Res>>();
   registerAgentIpc({ handle: (c, l) => { handlers.set(c, l as never); } }, manager, { store, doctor: async () => [{ id: 'claude_installed', ok: true, detail: 'fake' }] });
-  const call = (c: string, i: unknown = {}): Promise<Res> => handlers.get(`olam:${c}`)!(own, i);
+  const call = (c: string, i: unknown = {}): Promise<Res> => handlers.get(`agentlounge:${c}`)!(own, i);
   cleanups.push(async () => { await manager.dispose(); try { store.close(); } catch { /* closed by the test */ } });
   /** Posts a hook like the curl in the session's settings file does. */
   const hook = async (pty: FakePty, id: string, event: string, payload: object = {}): Promise<unknown> => {
@@ -36,7 +36,7 @@ export async function setup(db?: string, extra: { timing?: Partial<typeof FAST &
     const url = /(http:\/\/127\.0\.0\.1:\d+\/\S+?)(?: \|\||\s>|$)/.exec(cmd)![1]!;
     const token = (await readFile(/-H @"([^"]+)"/.exec(cmd)![1]!, 'utf8')).split(': ')[1]!.trim();
     expect(url).toContain(id);
-    const res = await fetch(url, { method: 'POST', body: JSON.stringify(payload), headers: { 'x-olam-token': token } });
+    const res = await fetch(url, { method: 'POST', body: JSON.stringify(payload), headers: { 'x-agentlounge-token': token } });
     return (await res.json()) as unknown;
   };
   /** Minimal MCP client over stdio against the real resources/team-mcp.cjs, configured from the agent's own --mcp-config file. */
@@ -73,5 +73,5 @@ export async function idle(t: Awaited<ReturnType<typeof setup>>, pty: FakePty, i
   await t.hook(pty, id, 'Stop');
   await wait(FAST.readySettleMs + 10);
 }
-export const nudges = (pty: FakePty): string[] => pty.written.filter((w) => w.startsWith('[Olam]'));
+export const nudges = (pty: FakePty): string[] => pty.written.filter((w) => w.startsWith('[AgentLounge]'));
 

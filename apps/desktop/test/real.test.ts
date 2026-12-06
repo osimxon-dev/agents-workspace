@@ -1,31 +1,31 @@
-// REAL `claude` check of the permissions center, change tracking and usage feed. Skipped unless OLAM_REAL=1 (it spends a little
-// of the Claude limit: one session, three one-line prompts). node-pty must be built for plain Node: set OLAM_NODE_PTY to such a
+// REAL `claude` check of the permissions center, change tracking and usage feed. Skipped unless AGENTLOUNGE_REAL=1 (it spends a little
+// of the Claude limit: one session, three one-line prompts). node-pty must be built for plain Node: set AGENTLOUNGE_NODE_PTY to such a
 // copy (for example spikes/claude-cli/node_modules/node-pty of a checkout where `npm i` was run).
-//   OLAM_REAL=1 OLAM_NODE_PTY=/path/to/node-pty corepack pnpm exec vitest run test/real.test.ts
+//   AGENTLOUNGE_REAL=1 AGENTLOUNGE_NODE_PTY=/path/to/node-pty corepack pnpm exec vitest run test/real.test.ts
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { chmod, mkdtemp, readdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentEvent } from '@olam/shared';
+import type { AgentEvent } from '@agentlounge/shared';
 import { describe, expect, it } from 'vitest';
 import { AgentManager } from '../src/main/agents/manager.js';
 import type { SpawnPty } from '../src/main/agents/pty.js';
 import { SqliteStore } from '../src/main/store.js';
 
-const real = process.env['OLAM_REAL'] === '1' && !!process.env['OLAM_NODE_PTY'];
+const real = process.env['AGENTLOUNGE_REAL'] === '1' && !!process.env['AGENTLOUNGE_NODE_PTY'];
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const strip = (s: string): string => s.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07/g, '');
 
 describe.skipIf(!real)('real claude: permissions, changes, usage', () => {
   it('allow, deny and timeout through the hook; the change list and revert; the status line feed', async () => {
-    const pty = createRequire(import.meta.url)(process.env['OLAM_NODE_PTY']!) as typeof import('node-pty');
+    const pty = createRequire(import.meta.url)(process.env['AGENTLOUNGE_NODE_PTY']!) as typeof import('node-pty');
     const spawnPty: SpawnPty = (file, args, o) => {
       const p = pty.spawn(file, args, { name: 'xterm-256color', cols: o.cols, rows: o.rows, cwd: o.cwd, env: o.env });
       return { pid: p.pid, write: (d) => p.write(d), resize: (c, r) => p.resize(c, r), kill: () => p.kill(), onData: (cb) => { p.onData(cb); }, onExit: (cb) => { p.onExit((e) => cb(e)); } };
     };
-    const root = await mkdtemp(join(tmpdir(), 'olam-real-'));
+    const root = await mkdtemp(join(tmpdir(), 'agentlounge-real-'));
     const proj = await realpath(await mkdtemp(join(root, 'p-')));
     execFileSync('git', ['init', '-q'], { cwd: proj });
     // This machine's Claude starts in "auto mode" (no permission prompts). The check needs the normal prompts, so the wrapper forces them.
@@ -35,7 +35,7 @@ describe.skipIf(!real)('real claude: permissions, changes, usage', () => {
     let screen = ''; let trusted = false;
     const hooks: string[] = []; const statusKeys = new Set<string>();
     const manager = new AgentManager({
-      dataDir: join(root, 's'), spawnPty, store: new SqliteStore(join(root, 'olam.db')), permissionWaitMs: 20_000, claudeBin: bin,
+      dataDir: join(root, 's'), spawnPty, store: new SqliteStore(join(root, 'agentlounge.db')), permissionWaitMs: 20_000, claudeBin: bin,
       emit: (e) => { events.push({ ...e, at: Date.now() - t0 } as never); if (e.type === 'terminal.data') screen = (screen + strip(e.payload.data)).slice(-4000); },
       onHookRaw: (_id, ev, payload) => { hooks.push(`${((Date.now() - t0) / 1000).toFixed(1)}s ${ev}${payload.tool_name ? `:${payload.tool_name}` : ''}`); if (ev === 'StatusLine') for (const k of Object.keys(payload)) statusKeys.add(k); },
     });
@@ -74,7 +74,7 @@ describe.skipIf(!real)('real claude: permissions, changes, usage', () => {
       await idleAfter(2);
       expect(existsSync(join(proj, 'deny.txt'))).toBe(false);
 
-      // 3. timeout: nobody answers; after 20 s Olam gives up and Claude must show its own prompt in the terminal
+      // 3. timeout: nobody answers; after 20 s AgentLounge gives up and Claude must show its own prompt in the terminal
       say('Create a file called late.txt containing the word late. Do nothing else.');
       await until('permission request 3', 120_000, () => asks().length >= 3);
       await until('timeout', 40_000, () => events.some((e) => e.type === 'permission.resolved' && e.payload.by === 'timeout'));
@@ -103,7 +103,7 @@ describe.skipIf(!real)('real claude: permissions, changes, usage', () => {
   }, 600_000);
 
   it('3 real idle workers (no prompts, no limit spent): memory of the process trees, and a real SIGKILL of a worker that runs a task', async () => {
-    const pty = createRequire(import.meta.url)(process.env['OLAM_NODE_PTY']!) as typeof import('node-pty');
+    const pty = createRequire(import.meta.url)(process.env['AGENTLOUNGE_NODE_PTY']!) as typeof import('node-pty');
     const screens = new Map<string, string>(); const trusted = new Set<string>();
     const events: AgentEvent[] = []; const starts = new Set<string>();
     let manager!: AgentManager;
@@ -111,11 +111,11 @@ describe.skipIf(!real)('real claude: permissions, changes, usage', () => {
       const p = pty.spawn(file, args, { name: 'xterm-256color', cols: o.cols, rows: o.rows, cwd: o.cwd, env: o.env });
       return { pid: p.pid, write: (d) => p.write(d), resize: (c, r) => p.resize(c, r), kill: () => p.kill(), onData: (cb) => { p.onData(cb); }, onExit: (cb) => { p.onExit((e) => cb(e)); } };
     };
-    const root = await mkdtemp(join(tmpdir(), 'olam-real3-'));
+    const root = await mkdtemp(join(tmpdir(), 'agentlounge-real3-'));
     const proj = await realpath(await mkdtemp(join(root, 'p-')));
     const MCP = new URL('../resources/team-mcp.cjs', import.meta.url).pathname;
     manager = new AgentManager({
-      dataDir: join(root, 's'), spawnPty, store: new SqliteStore(join(root, 'olam.db')), teamMcpPath: MCP,
+      dataDir: join(root, 's'), spawnPty, store: new SqliteStore(join(root, 'agentlounge.db')), teamMcpPath: MCP,
       // nudges would start real model turns (and spend limit): hold them back for the whole test
       timing: { typingQuietMs: 3_600_000 },
       emit: (e) => { events.push(e); if (e.type === 'terminal.data') screens.set(e.payload.id, (screens.get(e.payload.id) ?? '') + strip(e.payload.data).slice(-3000)); },
@@ -138,7 +138,7 @@ describe.skipIf(!real)('real claude: permissions, changes, usage', () => {
     };
     const post = async (id: string, action: string, body: object): Promise<string> => {
       const cfg = JSON.parse(await readFile(join(root, 's', id, 'mcp.json'), 'utf8')).mcpServers.team.env as Record<string, string>;
-      const r = await fetch(`${cfg['OLAM_TEAM_URL']}/${action}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-olam-token': cfg['OLAM_TEAM_TOKEN']! }, body: JSON.stringify(body) });
+      const r = await fetch(`${cfg['AGENTLOUNGE_TEAM_URL']}/${action}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-agentlounge-token': cfg['AGENTLOUNGE_TEAM_TOKEN']! }, body: JSON.stringify(body) });
       const j = (await r.json()) as { text?: string; error?: string };
       if (!r.ok) throw new Error(j.error);
       return j.text ?? '';

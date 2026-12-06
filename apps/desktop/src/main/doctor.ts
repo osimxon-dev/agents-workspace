@@ -50,7 +50,7 @@ export async function runDoctor(d: DoctorDeps): Promise<DoctorCheck[]> {
   const corepack = pnpm.ok ? pnpm : await d.exec('corepack', ['--version'], 8000);
   out.push(pnpm.ok
     ? { id: 'pnpm_installed', ok: true, detail: `pnpm ${pnpm.stdout.trim().split('\n')[0] ?? ''}`.trim() }
-    : { id: 'pnpm_installed', ok: false, detail: corepack.ok ? 'pnpm is not on PATH, but corepack is: run `corepack enable`. Only needed for development.' : 'pnpm was not found. Only needed to build Olam from source.' });
+    : { id: 'pnpm_installed', ok: false, detail: corepack.ok ? 'pnpm is not on PATH, but corepack is: run `corepack enable`. Only needed for development.' : 'pnpm was not found. Only needed to build AgentLounge from source.' });
 
   out.push({ id: 'hooks_work', ok: await d.hookProbe().catch(() => false), detail: '' });
   out[out.length - 1]!.detail = out[out.length - 1]!.ok ? 'The local hook receiver answers.' : 'The local hook receiver did not answer: workers will not show live status.';
@@ -62,6 +62,6 @@ export async function runDoctor(d: DoctorDeps): Promise<DoctorCheck[]> {
   if (raw) { try { const h = (JSON.parse(raw) as { hooks?: unknown }).hooks; kinds = h && typeof h === 'object' ? Object.keys(h).length : 0; } catch { /* unreadable settings: ignore */ } }
   out.push(kinds === 0
     ? { id: 'global_hooks', ok: true, detail: 'No global Claude hooks.' }
-    : { id: 'global_hooks', ok: false, detail: `Your global Claude settings (~/.claude/settings.json) define hooks for ${kinds} event type(s). Claude runs them inside every Olam worker too, next to Olam's own. What this can do: a hook that blocks or delays a tool (for example the first file write or shell command) makes a worker slower, its character may show extra typing/running steps, and a task can take longer or need a retry. Olam still works and never changes or removes your hooks. What you can do: nothing, if your workers feel fine; or look through that file and pause the hooks that block tools while you use Olam. (Only the number of event types was read, never their content.)` });
+    : { id: 'global_hooks', ok: false, detail: `Your global Claude settings (~/.claude/settings.json) define hooks for ${kinds} event type(s). Claude runs them inside every AgentLounge worker too, next to AgentLounge's own. What this can do: a hook that blocks or delays a tool (for example the first file write or shell command) makes a worker slower, its character may show extra typing/running steps, and a task can take longer or need a retry. AgentLounge still works and never changes or removes your hooks. What you can do: nothing, if your workers feel fine; or look through that file and pause the hooks that block tools while you use AgentLounge. (Only the number of event types was read, never their content.)` });
   return out;
 }

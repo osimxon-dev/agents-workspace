@@ -100,4 +100,4 @@ export type RoomEvent = z.infer<typeof roomEvent>;
 export type EphemeralEvent = z.infer<typeof ephemeralEvent>;
 
 /** IPC channel on which main pushes both kinds of event to the renderer. */
-export const EVENT_CHANNEL = 'olam:event';
+export const EVENT_CHANNEL = 'agentlounge:event';

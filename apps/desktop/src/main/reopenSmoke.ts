@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentEvent } from '@olam/shared';
+import type { AgentEvent } from '@agentlounge/shared';
 import type { AgentManager } from './agents/manager.js';
 
 const seen = new Map<string, Set<string>>();
@@ -83,9 +83,9 @@ async function lastAssistantText(id: string): Promise<string> {
 }
 
 export async function runReopenSmoke(m: AgentManager, quit: (code: number) => void): Promise<void> {
-  const phase = process.env['OLAM_REOPEN_SMOKE'];
-  const dirs = JSON.parse(process.env['OLAM_REOPEN_DIRS'] ?? '[]') as string[];
-  const stateFile = process.env['OLAM_REOPEN_STATE'] ?? '';
+  const phase = process.env['AGENTLOUNGE_REOPEN_SMOKE'];
+  const dirs = JSON.parse(process.env['AGENTLOUNGE_REOPEN_DIRS'] ?? '[]') as string[];
+  const stateFile = process.env['AGENTLOUNGE_REOPEN_STATE'] ?? '';
   try {
     if (phase === '1') {
       const secrets = ['PINEAPPLE-42', 'KUMQUAT-77'];
@@ -132,7 +132,7 @@ export async function runReopenSmoke(m: AgentManager, quit: (code: number) => vo
 
 /** Real-claude chat smoke (G3): the user writes in the team chat, the idle worker answers with team_post. Run via scripts/smoke-chat.mjs. */
 export async function runChatSmoke(m: AgentManager, events: AgentEvent[], quit: (code: number) => void): Promise<void> {
-  const dir = (JSON.parse(process.env['OLAM_REOPEN_DIRS'] ?? '[]') as string[])[0] ?? '';
+  const dir = (JSON.parse(process.env['AGENTLOUNGE_REOPEN_DIRS'] ?? '[]') as string[])[0] ?? '';
   const t0 = Date.now();
   const stamp = (): string => `${Date.now() - t0}ms`;
   try {
@@ -163,7 +163,7 @@ export async function runChatSmoke(m: AgentManager, events: AgentEvent[], quit: 
       const reply = events.find((e) => e.type === 'chat.message' && e.payload.from === a.id);
       if (reply && reply.type === 'chat.message') {
         log(`${stamp()} agent replied via team_post after ${Date.now() - sentAt}ms: ${JSON.stringify(reply.payload.text.slice(0, 80))}`);
-        log(`permission prompt seen: ${permission}; chat text typed into terminal by Olam: never (only the fixed [Olam] nudge line)`);
+        log(`permission prompt seen: ${permission}; chat text typed into terminal by AgentLounge: never (only the fixed [AgentLounge] nudge line)`);
         if (!reply.payload.text.includes('PONG-7731')) throw new Error('reply does not contain PONG-7731');
         if (permission) throw new Error('a permission prompt appeared (allowedTools did not cover the team tools)');
         log('CHAT OK');
@@ -205,7 +205,7 @@ async function bringUp(m: AgentManager, id: string, timeoutMs = 60_000): Promise
  * tasks; nothing may run before approval; after approval both agents claim and finish a task; Cora posts a summary; Stop works.
  */
 export async function runTeamSmoke(m: AgentManager, events: AgentEvent[], quit: (code: number) => void): Promise<void> {
-  const dir = (JSON.parse(process.env['OLAM_REOPEN_DIRS'] ?? '[]') as string[])[0] ?? '';
+  const dir = (JSON.parse(process.env['AGENTLOUNGE_REOPEN_DIRS'] ?? '[]') as string[])[0] ?? '';
   const t0 = Date.now();
   const stamp = (): string => `${Math.round((Date.now() - t0) / 1000)}s`;
   type PlanPayload = { id: string; status: string; tasks: { key: string; status: string; assigneeId?: string; result?: string }[] };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Olam: settings</title>
+<title>AgentLounge: settings</title>
 <link rel="stylesheet" href="assets/ui.css">
 </head>
 <body>
@@ -65,20 +65,20 @@
 <script src="assets/i18n.js"></script>
 <script src="assets/app.js"></script>
 <script>
-  const state = Olam.page({ states: ['empty', 'loading', 'error', 'offline', 'budget', 'mic'] });
+  const state = AgentLounge.page({ states: ['empty', 'loading', 'error', 'offline', 'budget', 'mic'] });
   const $ = (id) => document.getElementById(id);
   if ($('language')) {
-    $('language').value = Olam.lang;
-    $('language').onchange = (e) => Olam.reload('lang', e.target.value);
-    $('themesel').value = Olam.q.get('theme') || '';
-    $('themesel').onchange = (e) => Olam.reload('theme', e.target.value);
+    $('language').value = AgentLounge.lang;
+    $('language').onchange = (e) => AgentLounge.reload('lang', e.target.value);
+    $('themesel').value = AgentLounge.q.get('theme') || '';
+    $('themesel').onchange = (e) => AgentLounge.reload('theme', e.target.value);
     $('delaccount').onclick = () => $('confirm').showModal();
     const noKey = () => { $('saved').hidden = true; $('demo').hidden = false; };
     $('delkey').onclick = noKey;
     if (state === 'empty') { noKey(); $('usage').hidden = true; $('nousage').hidden = false; }
-    if (state === 'budget') $('statebanner').innerHTML = Olam.banner('danger', 'state.budget.title', 'state.budget.body');
+    if (state === 'budget') $('statebanner').innerHTML = AgentLounge.banner('danger', 'state.budget.title', 'state.budget.body');
     if (state === 'mic') {
-      $('micbanner').innerHTML = Olam.banner('danger', 'state.mic.title', 'state.mic.body');
+      $('micbanner').innerHTML = AgentLounge.banner('danger', 'state.mic.title', 'state.mic.body');
       $('device').disabled = true;
     }
   }

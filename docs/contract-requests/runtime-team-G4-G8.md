@@ -17,4 +17,4 @@ Shartnoma (`packages/shared/src/agents.ts`) ni UI sessiyasi oldin yozgan (`plan.
 - `agent.spawn` natijasi: `isCoordinator` endi `role` ga qarab.
 
 ## Xato jurnali
-`<userData>/logs/olam.log` (JSON qatorlar, 1 MB da `.1` ga aylanadi, 0600). Faqat bizning qisqa matnlarimiz (soha + xabar), chat matni, fayl mazmuni, terminal chiqishi, muhit qiymatlari yozilmaydi; kalit/token/email/uy papkasi niqoblanadi. UI uchun "jurnalni ko'rsatish" buyrug'i hali yo'q (kerak bo'lsa so'rang).
+`<userData>/logs/agentlounge.log` (JSON qatorlar, 1 MB da `.1` ga aylanadi, 0600). Faqat bizning qisqa matnlarimiz (soha + xabar), chat matni, fayl mazmuni, terminal chiqishi, muhit qiymatlari yozilmaydi; kalit/token/email/uy papkasi niqoblanadi. UI uchun "jurnalni ko'rsatish" buyrug'i hali yo'q (kerak bo'lsa so'rang).

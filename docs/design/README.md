@@ -1,4 +1,4 @@
-# Olam dizayni
+# AgentLounge dizayni
 
 - [flows.md](flows.md): oqimlar va ekran holatlari
 - [components.md](components.md): komponent spetsifikatsiyasi

@@ -1,4 +1,4 @@
-import { agentEvent } from '@olam/shared';
+import { agentEvent } from '@agentlounge/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FakePty } from './fakes.js';
 import { FAST, idle, nudges, runCleanups, setup, wait } from './harness.js';
@@ -116,9 +116,9 @@ describe('G5: the plan flow with three fake workers and the real MCP script', ()
     expect(approved.status).toBe('approved');
     expect(Object.fromEntries(approved.tasks.map((x) => [x.key, [x.status, x.assigneeId]]))).toEqual({ a: ['claimed', wes.id], b: ['claimed', wen.id], c: ['blocked', cora.id] });
     await wait(80);
-    expect(pw.written.filter((w) => w.startsWith('[Olam] Team update'))).toHaveLength(1);
-    expect(pn.written.filter((w) => w.startsWith('[Olam] Team update'))).toHaveLength(1);
-    expect(pc.written.filter((w) => w.startsWith('[Olam] Team update'))).toHaveLength(0);
+    expect(pw.written.filter((w) => w.startsWith('[AgentLounge] Team update'))).toHaveLength(1);
+    expect(pn.written.filter((w) => w.startsWith('[AgentLounge] Team update'))).toHaveLength(1);
+    expect(pc.written.filter((w) => w.startsWith('[AgentLounge] Team update'))).toHaveLength(0);
 
     // workers see only their own tasks; blocked tasks cannot be claimed; nobody can claim another's task
     await turn(t, pw, wes.id); await turn(t, pn, wen.id);
@@ -143,7 +143,7 @@ describe('G5: the plan flow with three fake workers and the real MCP script', ()
     latest = t.events.filter((e) => e.type === 'plan.updated').at(-1)!.payload as typeof approved;
     expect(latest.tasks.find((x) => x.key === 'c')!.status).toBe('claimed');
     await wait(80);
-    expect(pc.written.filter((w) => w.startsWith('[Olam] Team update'))).toHaveLength(1);
+    expect(pc.written.filter((w) => w.startsWith('[AgentLounge] Team update'))).toHaveLength(1);
 
     await turn(t, pc, cora.id);
     expect((await cm.tool('team_task_claim')).isError).toBe(false);
@@ -223,8 +223,8 @@ describe('G4: several agents, one team server', () => {
     const { t, pw, pn, wen } = await team();
     const cfg = JSON.parse(await (await import('node:fs/promises')).readFile(pw.args[pw.args.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team;
     const cfgN = JSON.parse(await (await import('node:fs/promises')).readFile(pn.args[pn.args.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team;
-    expect(cfg.env.OLAM_TEAM_TOKEN).not.toBe(cfgN.env.OLAM_TEAM_TOKEN);
-    const r = await fetch(`http://127.0.0.1:${new URL(cfg.env.OLAM_TEAM_URL).port}/${wen.id}/read`, { method: 'POST', headers: { 'x-olam-token': cfg.env.OLAM_TEAM_TOKEN } });
+    expect(cfg.env.AGENTLOUNGE_TEAM_TOKEN).not.toBe(cfgN.env.AGENTLOUNGE_TEAM_TOKEN);
+    const r = await fetch(`http://127.0.0.1:${new URL(cfg.env.AGENTLOUNGE_TEAM_URL).port}/${wen.id}/read`, { method: 'POST', headers: { 'x-agentlounge-token': cfg.env.AGENTLOUNGE_TEAM_TOKEN } });
     expect(r.status).toBe(403);
     void t;
   });

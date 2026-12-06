@@ -12,7 +12,7 @@ portlar yozdi: `apps/worker/src/domain.ts`, `src/ports.ts`, `src/jobs.ts`. `pack
 | 5 | Holatni o'zgartiruvchi `db` funksiyasi `RoomEvent` ni o'zi yozsin; worker `appendEvent` ni faqat `bot.status` uchun chaqiradi | 04 | shunga tayanadi |
 | 6 | Yiqilgan worker qoldirgan byudjet zaxiralari muddati bilan bo'shatilsin | 04 | yo'q, memoryStore testda qo'lda tozalaydi |
 | 7 | `reserveBudget` ikki doirada: `{runId}` va `{userId, roomId}` (`chat.reply` uchun, demo kunlik limit shu yerda) | 04 | portda bor |
-| 8 | Navbat nomlari: `olam-runs` (start, approve, resume), `olam-control` (cancel), `olam-chat`. Bitta navbatda cancel uzun ishlar ortida qoladi | 01, 04 | `src/queue.ts` |
+| 8 | Navbat nomlari: `agentlounge-runs` (start, approve, resume), `agentlounge-control` (cancel), `agentlounge-chat`. Bitta navbatda cancel uzun ishlar ortida qoladi | 01, 04 | `src/queue.ts` |
 | 9 | Provayder kalitini ochish: 04 shifr formatini bersin; worker `LlmResolver(userId) → {provider, secrets}` kutadi | 04 | resolver yo'q |
 | 10 | Sandbox protokoli: `POST {SANDBOX_URL}/run` `{language, code, limits:{timeoutMs,memoryMb,cpus,network:false}}` → `{stdout, stderr, exitCode, timedOut}`, `Authorization: Bearer` | 09 | `src/sandbox.ts` |
 | 11 | `Bot.tools[]` qiymatlari: `web_search`, `run_code` (qolgan asboblar hamma botda) | 01, 04 | shunday deb olingan |

@@ -1,4 +1,4 @@
-// Error log for bug reports: one JSON line per event in <userData>/logs/olam.log.
+// Error log for bug reports: one JSON line per event in <userData>/logs/agentlounge.log.
 // It only ever receives short strings written by our own code (area + message). It never gets chat text, file contents,
 // tool inputs, terminal output or environment values, and everything is passed through `redact` anyway as a second guard.
 import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs';
@@ -24,7 +24,7 @@ export function redact(input: string): string {
   return s
     .replace(/\bsk-[A-Za-z0-9_-]{8,}/g, '[key]')
     .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, '$1 [token]')
-    .replace(/\b(api[_-]?key|token|secret|password|passwd|authorization|x-olam-token)(["']?\s*[:=]\s*["']?)[^\s"',;]+/gi, '$1$2[hidden]')
+    .replace(/\b(api[_-]?key|token|secret|password|passwd|authorization|x-agentlounge-token)(["']?\s*[:=]\s*["']?)[^\s"',;]+/gi, '$1$2[hidden]')
     .replace(/\b[A-Fa-f0-9]{32,}\b/g, '[hex]')
     .replace(/\b[A-Za-z0-9_-]{40,}\b/g, '[long]')
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]')

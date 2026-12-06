@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PlanInfo } from '@olam/shared';
+import type { PlanInfo } from '@agentlounge/shared';
 import { mergeMessages, planCanApprove, sendPayload, type ChatMsg } from '../src/renderer/chatModel';
 import { getBridge } from '../src/renderer/bridge';
 

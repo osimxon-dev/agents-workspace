@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { agentEvent, type AgentEvent } from '@olam/shared';
+import { agentEvent, type AgentEvent } from '@agentlounge/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AgentManager } from '../src/main/agents/manager.js';
 import { fakeSpawner } from './fakes.js';
@@ -13,8 +13,8 @@ let manager: AgentManager;
 let sp: ReturnType<typeof fakeSpawner>;
 
 beforeEach(async () => {
-  dataDir = await mkdtemp(join(tmpdir(), 'olam-data-'));
-  project = await mkdtemp(join(tmpdir(), 'olam-proj-'));
+  dataDir = await mkdtemp(join(tmpdir(), 'agentlounge-data-'));
+  project = await mkdtemp(join(tmpdir(), 'agentlounge-proj-'));
   events = [];
   sp = fakeSpawner();
   manager = new AgentManager({ dataDir, spawnPty: sp.spawn, emit: (e) => events.push(e), env: { PATH: '/bin', CLAUDE_CODE_CHILD_SESSION: '1', CLAUDECODE: '1', HOME: '/h' } });
@@ -32,7 +32,7 @@ async function hook(sessionId: string, event: string, payload: object = {}): Pro
   const headerFile = /-H @"([^"]+)"/.exec(cmd)![1]!;
   const token = (await (await import('node:fs/promises')).readFile(headerFile, 'utf8')).split(': ')[1]!.trim();
   expect(url).toContain(sessionId);
-  return (await fetch(url, { method: 'POST', body: JSON.stringify(payload), headers: { 'x-olam-token': token } })).json();
+  return (await fetch(url, { method: 'POST', body: JSON.stringify(payload), headers: { 'x-agentlounge-token': token } })).json();
 }
 
 describe('stage A: spawn', () => {
@@ -152,7 +152,7 @@ describe('hooks -> status (basic wiring; real-claude proof is test:real)', () =>
     const held = hook(a.id, 'PermissionRequest', { tool_name: 'Write' }); // held until answered
     await new Promise((r) => setTimeout(r, 50)); expect(status()).toBe('waiting_permission');
     await hook(a.id, 'PostToolUse', { tool_name: 'Write' }); expect(status()).toBe('thinking');
-    expect(await held).toEqual({}); // answered in the terminal: no decision from Olam
+    expect(await held).toEqual({}); // answered in the terminal: no decision from AgentLounge
     await hook(a.id, 'SubagentStop'); expect(status()).toBe('thinking');
     await hook(a.id, 'Stop'); expect(status()).toBe('idle');
     expect(manager.list()[0]!.activity).toBeUndefined();

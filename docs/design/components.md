@@ -1,6 +1,6 @@
 # Komponentlar
 
-Rang, oraliq, radius, harakat faqat `@olam/tokens` dan. Komponentda xom hex yozilmaydi.
+Rang, oraliq, radius, harakat faqat `@agentlounge/tokens` dan. Komponentda xom hex yozilmaydi.
 
 ## Umumiy qoidalar
 - Interaktiv element: haqiqiy `button`, `a`, `input`, `select`, `summary`. `div`ga click qo'yilmaydi.

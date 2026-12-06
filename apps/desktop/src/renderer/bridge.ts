@@ -1,6 +1,6 @@
 // One interface for the renderer: the real preload bridge, or a demo bridge that plays fixtures.
-import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession, AgentsBridge } from '@olam/shared';
-import type { PlanInfo } from '@olam/shared';
+import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession, AgentsBridge } from '@agentlounge/shared';
+import type { PlanInfo } from '@agentlounge/shared';
 import { DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from './fixtures/demo';
 import type { ChatMsg } from './chatModel';
 
@@ -131,10 +131,10 @@ function createDemoBridge(): Bridge {
         const fail = { noclaude: ['claude_installed', 'claude_logged_in'], nologin: ['claude_logged_in'], nopty: ['node_pty'] }[params.get('doctor') ?? ''] ?? [];
         return out({ checks: DEMO_DOCTOR.map((c) => (fail.includes(c.id) ? { ...c, ok: false, detail: 'demo: failed' } : { ...c })) });
       }
-      case 'projects.list': return out([{ path: '/home/demo/olam-project', name: 'olam-project' }, { path: '/home/demo/site', name: 'site' }]);
+      case 'projects.list': return out([{ path: '/home/demo/agentlounge-project', name: 'agentlounge-project' }, { path: '/home/demo/site', name: 'site' }]);
       case 'projects.add': return out({});
       // ?pick=cancel plays a cancelled folder dialog (the field must not change).
-      case 'projects.pick': return out(params.get('pick') === 'cancel' ? null : '/home/demo/olam-project');
+      case 'projects.pick': return out(params.get('pick') === 'cancel' ? null : '/home/demo/agentlounge-project');
       case 'logs.open': return out({});
       case 'settings.get': return out({ locale: 'uz' as const, skipPermissions: false, permissionMode: 'default' as const });
       case 'settings.set': return out({});
@@ -162,7 +162,7 @@ function createDemoBridge(): Bridge {
 }
 
 export function getBridge(): Bridge {
-  const real = typeof window !== 'undefined' ? window.olam?.agents : undefined;
+  const real = typeof window !== 'undefined' ? window.agentlounge?.agents : undefined;
   if (real) return { demo: false, invoke: real.invoke.bind(real), onEvent: real.onEvent.bind(real) };
   return createDemoBridge();
 }

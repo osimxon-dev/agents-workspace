@@ -36,7 +36,7 @@ PR #6 (zaxira), #8, #10, #13, #18 hujjat/zaxira; #14 yopilgan (birlashtirilmagan
 | C3 | Birinchi ochilish ekrani: Claude o'rnatilgan, kirilgan, papka tanlash | UI | Boshlanmagan |
 | C4 | Maxfiylik matni: README, `install.md` va ilovadagi "Ma'lumot" | UI + Release | Boshlanmagan |
 | D2 | Terminal alohida tabda, to'liq balandlikda ("Ofis", "Chat", "Terminal") | UI | Boshlanmagan |
-| R | Nom: Olam → AgentLounge (paketlar, `productName`, userData ko'chirish) | Alohida agent, UI ishlaridan keyin | Boshlanmagan |
+| R | Nom: AgentLounge → AgentLounge (paketlar, `productName`, userData ko'chirish) | Alohida agent, UI ishlaridan keyin | Boshlanmagan |
 | B | Haqiqiy sinov: yangi AppImage, papka tanlash, ruxsat, qaytarish, qayta ochish, ranglar | Egasi | T va R dan keyin |
 | E1 | `v0.1.0` teg va qoralama release | Egasi, Release tekshiradi | B dan keyin |
 | F | Yuk sinovi: 3 ishchi, RSS, tsikl va 40 xabar limiti | Runtime, egasi ruxsati bilan | Boshlanmagan |
@@ -55,7 +55,7 @@ PR #6 (zaxira), #8, #10, #13, #18 hujjat/zaxira; #14 yopilgan (birlashtirilmagan
 - `packages/shared`: 37 (2 fayl)
 - `packages/world`: 22 (1 fayl)
 - `packages/tokens`: `build-css.mjs --check` (`tokens.css is up to date`) va `contrast.mjs` (68 yorug' + 68 qorong'i juftlik WCAG AA)
-- `apps/desktop`: 161 o'tdi, 2 o'tkazib yuborilgan (`test/real.test.ts`, `OLAM_REAL=1` talab qiladi)
+- `apps/desktop`: 161 o'tdi, 2 o'tkazib yuborilgan (`test/real.test.ts`, `AGENTLOUNGE_REAL=1` talab qiladi)
 - **Jami vitest:** 269 o'tgan, 2 o'tkazib yuborilgan.
 
 #34 o'z branchida: desktop 162, typecheck va build exit 0 (PR tavsifi; `main` da qayta ishga tushirilmagan). `#33` dagi tekshiruv (`fa7240d`): `pnpm install --frozen-lockfile`, `typecheck`, `build` exit 0; desktop 154. Farq (+7): #29 (2 CSP testi) va #31 (5 test).

@@ -1,6 +1,6 @@
 // Text view of the office: summary line, and a list that always names every agent and its state (works without the canvas).
-import { summarize } from '@olam/world';
-import type { AgentSession } from '@olam/shared';
+import { summarize } from '@agentlounge/world';
+import type { AgentSession } from '@agentlounge/shared';
 import { STARTUP_PROMPT_TOOL } from './startup';
 import { getLocale, statusLabel, summaryText, t } from './i18n';
 

@@ -1,5 +1,5 @@
 // Status -> what the character does. The only input is the real AgentStatus; nothing here is random or scripted.
-import type { AgentStatus } from '@olam/shared';
+import type { AgentStatus } from '@agentlounge/shared';
 
 export type Pose = 'enter' | 'think' | 'type' | 'read' | 'run' | 'wait' | 'rest' | 'leave' | 'alert';
 export type Bubble = 'think' | 'permission' | 'question' | 'error' | 'command' | null;

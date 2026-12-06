@@ -1,6 +1,6 @@
 // The limit line in the left panel: each window Claude reported, with when it resets. Nothing is guessed: a window
 // Claude did not report is left out, and with no data at all the line says "unknown".
-import type { LimitWindow } from '@olam/shared';
+import type { LimitWindow } from '@agentlounge/shared';
 import { getLocale, t } from './i18n';
 import type { LimitWindows } from './store';
 

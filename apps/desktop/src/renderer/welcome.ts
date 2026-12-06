@@ -1,7 +1,7 @@
 // First-open screen (plan C3): is Claude Code installed, is it logged in, then pick a folder. Shown once: the flag is
 // set when the person adds a worker from here or closes it (button, ×, Escape). Existing users (workers or folders
 // already saved) never see it. Links are plain selectable text: a link would navigate the app window.
-import type { AgentCommandOutput } from '@olam/shared';
+import type { AgentCommandOutput } from '@agentlounge/shared';
 import type { Bridge } from './bridge';
 import { errorText } from './errors';
 import { t } from './i18n';
@@ -10,7 +10,7 @@ type DoctorCheck = AgentCommandOutput<'doctor.run'>['checks'][number];
 /** The same address the Check panel names. Copied, not opened: the app window does not navigate. */
 export const INSTALL_URL = 'https://claude.com/claude-code';
 
-export const WELCOME_FLAG = 'olam.welcomed';
+export const WELCOME_FLAG = 'agentlounge.welcomed';
 export type StepState = 'ok' | 'fail' | 'wait';
 export interface WelcomeSteps { installed: StepState; loggedIn: StepState; ready: boolean; otherProblems: boolean }
 

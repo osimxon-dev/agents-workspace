@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { agentEvent, type AgentEvent } from '@olam/shared';
+import { agentEvent, type AgentEvent } from '@agentlounge/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { registerAgentIpc } from '../src/main/agents/ipc.js';
 import { AgentManager } from '../src/main/agents/manager.js';
@@ -25,14 +25,14 @@ async function appRun(dbFile: string, dataDir: string, opts: { transcript?: bool
   await manager.start();
   const handlers = new Map<string, (e: unknown, i: unknown) => Promise<Res>>();
   registerAgentIpc({ handle: (c, l) => { handlers.set(c, l as never); } }, manager, { store, ...(opts.pick ? { pickFolder: opts.pick } : {}) });
-  const call = (c: string, i: unknown = {}): Promise<Res> => handlers.get(`olam:${c}`)!(own, i);
+  const call = (c: string, i: unknown = {}): Promise<Res> => handlers.get(`agentlounge:${c}`)!(own, i);
   const close = async (): Promise<void> => { await manager.dispose(); store.close(); };
   return { store, sp, events, manager, call, close };
 }
 async function dirs() {
-  const root = await mkdtemp(join(tmpdir(), 'olam-p-'));
+  const root = await mkdtemp(join(tmpdir(), 'agentlounge-p-'));
   const proj = join(root, 'proj'); await mkdir(proj);
-  return { root, proj, db: join(root, 'olam.db'), data: join(root, 'sessions') };
+  return { root, proj, db: join(root, 'agentlounge.db'), data: join(root, 'sessions') };
 }
 
 describe('stage C: saved workers and snapshot', () => {

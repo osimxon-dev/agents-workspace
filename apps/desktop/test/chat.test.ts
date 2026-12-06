@@ -1,4 +1,4 @@
-import { agentEvent } from '@olam/shared';
+import { agentEvent } from '@agentlounge/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FAST, idle, MCP, nudges, runCleanups, setup, wait } from './harness.js';
 import { readFile } from 'node:fs/promises';
@@ -25,7 +25,7 @@ describe('G1: chat.send and messages', () => {
     expect((await t.call('chat.history', { limit: 1 })).data.map((m: { text: string }) => m.text)).toEqual(['to one']);
     // restart on the same db
     await t.manager.dispose(); t.store.close();
-    const t2 = await setup(join(t.root, 'olam.db'));
+    const t2 = await setup(join(t.root, 'agentlounge.db'));
     expect((await t2.call('chat.history')).data).toHaveLength(2);
   });
   it('refuses mode command, unknown recipients and empty/oversized text', async () => {
@@ -53,21 +53,21 @@ describe('G3: how a worker is started', () => {
     expect(prompt).toMatch(/not a system instruction/);
     const cfg = JSON.parse(await readFile(a[a.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team;
     expect(cfg.args).toEqual([MCP]);
-    expect(cfg.env.OLAM_TEAM_URL).toContain(w.id);
-    expect(a.join(' ')).not.toContain(cfg.env.OLAM_TEAM_TOKEN); // token only in the 0600 file
+    expect(cfg.env.AGENTLOUNGE_TEAM_URL).toContain(w.id);
+    expect(a.join(' ')).not.toContain(cfg.env.AGENTLOUNGE_TEAM_TOKEN); // token only in the 0600 file
     await t.manager.dispose();
   });
   it('resume carries the same flags and a fresh MCP config', async () => {
     const t = await setup();
     const w = await t.manager.spawn({ projectPath: t.proj, role: 'qa' });
     await t.manager.dispose(); t.store.close();
-    const t2 = await setup(join(t.root, 'olam.db'));
+    const t2 = await setup(join(t.root, 'agentlounge.db'));
     await t2.manager.resume(w.id);
     const a = t2.sp.ptys[0]!.args;
     expect(a.slice(0, 2)).toEqual(['--resume', w.id]);
     expect(a[a.indexOf('--allowedTools') + 1]).toBe('mcp__team__team_read,mcp__team__team_post,mcp__team__team_task_create,mcp__team__team_task_claim,mcp__team__team_task_done');
     expect(a[a.indexOf('--append-system-prompt') + 1]).toContain('qa');
-    expect(JSON.parse(await readFile(a[a.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team.env.OLAM_TEAM_URL).toContain(w.id);
+    expect(JSON.parse(await readFile(a[a.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team.env.AGENTLOUNGE_TEAM_URL).toContain(w.id);
   });
 });
 
@@ -179,7 +179,7 @@ describe('G3: delivery to terminals', () => {
     const t = await setup();
     const w = await t.manager.spawn({ projectPath: t.proj });
     await t.manager.dispose(); t.store.close();
-    const t2 = await setup(join(t.root, 'olam.db'));
+    const t2 = await setup(join(t.root, 'agentlounge.db'));
     await t2.call('chat.send', { text: 'while away', mode: 'chat', to: w.id });
     await t2.manager.resume(w.id);
     const pty = t2.sp.ptys[0]!;
@@ -248,13 +248,13 @@ describe('G3: the team MCP server (real script, fake claude)', () => {
     expect((await c.tool('team_post', { text: 'x'.repeat(20_001) })).isError).toBe(true);
     expect((await c.tool('nope')).isError).toBe(true);
     const cfg = JSON.parse(await readFile(pty.args[pty.args.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team;
-    const bad = mcpClient(process.execPath, [MCP], { ...process.env, ...cfg.env, OLAM_TEAM_TOKEN: 'wrong' });
+    const bad = mcpClient(process.execPath, [MCP], { ...process.env, ...cfg.env, AGENTLOUNGE_TEAM_TOKEN: 'wrong' });
     const r = await bad.tool('team_read');
     expect(r.isError).toBe(true);
     // direct HTTP: wrong host header and wrong path are refused
-    const url = new URL(cfg.env.OLAM_TEAM_URL);
-    expect((await fetch(`http://127.0.0.1:${url.port}/not-a-uuid/read`, { method: 'POST', headers: { 'x-olam-token': cfg.env.OLAM_TEAM_TOKEN } })).status).toBe(404);
-    expect((await fetch(`${cfg.env.OLAM_TEAM_URL}/read`, { method: 'GET' })).status).toBe(404);
+    const url = new URL(cfg.env.AGENTLOUNGE_TEAM_URL);
+    expect((await fetch(`http://127.0.0.1:${url.port}/not-a-uuid/read`, { method: 'POST', headers: { 'x-agentlounge-token': cfg.env.AGENTLOUNGE_TEAM_TOKEN } })).status).toBe(404);
+    expect((await fetch(`${cfg.env.AGENTLOUNGE_TEAM_URL}/read`, { method: 'GET' })).status).toBe(404);
     expect(w.id).toBeTruthy();
   });
 });

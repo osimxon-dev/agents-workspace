@@ -1,7 +1,7 @@
-import '@olam/tokens/tokens.css';
+import '@agentlounge/tokens/tokens.css';
 import './style.css';
-import { summarize } from '@olam/world';
-import type { AgentEvent, AgentSession } from '@olam/shared';
+import { summarize } from '@agentlounge/world';
+import type { AgentEvent, AgentSession } from '@agentlounge/shared';
 import { STARTUP_PROMPT_TOOL } from './startup';
 import { getBridge } from './bridge';
 import { AgentStore } from './store';
@@ -70,7 +70,7 @@ function paint(): void {
   $('[data-limit-hint]').textContent = lim.hint;
   panels.refresh();
   const s = summarize(agents);
-  document.title = `Olam · ${s.total}`;
+  document.title = `AgentLounge · ${s.total}`;
 }
 
 function labels(): void {
@@ -102,7 +102,7 @@ function labels(): void {
 async function chooseLocale(l: Locale, persist: boolean): Promise<void> {
   setLocale(l);
   if (persist) {
-    try { localStorage.setItem('olam.locale', l); } catch { /* storage unavailable */ }
+    try { localStorage.setItem('agentlounge.locale', l); } catch { /* storage unavailable */ }
     void bridge.invoke('settings.set', { locale: l }); // best effort
   }
   labels();
@@ -171,7 +171,7 @@ function onEvent(e: AgentEvent): void {
 
 void (async () => {
   let stored: string | null = null;
-  try { stored = localStorage.getItem('olam.locale'); } catch { /* storage unavailable */ }
+  try { stored = localStorage.getItem('agentlounge.locale'); } catch { /* storage unavailable */ }
   let locale = detectLocale(stored, navigator.language);
   if (!stored) {
     const s = await bridge.invoke('settings.get', {});

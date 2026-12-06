@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentEvent } from '@olam/shared';
+import type { AgentEvent } from '@agentlounge/shared';
 import { AgentStore } from '../src/renderer/store';
 import { diffStats, parseDiff, shortPath } from '../src/renderer/diff';
 import { DEMO_CHANGES, DEMO_AGENTS, DEMO_PERMISSIONS } from '../src/renderer/fixtures/demo';

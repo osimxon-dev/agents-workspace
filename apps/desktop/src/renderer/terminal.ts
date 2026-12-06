@@ -2,7 +2,7 @@
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
-import type { AgentEvent } from '@olam/shared';
+import type { AgentEvent } from '@agentlounge/shared';
 import type { Bridge } from './bridge';
 import { errorText } from './errors';
 import { t } from './i18n';

@@ -1,5 +1,5 @@
 {
-  "name": "olam",
+  "name": "agentlounge",
   "license": "MIT",
   "private": true,
   "packageManager": "pnpm@12.25.1",
@@ -10,6 +10,6 @@
     "typecheck": "pnpm -r --workspace-concurrency=1 run typecheck",
     "test": "pnpm -r --workspace-concurrency=1 run test",
     "build": "pnpm -r --workspace-concurrency=1 run build",
-    "dev": "pnpm --filter @olam/desktop run dev"
+    "dev": "pnpm --filter @agentlounge/desktop run dev"
   }
 }

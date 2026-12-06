@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import type { AgentEvent } from '@olam/shared';
+import type { AgentEvent } from '@agentlounge/shared';
 import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
 import { AgentManager } from './agents/manager.js';
 import { broadcast, registerAgentIpc } from './agents/ipc.js';
@@ -12,16 +12,16 @@ import { realExec, realReadGlobalSettings, runDoctor } from './doctor.js';
 import { recordSmokeEvent, recordSmokeHook, runChatSmoke, runReopenSmoke, runTeamSmoke } from './reopenSmoke.js';
 import { nodePtySpawn } from './agents/pty.js';
 
-/** Set OLAM_SMOKE=/path/shot.png to open the window, save a screenshot and quit. */
-const smoke = process.env['OLAM_SMOKE'];
-/** Set OLAM_AGENT_SMOKE=/path/to/project to spawn one real claude, watch its events, kill it and quit. */
-const agentSmoke = process.env['OLAM_AGENT_SMOKE'];
-/** OLAM_REOPEN_SMOKE=1|2 (+ OLAM_REOPEN_DIRS, OLAM_REOPEN_STATE): the close-and-reopen test, see scripts/smoke-reopen.mjs. */
-const reopenSmoke = process.env['OLAM_REOPEN_SMOKE'] ?? (process.env['OLAM_CHAT_SMOKE'] ? 'chat' : process.env['OLAM_TEAM_SMOKE'] ? 'team' : undefined);
+/** Set AGENTLOUNGE_SMOKE=/path/shot.png to open the window, save a screenshot and quit. */
+const smoke = process.env['AGENTLOUNGE_SMOKE'];
+/** Set AGENTLOUNGE_AGENT_SMOKE=/path/to/project to spawn one real claude, watch its events, kill it and quit. */
+const agentSmoke = process.env['AGENTLOUNGE_AGENT_SMOKE'];
+/** AGENTLOUNGE_REOPEN_SMOKE=1|2 (+ AGENTLOUNGE_REOPEN_DIRS, AGENTLOUNGE_REOPEN_STATE): the close-and-reopen test, see scripts/smoke-reopen.mjs. */
+const reopenSmoke = process.env['AGENTLOUNGE_REOPEN_SMOKE'] ?? (process.env['AGENTLOUNGE_CHAT_SMOKE'] ? 'chat' : process.env['AGENTLOUNGE_TEAM_SMOKE'] ? 'team' : undefined);
 const smokeEvents: AgentEvent[] = [];
 
-/** OLAM_USER_DATA=/dir keeps the database and session files away from the real profile (smoke tests). Must run before `ready`. */
-if (process.env['OLAM_USER_DATA']) app.setPath('userData', process.env['OLAM_USER_DATA']);
+/** AGENTLOUNGE_USER_DATA=/dir keeps the database and session files away from the real profile (smoke tests). Must run before `ready`. */
+if (process.env['AGENTLOUNGE_USER_DATA']) app.setPath('userData', process.env['AGENTLOUNGE_USER_DATA']);
 
 let manager: AgentManager | null = null;
 let store: SqliteStore | null = null;
@@ -37,7 +37,7 @@ function createWindow(): BrowserWindow {
     minWidth: 375,
     backgroundColor: '#000000',
     autoHideMenuBar: true,
-    title: 'Olam',
+    title: 'AgentLounge',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -69,9 +69,9 @@ void app.whenReady().then(async () => {
   session.defaultSession.setSpellCheckerEnabled(false);
   session.defaultSession.setSpellCheckerLanguages([]);
 
-  logger = createLogger(join(app.getPath('userData'), 'logs', 'olam.log'));
+  logger = createLogger(join(app.getPath('userData'), 'logs', 'agentlounge.log'));
   logger.info('app', `start ${app.getVersion()} electron ${process.versions.electron}`);
-  store = new SqliteStore(join(app.getPath('userData'), 'olam.db'));
+  store = new SqliteStore(join(app.getPath('userData'), 'agentlounge.db'));
   const m = new AgentManager({
     dataDir: join(app.getPath('userData'), 'sessions'),
     spawnPty: nodePtySpawn(),
@@ -93,7 +93,7 @@ void app.whenReady().then(async () => {
     store,
     log: logger,
     doctor: doctorChecks,
-    // Selects olam.log in the file manager. Before the first line is written there is no file yet: open its folder instead.
+    // Selects agentlounge.log in the file manager. Before the first line is written there is no file yet: open its folder instead.
     openLogs: async () => {
       const file = logger?.file;
       if (!file) throw new Error('no log file');
@@ -126,8 +126,8 @@ void app.whenReady().then(async () => {
     }
   });
   if (agentSmoke) void runAgentSmoke(m, agentSmoke);
-  if (process.env['OLAM_CHAT_SMOKE']) void runChatSmoke(m, smokeEvents, (code) => { if (code === 0) app.quit(); else app.exit(code); });
-  else if (process.env['OLAM_TEAM_SMOKE']) void runTeamSmoke(m, smokeEvents, (code) => { if (code === 0) app.quit(); else app.exit(code); });
+  if (process.env['AGENTLOUNGE_CHAT_SMOKE']) void runChatSmoke(m, smokeEvents, (code) => { if (code === 0) app.quit(); else app.exit(code); });
+  else if (process.env['AGENTLOUNGE_TEAM_SMOKE']) void runTeamSmoke(m, smokeEvents, (code) => { if (code === 0) app.quit(); else app.exit(code); });
   else if (reopenSmoke) void runReopenSmoke(m, (code) => { if (code === 0) app.quit(); else app.exit(code); });
 
   if (smoke) {
