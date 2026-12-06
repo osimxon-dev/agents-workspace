@@ -119,6 +119,7 @@
   "menu.changes": "Изменения",
   "menu.doctor": "Проверка",
   "menu.about": "О программе",
+  "menu.notifications": "Уведомления",
   "welcome.title": "Добро пожаловать",
   "welcome.intro": "Работники работают через Claude Code. Три шага перед началом.",
   "welcome.install": "1. Claude Code установлен",

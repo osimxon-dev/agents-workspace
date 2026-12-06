@@ -4,7 +4,7 @@ import type { Panels } from '../panels/panels';
 import { $ } from '../utils/dom';
 
 /** Wires the menu. `chooseLocale` runs before the menu closes and gives focus back to the ⋯ button. */
-export function setupMenu(panels: Panels, chooseLocale: (l: Locale) => void): void {
+export function setupMenu(panels: Panels, chooseLocale: (l: Locale) => void, toggleNotifications?: (enabled: boolean) => void): void {
   $('#menu-changes').addEventListener('click', () => { setMenu(false); panels.open('changes'); });
   $('#menu-doctor').addEventListener('click', () => { setMenu(false); panels.open('doctor'); });
   $('#menu-about').addEventListener('click', () => { setMenu(false); panels.open('about'); });
@@ -13,6 +13,7 @@ export function setupMenu(panels: Panels, chooseLocale: (l: Locale) => void): vo
   const setMenu = (open: boolean): void => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); };
   menuBtn.addEventListener('click', () => setMenu(menu.hidden));
   for (const b of Array.from(document.querySelectorAll<HTMLElement>('[data-lang]'))) b.addEventListener('click', () => { chooseLocale(b.dataset['lang'] as Locale); setMenu(false); menuBtn.focus(); });
+  $<HTMLInputElement>('#menu-notifications').addEventListener('change', (e) => { toggleNotifications?.((e.currentTarget as HTMLInputElement).checked); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
   document.addEventListener('click', (e) => { if (!menu.hidden && !(e.target as HTMLElement).closest('.menu-wrap')) setMenu(false); });
 }

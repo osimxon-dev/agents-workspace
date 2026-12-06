@@ -15,6 +15,7 @@ import { ChangeError, ChangeTracker } from './changes.js';
 import type { SqliteStore, StoredSession } from '../store.js';
 import type { PtyProc, SpawnPty } from './pty.js';
 import type { Logger } from '../log.js';
+import type { NotifyEvent } from '../notify.js';
 import { nudgeLine, startTeamServer, teamApi, teamSystemPrompt, teamUpdateLine, TEAM_TOOLS, TeamChat, type ChatMessageOut, type TeamServer } from './team.js';
 import { BoardError, TaskBoard } from './teamBoard.js';
 import { LIMITS, TeamGuard, type NoticeKind } from './teamLimits.js';
@@ -47,6 +48,8 @@ export interface ManagerOptions {
   timing?: Partial<typeof DEFAULT_TIMING>;
   /** Error log (no keys, no file or chat content). */
   log?: Logger;
+  /** Optional desktop notification hook for background alerts. */
+  notify?: (event: NotifyEvent) => void;
   /** Most workers alive at once. */
   maxWorkers?: number;
   /** Path of resources/team-mcp.cjs. Without it (or without a store) workers start without the team chat tools. */
@@ -173,8 +176,20 @@ export class AgentManager {
       const guard = new TeamGuard();
       const board = new TaskBoard(store, guard, {
         workers: () => this.list().map((a) => ({ id: a.id, name: a.name, isCoordinator: a.isCoordinator })),
-        emitPlan: (plan) => this.opts.emit(this.build('plan.updated', plan)),
-        emitTask: (task) => this.opts.emit(this.build('task.updated', task)),
+        emitPlan: (plan) => {
+          this.opts.emit(this.build('plan.updated', plan));
+          if (plan.status === 'proposed') {
+            const coord = this.list().find((a) => a.isCoordinator);
+            this.opts.notify?.({ kind: 'plan_proposed', workerId: coord?.id ?? 'coordinator', workerName: coord?.name ?? 'Coordinator' });
+          }
+        },
+        emitTask: (task) => {
+          this.opts.emit(this.build('task.updated', task));
+          if (task.status === 'failed') {
+            const worker = task.assigneeId ? this.list().find((a) => a.id === task.assigneeId) : undefined;
+            this.opts.notify?.({ kind: 'task_failed', workerId: worker?.id ?? task.assigneeId ?? 'team', workerName: worker?.name ?? 'Team' });
+          }
+        },
         nudge: (ids) => this.notifyTeam(ids),
         isLive: (id) => this.live.has(id),
         say: (text, i18n) => this.chat?.system(text, i18n),
@@ -413,6 +428,7 @@ export class AgentManager {
       `${name} has not started yet: Claude is asking something in ${name}'s terminal (for example whether to trust the folder). Open ${name}'s terminal and answer there.`,
       { key: 'chat.system.notStarted', params: { name } },
     );
+    this.opts.notify?.({ kind: 'not_started', workerId: entry.session.id, workerName: name });
   }
 
   /** Stops a running worker, or removes a saved (not running) one from the list. Either way it leaves the saved list. */
@@ -572,6 +588,7 @@ export class AgentManager {
       };
       this.pending.set(requestId, { ask, tool, settle });
       this.opts.emit(this.build('permission.requested', ask));
+      this.opts.notify?.({ kind: 'permission_requested', workerId: sessionId, workerName: entry.session.name });
     });
   }
 

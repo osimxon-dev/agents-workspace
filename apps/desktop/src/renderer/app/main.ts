@@ -110,7 +110,7 @@ $('#btn-stop').addEventListener('click', () => {
 });
 $('#perm-bubble').addEventListener('click', () => panels.open('permissions'));
 $('#perm-bubble-list').addEventListener('click', () => panels.open('permissions'));
-setupMenu(panels, (l) => { void chooseLocale(l, true); });
+setupMenu(panels, (l) => { void chooseLocale(l, true); }, (enabled) => { void bridge.invoke('settings.set', { notifications: enabled }); });
 
 const tabs = setupTabs(app, () => selectedId);
 
@@ -135,9 +135,10 @@ void (async () => {
   let stored: string | null = null;
   try { stored = localStorage.getItem('agentlounge.locale'); } catch { /* storage unavailable */ }
   let locale = detectLocale(stored, navigator.language);
-  if (!stored) {
-    const s = await bridge.invoke('settings.get', {});
-    if (s.ok) locale = s.data.locale;
+  const s = await bridge.invoke('settings.get', {});
+  if (s.ok) {
+    if (!stored) locale = s.data.locale;
+    $<HTMLInputElement>('#menu-notifications').checked = s.data.notifications ?? true;
   }
   setLocale(locale);
   tabs.syncTabs();
