@@ -41,3 +41,16 @@ default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src
 - `ChangeTracker` (`src/main/agents/changes.ts`) faqat ishchi loyiha ildizi ichidagi (`realpath` bilan yechilgan) tahrirlarni kuzatadi va symlinksiz chegarani tekshiradi. Qaytarish (`revert`) faqat `git` repoda ishlaydi va foydalanuvchining keyingi tahririni `after_hash` orqali saqlaydi (`force` bo'lmasa tegmaydi).
 - `log.ts` dagi `redact()` foydalanuvchi uy papkasini `~` ga, API kalitlar (`sk-...`), `Bearer`/`Basic` tokenlar, `x-agentlounge-token`, uzun hex/base64 satrlar va elektron pochta manzillarini niqoblaydi (`[key]`, `[token]`, `[email]`).
 - CI'da `.github/workflows/gitleaks.yml` sirli kalitlar sizib chiqishini skanerlaydi.
+
+## Bildirishnomalar (`apps/desktop/src/main/notify.ts`)
+
+Renderer uchun `setPermissionRequestHandler` bildirishnoma ruxsatini rad etishda davom etadi; ish stoli bildirishnomalari faqat Electron Main jarayonidan `Notification` orqali ko'rsatiladi.
+
+- **Qachon chiqadi:** faqat uchta shart birga bajarilganda — `Notification.isSupported()` rost bo'lsa, ilova oynasi fokusda bo'lmasa (`!isFocused()`), va sozlamada bildirishnomalar yoqilgan bo'lsa (`settings.notifications !== false`). Quyidagi 4 hodisada chiqadi:
+  1. ishchi ruxsat so'raganda (`PermissionRequest`);
+  2. ishchi hali ishga tushmay terminalda savol kutayotganda (`not_started`);
+  3. koordinator reja taklif qilganda (`plan.status === 'proposed'`);
+  4. vazifa bajarilmaganda (`task.status === 'failed'`).
+  Bir xil hodisa bitta ishchi uchun 30 soniyada bir martadan ko'p ko'rsatilmaydi; bildirishnoma bosilganda oyna ochiladi va fokusga chiqariladi.
+- **Qanday o'chiriladi:** yuqori o'ngdagi `⋯` menyusidagi «Bildirishnomalar» belgilash katakchasi orqali (`settings.set` → SQLite `settings` jadvalidagi `notifications` qiymati `false` ga saqlanadi).
+- **Ichida qanday ma'lumot bo'lmaydi:** matnda faqat ishchi nomi va qisqa sabab ko'rsatiladi (`uz` / `en` / `ru`). Buyruq matni, fayl yo'li, ruxsat tafsilotlari, chat xabari yoki tizim yo'llari bildirishnomaga kiritilmaydi.

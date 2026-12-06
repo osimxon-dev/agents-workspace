@@ -73,7 +73,7 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
       return picked ? resolveFolder(picked) : null;
     },
     'settings.get': () => needStore().getSettings(),
-    'settings.set': (i: { locale?: 'uz' | 'en' | 'ru'; skipPermissions?: boolean; permissionMode?: WorkerPermissionMode }) => {
+    'settings.set': (i: { locale?: 'uz' | 'en' | 'ru'; skipPermissions?: boolean; permissionMode?: WorkerPermissionMode; notifications?: boolean }) => {
       // `--dangerously-skip-permissions` is never enabled (project rule), so turning it on is refused instead of silently ignored.
       // Modes without prompts (bypassPermissions, auto, dontAsk) are not in the schema: they fail validation before this runs.
       if (i.skipPermissions === true) throw new AgentError('validation', 'skipPermissions cannot be enabled: AgentLounge never starts Claude without permission prompts', 'unsafe_permissions');
@@ -81,6 +81,7 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
         ...(i.locale ? { locale: i.locale } : {}),
         ...(i.skipPermissions === false ? { skipPermissions: false } : {}),
         ...(i.permissionMode ? { permissionMode: i.permissionMode } : {}),
+        ...(i.notifications !== undefined ? { notifications: i.notifications } : {}),
       });
       return {};
     },

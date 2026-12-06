@@ -43,9 +43,9 @@ export interface StoredSession {
 }
 export interface StoredProject { path: string; name: string; lastUsedAt?: string }
 /** `permissionMode`: what every worker `claude` gets as `--permission-mode` (owner's decision: `default`, Claude asks before risky actions). */
-export interface Settings { locale: Locale; skipPermissions: boolean; permissionMode: WorkerPermissionMode }
+export interface Settings { locale: Locale; skipPermissions: boolean; permissionMode: WorkerPermissionMode; notifications: boolean }
 
-const DEFAULT_SETTINGS: Settings = { locale: 'uz', skipPermissions: false, permissionMode: 'default' };
+const DEFAULT_SETTINGS: Settings = { locale: 'uz', skipPermissions: false, permissionMode: 'default', notifications: true };
 
 type Row = Record<string, unknown>;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -267,6 +267,7 @@ export class SqliteStore {
       if (key === 'skipPermissions') out.skipPermissions = value === 'true';
       // Anything else in the database (a hand edit, an older or newer app) falls back to `default`, never to a looser mode.
       if (key === 'permissionMode') { const m = workerPermissionMode.safeParse(value); if (m.success) out.permissionMode = m.data; }
+      if (key === 'notifications') out.notifications = value !== 'false';
     }
     return out;
   }
@@ -276,6 +277,7 @@ export class SqliteStore {
     if (patch.locale !== undefined) put.run('locale', patch.locale);
     if (patch.skipPermissions !== undefined) put.run('skipPermissions', String(patch.skipPermissions));
     if (patch.permissionMode !== undefined) put.run('permissionMode', workerPermissionMode.parse(patch.permissionMode));
+    if (patch.notifications !== undefined) put.run('notifications', String(patch.notifications));
   }
 }
 
