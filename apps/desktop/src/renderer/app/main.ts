@@ -1,21 +1,21 @@
 import '@agentlounge/tokens/tokens.css';
-import './style.css';
+import '../styles/style.css';
 import { summarize } from '@agentlounge/world';
 import type { AgentEvent, AgentSession } from '@agentlounge/shared';
-import { STARTUP_PROMPT_TOOL } from './startup';
-import { getBridge } from './bridge';
-import { migrateStorageKeys } from './legacy';
-import { AgentStore } from './store';
-import { detectLocale, getLocale, setLocale, statusLabel, t, type Locale } from './i18n';
-import { mountOffice } from './office';
-import { mountAgentList } from './agentList';
-import { createTerminalPanel } from './terminal';
-import { createAddDialog } from './addDialog';
-import { errorText } from './errors';
-import { createPanels } from './panels';
-import { mountChat } from './chatView';
-import { createWelcome, shouldShowWelcome, WELCOME_FLAG } from './welcome';
-import { limitLine } from './limits';
+import { STARTUP_PROMPT_TOOL } from '../ipc/startup';
+import { getBridge } from '../ipc/bridge';
+import { migrateStorageKeys } from '../legacy/legacy';
+import { AgentStore } from '../state/store';
+import { detectLocale, getLocale, setLocale, statusLabel, t, type Locale } from '../i18n';
+import { mountOffice } from '../office/office';
+import { mountAgentList } from '../agents/agentList';
+import { createTerminalPanel } from '../terminal/terminal';
+import { createAddDialog } from '../dialogs/addDialog';
+import { errorText } from '../ipc/errors';
+import { createPanels } from '../panels/panels';
+import { mountChat } from '../chat/chatView';
+import { createWelcome, shouldShowWelcome, WELCOME_FLAG } from '../dialogs/welcome';
+import { limitLine } from '../agents/limits';
 
 try { migrateStorageKeys(localStorage); } catch { /* storage unavailable */ } // settings saved under the old name
 

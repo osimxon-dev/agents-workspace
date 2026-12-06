@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentEvent } from '@agentlounge/shared';
-import { AgentStore } from '../src/renderer/store';
-import { diffStats, parseDiff, shortPath } from '../src/renderer/diff';
+import { AgentStore } from '../src/renderer/state/store';
+import { diffStats, parseDiff, shortPath } from '../src/renderer/utils/diff';
 import { DEMO_CHANGES, DEMO_AGENTS, DEMO_PERMISSIONS } from '../src/renderer/fixtures/demo';
-import { getBridge } from '../src/renderer/bridge';
+import { getBridge } from '../src/renderer/ipc/bridge';
 
 const ts = '2026-12-03T10:00:00.000Z';
 const sid = DEMO_AGENTS[1]!.id;

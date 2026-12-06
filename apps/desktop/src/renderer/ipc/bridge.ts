@@ -1,8 +1,8 @@
 // One interface for the renderer: the real preload bridge, or a demo bridge that plays fixtures.
 import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession, AgentsBridge } from '@agentlounge/shared';
 import type { PlanInfo } from '@agentlounge/shared';
-import { DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from './fixtures/demo';
-import type { ChatMsg } from './chatModel';
+import { DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from '../fixtures/demo';
+import type { ChatMsg } from '../chat/chatModel';
 
 export interface Bridge extends AgentsBridge {
   /** True when no Electron preload is present and fixtures are played instead. */

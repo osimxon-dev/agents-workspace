@@ -1,11 +1,11 @@
 // One dialog, three views: permissions, changes, system check. Everything the user decides here lives in one place, not in the chat.
 import type { AgentErrorInfo } from '@agentlounge/shared';
-import type { ChangeInfoT, DoctorCheckT } from './types';
-import type { Bridge } from './bridge';
-import { errorText } from './errors';
-import type { AgentStore } from './store';
-import { diffStats, parseDiff, shortPath } from './diff';
-import { t } from './i18n';
+import type { ChangeInfoT, DoctorCheckT } from '../state/types';
+import type { Bridge } from '../ipc/bridge';
+import { errorText } from '../ipc/errors';
+import type { AgentStore } from '../state/store';
+import { diffStats, parseDiff, shortPath } from '../utils/diff';
+import { t } from '../i18n';
 
 export type PanelKind = 'permissions' | 'changes' | 'doctor' | 'about';
 

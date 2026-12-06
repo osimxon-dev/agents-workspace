@@ -2,7 +2,7 @@
 // actually hit a `reason` + `detail` (for example the full path of a missing folder). The English `message` is only
 // shown inside the generic per-code text, as a technical hint.
 import type { AgentErrorInfo } from '@agentlounge/shared';
-import { DICTS, t } from './i18n';
+import { DICTS, t } from '../i18n';
 
 const CODES = new Set(['validation', 'not_found', 'conflict', 'permission_denied', 'internal']);
 

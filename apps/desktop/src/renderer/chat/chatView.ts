@@ -1,9 +1,9 @@
 // Chat pane: the team's messages (saved history + live), a composer, and the plan card with the approve button.
 // The backend saves every message and plan; this view only shows them and sends the user's answers back.
 import type { AgentEvent, PlanInfo } from '@agentlounge/shared';
-import type { Bridge } from './bridge';
-import { errorText } from './errors';
-import { getLocale, t } from './i18n';
+import type { Bridge } from '../ipc/bridge';
+import { errorText } from '../ipc/errors';
+import { getLocale, t } from '../i18n';
 import { mergeMessages, planCanApprove, sendPayload, type ChatMode, type ChatMsg } from './chatModel';
 
 export interface ChatView {

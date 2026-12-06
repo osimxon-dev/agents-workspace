@@ -3,9 +3,9 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import type { AgentEvent } from '@agentlounge/shared';
-import type { Bridge } from './bridge';
-import { errorText } from './errors';
-import { t } from './i18n';
+import type { Bridge } from '../ipc/bridge';
+import { errorText } from '../ipc/errors';
+import { t } from '../i18n';
 
 export interface TerminalPanel {
   /** Show the terminal for this agent, or hide the panel for `null`. */
