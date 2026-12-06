@@ -1,5 +1,5 @@
 /**
- * Olam design tokens. This file is the single source of truth;
+ * AgentLounge design tokens. This file is the single source of truth;
  * `tokens.css` is generated from it (`node scripts/build-css.mjs`).
  */
 
@@ -75,7 +75,7 @@ export const font = {
   ui: 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif',
   mono: 'ui-monospace, "JetBrains Mono", "Cascadia Mono", Consolas, monospace',
   /** Only for short labels inside the pixel world. Never for chat or long text. */
-  worldPixel: '"Olam Pixel", ui-monospace, monospace',
+  worldPixel: '"AgentLounge Pixel", ui-monospace, monospace',
 } as const;
 
 export const fontSize = {

@@ -1,5 +1,5 @@
 {
-  "name": "@olam/worker",
+  "name": "@agentlounge/worker",
   "version": "0.0.0",
   "private": true,
   "type": "module",

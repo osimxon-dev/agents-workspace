@@ -1,7 +1,7 @@
 // A failed command as one sentence in the user's language. Main sends a `code` (always), and for the failures people
 // actually hit a `reason` + `detail` (for example the full path of a missing folder). The English `message` is only
 // shown inside the generic per-code text, as a technical hint.
-import type { AgentErrorInfo } from '@olam/shared';
+import type { AgentErrorInfo } from '@agentlounge/shared';
 import { DICTS, t } from './i18n';
 
 const CODES = new Set(['validation', 'not_found', 'conflict', 'permission_denied', 'internal']);

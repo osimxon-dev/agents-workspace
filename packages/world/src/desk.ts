@@ -2,7 +2,7 @@
 import { behaviorFor, monitorOn } from './behavior.js';
 import { drawFrame, type Character } from './sprites.js';
 import { px, hash, drawHead, type Ctx, type Look, type RoleMark } from './people.js';
-import type { AgentSession } from '@olam/shared';
+import type { AgentSession } from '@agentlounge/shared';
 import { PAL, type Col } from './palette.js';
 
 const CODE: Col[] = ['green', 'teal', 'yellow', 'pink', 'sky', 'orange'];

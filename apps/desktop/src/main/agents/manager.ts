@@ -6,7 +6,7 @@ import { basename, join, resolve } from 'node:path';
 import {
   agentCommands, STARTUP_PROMPT_TOOL, statusForHook, type AgentCommandInput, type AgentErrorReason, type AgentEvent, type AgentSession, type AgentStatus,
   type LimitWindow, type WorkerPermissionMode,
-} from '@olam/shared';
+} from '@agentlounge/shared';
 import { cleanEnv } from './env.js';
 import {
   DEFAULT_PERMISSION_WAIT_MS, removeSessionDir, startHookServer, writeSessionSettings, type Endpoint, type HookPayload, type HookServer,
@@ -53,7 +53,7 @@ export interface ManagerOptions {
   teamMcpPath?: string;
   /** Program that runs the MCP script: default is this process with ELECTRON_RUN_AS_NODE=1. */
   mcpCommand?: string;
-  /** How long a permission request waits for the user before Olam gives up and lets Claude ask in its own terminal. */
+  /** How long a permission request waits for the user before AgentLounge gives up and lets Claude ask in its own terminal. */
   permissionWaitMs?: number;
   /** Is this folder inside a git repository? (tests replace it; revert is only allowed in a git project) */
   gitCheck?: (cwd: string) => Promise<boolean>;
@@ -246,7 +246,7 @@ export class AgentManager {
     this.chat.board.stop();
     this.opts.log?.info('team', `stop pressed (kill=${kill})`);
     this.notice('stopped', 'The team was stopped. Nothing runs until you write again.');
-    for (const p of [...this.pending.values()]) p.settle('deny', 'user', 'The user pressed Stop in Olam.');
+    for (const p of [...this.pending.values()]) p.settle('deny', 'user', 'The user pressed Stop in AgentLounge.');
     for (const e of [...this.live.values()]) {
       e.nudgeDue = 0; e.teamNudge = false; e.awaitingTurn = false; clearTimeout(e.retry);
       if (kill) { e.keepOnRemove = true; e.killRequested = true; e.pty.kill(); } else e.pty.write('\x1b');
@@ -365,7 +365,7 @@ export class AgentManager {
       // The token is in this 0600 file (not in argv, so not in `ps`).
       await writeFile(mcpPath, JSON.stringify({ mcpServers: { team: {
         type: 'stdio', command: this.opts.mcpCommand ?? process.execPath, args: [this.opts.teamMcpPath],
-        env: { ELECTRON_RUN_AS_NODE: '1', OLAM_TEAM_URL: `http://127.0.0.1:${this.team.port}/${id}`, OLAM_TEAM_TOKEN: this.team.register(id), OLAM_TEAM_ROLE: session.isCoordinator ? 'coordinator' : 'worker' },
+        env: { ELECTRON_RUN_AS_NODE: '1', AGENTLOUNGE_TEAM_URL: `http://127.0.0.1:${this.team.port}/${id}`, AGENTLOUNGE_TEAM_TOKEN: this.team.register(id), AGENTLOUNGE_TEAM_ROLE: session.isCoordinator ? 'coordinator' : 'worker' },
       } } }), { mode: 0o600 });
       // Only our two tools are pre-allowed. No wildcard and no permission-skipping flag.
       args.push('--mcp-config', mcpPath, '--allowedTools', TEAM_TOOLS.join(','));
@@ -449,7 +449,7 @@ export class AgentManager {
   async hookSelfTest(): Promise<boolean> {
     const hook = this.hook;
     if (!hook) return false;
-    const r = await fetch(`http://127.0.0.1:${hook.port}/${randomUUID()}/SessionStart`, { method: 'POST', headers: { 'x-olam-token': hook.token }, body: '{}' });
+    const r = await fetch(`http://127.0.0.1:${hook.port}/${randomUUID()}/SessionStart`, { method: 'POST', headers: { 'x-agentlounge-token': hook.token }, body: '{}' });
     return r.status === 200;
   }
 
@@ -559,16 +559,16 @@ export class AgentManager {
         if (by === 'timeout') {
           const name = this.list().find((a) => a.id === sessionId)?.name ?? 'a worker';
           this.opts.log?.warn('permission', 'request timed out');
-          this.chat?.system(`${name} asked for permission (${ask.summary.slice(0, 120)}) and nobody answered in time. Olam stopped waiting: the question is still open in ${name}'s terminal, answer it there.`);
+          this.chat?.system(`${name} asked for permission (${ask.summary.slice(0, 120)}) and nobody answered in time. AgentLounge stopped waiting: the question is still open in ${name}'s terminal, answer it there.`);
         }
-        resolve(by !== 'user' ? {} : { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: decision === 'allow' ? { behavior: 'allow' } : { behavior: 'deny', message: denyMessage ?? 'Denied by the user in Olam.' } } });
+        resolve(by !== 'user' ? {} : { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: decision === 'allow' ? { behavior: 'allow' } : { behavior: 'deny', message: denyMessage ?? 'Denied by the user in AgentLounge.' } } });
       };
       this.pending.set(requestId, { ask, tool, settle });
       this.opts.emit(this.build('permission.requested', ask));
     });
   }
 
-  /** Closes this worker's open request(s) without a decision from Olam (the answer came from the terminal, or the worker is gone). */
+  /** Closes this worker's open request(s) without a decision from AgentLounge (the answer came from the terminal, or the worker is gone). */
   private resolveFor(sessionId: string, decision: 'allow' | 'none', by: 'terminal'): void {
     for (const p of [...this.pending.values()]) if (p.ask.sessionId === sessionId) p.settle(decision, by);
   }

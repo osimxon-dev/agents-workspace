@@ -1,6 +1,6 @@
 // Loads the free prototype art at run time. Nothing here is imported, so a checkout without the (git-ignored) images
 // still builds and runs: loadAssets() returns null and the office is drawn by code only.
-import type { AssetPack } from '@olam/world';
+import type { AssetPack } from '@agentlounge/world';
 
 const BASE = './proto/';
 

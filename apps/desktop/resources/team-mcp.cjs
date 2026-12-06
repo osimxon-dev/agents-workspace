@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// Olam "team" MCP server (stdio, no dependencies). Claude starts it from --mcp-config.
-// It only forwards two tools to the Olam app over 127.0.0.1 with a secret token:
+// AgentLounge "team" MCP server (stdio, no dependencies). Claude starts it from --mcp-config.
+// It only forwards two tools to the AgentLounge app over 127.0.0.1 with a secret token:
 //   team_read  - unread (or recent) team chat messages, wrapped as data
 //   team_post  - write a message to the team chat
 //   team_task_create (coordinator only), team_task_claim, team_task_done - the shared task board
-// Env: OLAM_TEAM_URL (http://127.0.0.1:<port>/<session id>), OLAM_TEAM_TOKEN (this session's own), OLAM_TEAM_ROLE.
+// Env: AGENTLOUNGE_TEAM_URL (http://127.0.0.1:<port>/<session id>), AGENTLOUNGE_TEAM_TOKEN (this session's own), AGENTLOUNGE_TEAM_ROLE.
 'use strict';
 const readline = require('node:readline');
 
-const URL_BASE = process.env.OLAM_TEAM_URL || '';
-const TOKEN = process.env.OLAM_TEAM_TOKEN || '';
-const COORDINATOR = process.env.OLAM_TEAM_ROLE === 'coordinator';
+const URL_BASE = process.env.AGENTLOUNGE_TEAM_URL || process.env.OLAM_TEAM_URL || '';
+const TOKEN = process.env.AGENTLOUNGE_TEAM_TOKEN || process.env.OLAM_TEAM_TOKEN || '';
+const COORDINATOR = (process.env.AGENTLOUNGE_TEAM_ROLE || process.env.OLAM_TEAM_ROLE) === 'coordinator';
 
 const TOOLS = [
   {
@@ -51,8 +51,8 @@ const ACTION = { team_read: 'read', team_post: 'post', team_task_create: 'task_c
 const send = (m) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...m })}\n`);
 
 async function call(action, body) {
-  if (!URL_BASE || !TOKEN) throw new Error('Olam team server is not configured');
-  const res = await fetch(`${URL_BASE}/${action}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-olam-token': TOKEN }, body: JSON.stringify(body) });
+  if (!URL_BASE || !TOKEN) throw new Error('AgentLounge team server is not configured');
+  const res = await fetch(`${URL_BASE}/${action}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-agentlounge-token': TOKEN }, body: JSON.stringify(body) });
   const out = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(out.error || `team server answered ${res.status}`);
   return out.text;

@@ -1,5 +1,5 @@
 // One dialog, three views: permissions, changes, system check. Everything the user decides here lives in one place, not in the chat.
-import type { AgentErrorInfo } from '@olam/shared';
+import type { AgentErrorInfo } from '@agentlounge/shared';
 import type { ChangeInfoT, DoctorCheckT } from './types';
 import type { Bridge } from './bridge';
 import { errorText } from './errors';
@@ -209,7 +209,7 @@ export function createPanels(dlg: HTMLDialogElement, bridge: Bridge, store: Agen
     const wrap = el('div', 'panel-section');
     const run = button(doctorBusy ? t('doctor.running') : t('doctor.run'), '', () => { void runDoctor(); });
     run.disabled = doctorBusy;
-    // The error log (<userData>/logs/olam.log), shown in the file manager: what to attach to a bug report.
+    // The error log (<userData>/logs/agentlounge.log), shown in the file manager: what to attach to a bug report.
     const openLog = button(t('doctor.openLog'), '', () => {
       openLog.disabled = true;
       void bridge.invoke('logs.open', {}).then((r) => {

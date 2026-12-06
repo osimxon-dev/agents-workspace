@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { workerPermissionMode, type AgentSession, type Locale, type WorkerPermissionMode } from '@olam/shared';
+import { workerPermissionMode, type AgentSession, type Locale, type WorkerPermissionMode } from '@agentlounge/shared';
 
 export interface StoredMessage { n: number; id: string; from: string; to: string; text: string; at: string; kind?: 'command'; depth: number }
 

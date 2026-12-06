@@ -1,8 +1,8 @@
-# OLAM DESKTOP: umumiy shartnoma (hamma agent avval shuni o'qiydi)
+# AGENTLOUNGE DESKTOP: umumiy shartnoma (hamma agent avval shuni o'qiydi)
 
 Faqat Arxitektor o'zgartiradi. Boshqa agentga o'zgarish kerak bo'lsa `docs/contract-requests/<agent>-<mavzu>.md` yozadi.
 
-Olam **desktop dastur**, serversiz va xarajatsiz. Botlar foydalanuvchi tanlagan papkada haqiqiy fayl yaratadi va kod yozadi.
+AgentLounge **desktop dastur**, serversiz va xarajatsiz. Botlar foydalanuvchi tanlagan papkada haqiqiy fayl yaratadi va kod yozadi.
 
 **Ustunlik:** shu fayl → UI masalalarida `docs/design/README.md` (va `docs/roadmap/next/02-ui.md`). Eski v1 shartnomasi git tarixida saqlanadi: undan kuchda qolgan hamma narsa shu yerga ko'chirilgan. Eski promptlardagi server qismlari bekor.
 

@@ -1,12 +1,12 @@
 // "Add worker": folder -> role -> character -> Add. Real work happens in main; this only collects input and reports errors.
-import { SPRITE_KEYS } from '@olam/world';
-import type { AgentSession } from '@olam/shared';
+import { SPRITE_KEYS } from '@agentlounge/world';
+import type { AgentSession } from '@agentlounge/shared';
 import type { Bridge } from './bridge';
 import { errorText } from './errors';
 import { t } from './i18n';
 
 export const ROLES = ['coordinator', 'frontend', 'backend', 'tests', 'reviewer', 'docs'] as const;
-const LAST_FOLDER = 'olam.lastFolder';
+const LAST_FOLDER = 'agentlounge.lastFolder';
 
 export interface AddDialog { open(): void; relabel(): void }
 

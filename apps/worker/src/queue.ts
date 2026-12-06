@@ -6,9 +6,9 @@ import { createWorker, type JobName } from './jobs.js';
  * The API (04) must enqueue to the same names.
  */
 export const QUEUES = {
-  runs: 'olam-runs', // run.start, run.approve, run.resume
-  control: 'olam-control', // run.cancel
-  chat: 'olam-chat', // chat.reply
+  runs: 'agentlounge-runs', // run.start, run.approve, run.resume
+  control: 'agentlounge-control', // run.cancel
+  chat: 'agentlounge-chat', // chat.reply
 } as const;
 
 export function startQueueWorkers(deps: Parameters<typeof createWorker>[0], connection: ConnectionOptions) {

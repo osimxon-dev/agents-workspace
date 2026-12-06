@@ -2,7 +2,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { agentCommands } from '@olam/shared';
+import { agentCommands } from '@agentlounge/shared';
 import { isOwnFrame, registerAgentIpc } from '../src/main/agents/ipc.js';
 import { AgentManager } from '../src/main/agents/manager.js';
 import { fakeSpawner } from './fakes.js';
@@ -16,16 +16,16 @@ let sp: ReturnType<typeof fakeSpawner>;
 
 beforeEach(async () => {
   handlers = new Map(); sp = fakeSpawner();
-  project = await mkdtemp(join(tmpdir(), 'olam-proj-'));
-  manager = new AgentManager({ dataDir: await mkdtemp(join(tmpdir(), 'olam-data-')), spawnPty: sp.spawn, emit: () => {} });
+  project = await mkdtemp(join(tmpdir(), 'agentlounge-proj-'));
+  manager = new AgentManager({ dataDir: await mkdtemp(join(tmpdir(), 'agentlounge-data-')), spawnPty: sp.spawn, emit: () => {} });
   await manager.start();
   registerAgentIpc({ handle: (c, l) => { handlers.set(c, l as Handler); } }, manager);
 });
 afterEach(async () => { await manager.dispose(); });
-const call = (c: string, i: unknown, ev = own) => handlers.get(`olam:${c}`)!(ev, i);
+const call = (c: string, i: unknown, ev = own) => handlers.get(`agentlounge:${c}`)!(ev, i);
 
 describe('agent ipc', () => {
-  it('registers every contract command', () => { expect([...handlers.keys()]).toContain('olam:agent.spawn'); expect(handlers.size).toBe(Object.keys(agentCommands).length); });
+  it('registers every contract command', () => { expect([...handlers.keys()]).toContain('agentlounge:agent.spawn'); expect(handlers.size).toBe(Object.keys(agentCommands).length); });
   it('spawn -> input -> resize -> replay -> kill round trip', async () => {
     const r = await call('agent.spawn', { projectPath: project });
     expect(r.ok).toBe(true);

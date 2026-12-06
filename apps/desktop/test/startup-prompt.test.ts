@@ -1,7 +1,7 @@
 // Claude asks something in the terminal before it starts (folder trust, first-run theme, login). No hook fires while
 // those screens are up (checked with claude 2.1.337: no SessionStart, no Notification), so a late SessionStart is the
 // signal. The worker then shows as "waiting for an answer in its terminal" until SessionStart comes.
-import { STARTUP_PROMPT_TOOL as SHARED_TOOL, type AgentEvent } from '@olam/shared';
+import { STARTUP_PROMPT_TOOL as SHARED_TOOL, type AgentEvent } from '@agentlounge/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { STARTUP_PROMPT_TOOL as RENDERER_TOOL } from '../src/renderer/startup';
 import { getLocale, setLocale, t } from '../src/renderer/i18n';

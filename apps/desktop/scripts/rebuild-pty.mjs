@@ -10,5 +10,5 @@ const ptyDir = dirname(require.resolve('node-pty/package.json'));
 const gyp = require.resolve('node-gyp/bin/node-gyp.js');
 console.log(`rebuild-pty: node-pty for electron ${electronVersion}`);
 const r = spawnSync(process.execPath, [gyp, 'rebuild', `--target=${electronVersion}`, `--arch=${process.arch}`, '--dist-url=https://electronjs.org/headers'], { cwd: ptyDir, stdio: 'inherit' });
-if (r.status !== 0 && process.argv.includes('--soft')) { console.warn('rebuild-pty: failed, run "pnpm --filter @olam/desktop rebuild:pty" later (needs a C++ toolchain and network)'); process.exit(0); }
+if (r.status !== 0 && process.argv.includes('--soft')) { console.warn('rebuild-pty: failed, run "pnpm --filter @agentlounge/desktop rebuild:pty" later (needs a C++ toolchain and network)'); process.exit(0); }
 process.exit(r.status ?? 1);

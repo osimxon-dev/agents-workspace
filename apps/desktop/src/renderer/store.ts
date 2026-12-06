@@ -1,5 +1,5 @@
 // Agent list kept in step with main's events. Pure: no DOM, so it is unit tested.
-import type { AgentEvent, AgentSession, LimitWindow } from '@olam/shared';
+import type { AgentEvent, AgentSession, LimitWindow } from '@agentlounge/shared';
 
 export interface PendingPermission {
   requestId: string;

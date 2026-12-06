@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentStatus, type AgentSession, type AgentStatus } from '@olam/shared';
+import { agentStatus, type AgentSession, type AgentStatus } from '@agentlounge/shared';
 import { appearanceFor, assignSlots, lookDistance, Wardrobe, behaviorFor, computeLayout, hitTest, LEAVE_MS, monitorOn, routeLength, routeTo, Scene, summarize, walkAlong } from '../src/index.js';
 
 const mk = (n: number, status: AgentStatus = 'idle'): AgentSession => ({

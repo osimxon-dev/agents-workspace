@@ -1,9 +1,9 @@
 {
-  "name": "@olam/desktop",
+  "name": "@agentlounge/desktop",
   "license": "MIT",
   "version": "0.1.0",
   "private": true,
-  "description": "Olam desktop app",
+  "description": "AgentLounge desktop app",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -20,9 +20,9 @@
     "smoke:team": "node scripts/smoke-team.mjs"
   },
   "devDependencies": {
-    "@olam/shared": "workspace:*",
-    "@olam/tokens": "workspace:*",
-    "@olam/worker": "workspace:*",
+    "@agentlounge/shared": "workspace:*",
+    "@agentlounge/tokens": "workspace:*",
+    "@agentlounge/worker": "workspace:*",
     "@types/node": "^22.20.7",
     "electron": "45.5.0",
     "electron-builder": "26.18.0",
@@ -33,14 +33,14 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@olam/world": "workspace:*",
+    "@agentlounge/world": "workspace:*",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
     "node-pty": "1.1.0"
   },
   "build": {
-    "appId": "dev.olam.desktop",
-    "productName": "Olam",
+    "appId": "dev.agentlounge.desktop",
+    "productName": "AgentLounge",
     "artifactName": "${productName}-${version}-${arch}.${ext}",
     "directories": {
       "output": "dist"
@@ -62,7 +62,7 @@
       "target": [
         "AppImage"
       ],
-      "executableName": "olam",
+      "executableName": "agentlounge",
       "category": "Development"
     }
   }

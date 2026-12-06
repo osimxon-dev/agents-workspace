@@ -175,5 +175,5 @@
     }
   }
 
-  window.OlamOffice = { SPRITE_W, SPRITE_H, layout, spot, paintRoom, paintSprite, icon };
+  window.AgentLoungeOffice = { SPRITE_W, SPRITE_H, layout, spot, paintRoom, paintSprite, icon };
 })();

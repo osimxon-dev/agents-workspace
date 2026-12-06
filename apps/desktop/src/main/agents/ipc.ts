@@ -1,5 +1,5 @@
 // IPC for agents: every request is validated with the shared zod schema; every reply is {ok, data|error}.
-import { agentCommands, AGENT_EVENT_CHANNEL, type AgentCommand, type AgentErrorInfo, type AgentEvent, type WorkerPermissionMode } from '@olam/shared';
+import { agentCommands, AGENT_EVENT_CHANNEL, type AgentCommand, type AgentErrorInfo, type AgentEvent, type WorkerPermissionMode } from '@agentlounge/shared';
 import { basename } from 'node:path';
 import type { Logger } from '../log.js';
 import type { SqliteStore } from '../store.js';
@@ -76,7 +76,7 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
     'settings.set': (i: { locale?: 'uz' | 'en' | 'ru'; skipPermissions?: boolean; permissionMode?: WorkerPermissionMode }) => {
       // `--dangerously-skip-permissions` is never enabled (project rule), so turning it on is refused instead of silently ignored.
       // Modes without prompts (bypassPermissions, auto, dontAsk) are not in the schema: they fail validation before this runs.
-      if (i.skipPermissions === true) throw new AgentError('validation', 'skipPermissions cannot be enabled: Olam never starts Claude without permission prompts', 'unsafe_permissions');
+      if (i.skipPermissions === true) throw new AgentError('validation', 'skipPermissions cannot be enabled: AgentLounge never starts Claude without permission prompts', 'unsafe_permissions');
       needStore().setSettings({
         ...(i.locale ? { locale: i.locale } : {}),
         ...(i.skipPermissions === false ? { skipPermissions: false } : {}),
@@ -91,7 +91,7 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
     },
   };
   for (const name of Object.keys(agentCommands) as AgentCommand[]) {
-    ipc.handle(`olam:${name}`, async (event, raw) => {
+    ipc.handle(`agentlounge:${name}`, async (event, raw) => {
       if (!isOwnFrame(event.senderFrame?.url, opts.devUrl)) return fail('permission_denied', 'untrusted sender');
       const parsed = agentCommands[name].input.safeParse(raw);
       if (!parsed.success) return fail('validation', parsed.error.issues[0]?.message ?? 'invalid input');
