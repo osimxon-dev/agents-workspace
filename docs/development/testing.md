@@ -21,6 +21,23 @@ pnpm test
 
 `pnpm test` (`pnpm -r --workspace-concurrency=1 run test`) oddiy ishda haqiqiy `claude` chaqirmaydi: `node-pty` va hook chiqishlari soxta (`test/fakes.ts`, `test/harness.ts`) bilan almashtiriladi, lekin `team-mcp.cjs` va `node:sqlite` haqiqiy ishlaydi.
 
+## End-to-end testlar (`e2e/`, Playwright + Electron)
+
+`e2e/` paketi (`@agentlounge/e2e`) Playwright'ning `_electron` API'si bilan **yig'ilgan** ilovani (`apps/desktop/out`) ochadi va haqiqiy foydalanuvchi oqimlarini tekshiradi: oyna sarlavhasi va konsol, birinchi ochilish dialogi, uz/en/ru tillari, sozlamalarning qayta ochilgandan keyin saqlanishi, ofis canvas'i, yaroqsiz papka xatosi, CSP va `olam.*` → `agentlounge.*` ko'chirish. Testlar ro'yxati: `docs/reports/e2e.md`.
+
+```bash
+pnpm build   # e2e apps/desktop/out ni ishlatadi; build bo'lmasa testlar aniq xato bilan to'xtaydi
+pnpm e2e     # barcha testlar (1 worker, retry yo'q)
+pnpm e2e --repeat-each=3        # beqarorlikni tekshirish
+pnpm e2e -g "welcome"           # nomi bo'yicha bitta test
+xvfb-run -a pnpm e2e            # ekransiz Linux (CI shunday ishlatadi)
+```
+
+- `pnpm test` e2e'ni ishga tushirmaydi (`e2e` paketida `test` skripti yo'q); `pnpm typecheck` esa uni ham tekshiradi.
+- **Izolyatsiya:** har test o'z vaqtinchalik papkasini oladi (`AGENTLOUNGE_USER_DATA`, `HOME`, `XDG_*`), test oxirida o'chiriladi. Shuning uchun haqiqiy profil, `~/.claude/settings.json` va eski `~/.config/Olam` o'qilmaydi.
+- **Soxta `claude`:** `e2e/fixtures/bin` PATH boshiga qo'yiladi. `e2e/fixtures/bin/claude` faqat `--version` va `auth status` ga javob beradi, boshqa har qanday chaqiruvni rad etadi (exit 64). Haqiqiy `claude` hech qachon ishga tushmaydi, Claude limiti sarflanmaydi, tarmoqqa chiqilmaydi.
+- **Yiqilganda:** har ochilgan oyna uchun skrinshot va Playwright trace `e2e/test-results/<test>/` ga yoziladi (`npx playwright show-trace <fayl>.zip`). CI'dagi `e2e` job ularni `e2e-results` artifact sifatida yuklaydi.
+
 ## Haqiqiy `claude` testlari (`real.test.ts` va `OLAM_REAL` / `AGENTLOUNGE_REAL`)
 
 `apps/desktop/test/real.test.ts` ruxsatlar markazi (`allow`, `deny`, `timeout`), fayl o'zgarishini qaytarish (`change.list`/`change.revert`) va `StatusLine` feed'ini **haqiqiy `claude`** bilan tekshiradi. Oddiy `pnpm test` paytida u avtomatik o'tkazib yuboriladi (`describe.skipIf(!real)`).
