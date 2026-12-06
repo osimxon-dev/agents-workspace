@@ -1,5 +1,14 @@
 import '@agentlounge/tokens/tokens.css';
-import '../styles/style.css';
+// The old style.css, cut into contiguous parts: keep this order (later rules override earlier ones).
+import '../styles/base.css';
+import '../styles/layout.css';
+import '../styles/agents.css';
+import '../styles/terminal.css';
+import '../styles/dialogs.css';
+import '../styles/responsive.css';
+import '../styles/panels.css';
+import '../styles/chat.css';
+import '../styles/welcome.css';
 import { summarize } from '@agentlounge/world';
 import type { AgentEvent, AgentSession } from '@agentlounge/shared';
 import { STARTUP_PROMPT_TOOL } from '../ipc/startup';
