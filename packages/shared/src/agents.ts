@@ -94,6 +94,10 @@ export const chatMessage = z.object({
   at: timestamp,
   /** 'command' = the user asked the coordinator to make a plan (absent = plain chat). */
   kind: z.enum(['chat', 'command']).optional(),
+  /** Translation key for system messages (renderer translates using `params`; falls back to `text` when absent). */
+  key: z.string().max(120).optional(),
+  /** Interpolation parameters for `key`. */
+  params: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
 });
 export const agentTask = z.object({
   id: evId,

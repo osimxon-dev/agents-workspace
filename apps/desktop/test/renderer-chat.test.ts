@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanInfo } from '@agentlounge/shared';
-import { mergeMessages, planCanApprove, sendPayload, type ChatMsg } from '../src/renderer/chat/chatModel';
+import { mergeMessages, planCanApprove, sendPayload, formatChatMessageText, type ChatMsg } from '../src/renderer/chat/chatModel';
+import { getLocale, setLocale, t } from '../src/renderer/i18n';
 import { getBridge } from '../src/renderer/ipc/bridge';
 
 const msg = (id: string, text = id): ChatMsg => ({ id, from: 'user', to: 'all', text, at: '2026-12-03T10:00:00.000Z' });
@@ -20,6 +21,32 @@ describe('chat messages', () => {
   it('sendPayload trims the text and always targets everyone', () => {
     expect(sendPayload('  hello  ', 'chat')).toEqual({ text: 'hello', mode: 'chat', to: 'all' });
     expect(sendPayload(' plan it ', 'command')).toEqual({ text: 'plan it', mode: 'command', to: 'all' });
+  });
+
+  it('formatChatMessageText translates keyed system messages in uz, en, and ru', () => {
+    const prev = getLocale();
+    try {
+      const m: ChatMsg = {
+        id: 'sys-1', from: 'system', to: 'all', at: '2026-12-03T10:00:00.000Z',
+        text: 'Ada has not started yet: fallback',
+        key: 'chat.system.notStarted', params: { name: 'Ada' },
+      };
+      setLocale('uz');
+      expect(formatChatMessageText(m, t)).toContain('Ada hali ishga tushmadi');
+      setLocale('en');
+      expect(formatChatMessageText(m, t)).toContain('Ada has not started yet');
+      setLocale('ru');
+      expect(formatChatMessageText(m, t)).toContain('Ada ещё не запустился');
+    } finally {
+      setLocale(prev);
+    }
+  });
+
+  it('formatChatMessageText falls back to text when key is absent or unknown', () => {
+    const legacy: ChatMsg = { id: 'sys-old', from: 'system', to: 'all', text: 'Old plain text', at: '2026-12-03T10:00:00.000Z' };
+    expect(formatChatMessageText(legacy, t)).toBe('Old plain text');
+    const unknown: ChatMsg = { id: 'sys-unk', from: 'system', to: 'all', text: 'Fallback text', at: '2026-12-03T10:00:00.000Z', key: 'chat.system.nonexistent' };
+    expect(formatChatMessageText(unknown, t)).toBe('Fallback text');
   });
 });
 

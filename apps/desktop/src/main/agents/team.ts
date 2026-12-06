@@ -8,7 +8,8 @@ import type { SqliteStore, StoredMessage } from '../store.js';
 import { BoardError, type TaskBoard, type TaskInput } from './teamBoard.js';
 import { LIMITS, type NoticeKind, type TeamGuard } from './teamLimits.js';
 
-export interface ChatMessageOut { id: string; from: string; to: string; text: string; at: string; kind?: 'command' }
+export interface SystemMessageI18n { key: string; params?: Record<string, string | number> }
+export interface ChatMessageOut { id: string; from: string; to: string; text: string; at: string; kind?: 'command'; key?: string; params?: Record<string, string | number> }
 
 export const MAX_TEXT = 20_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -75,16 +76,20 @@ export class TeamChat {
     return this.save('user', to, text, 'user', 0, kind);
   }
 
-  private save(from: string, to: string, text: string, kind: 'user' | 'agent' | 'system', depth: number, msgKind?: 'command'): ChatMessageOut {
-    const message: ChatMessageOut = { id: randomUUID(), from, to, text, at: this.now(), ...(msgKind ? { kind: msgKind } : {}) };
+  private save(from: string, to: string, text: string, kind: 'user' | 'agent' | 'system', depth: number, msgKind?: 'command', i18n?: SystemMessageI18n): ChatMessageOut {
+    const message: ChatMessageOut = {
+      id: randomUUID(), from, to, text, at: this.now(),
+      ...(msgKind ? { kind: msgKind } : {}),
+      ...(i18n ? { key: i18n.key, ...(i18n.params ? { params: i18n.params } : {}) } : {}),
+    };
     this.store.addMessage({ ...message, depth });
     this.hooks.saved(message, kind);
     return message;
   }
 
   /** A short line from AgentLounge itself (a worker ended, a task failed, a permission request timed out). It is not an agent message: it uses no budget and nudges nobody. */
-  system(text: string): void {
-    this.save('system', 'all', text.slice(0, MAX_TEXT), 'system', 0);
+  system(text: string, i18n?: SystemMessageI18n): void {
+    this.save('system', 'all', text.slice(0, MAX_TEXT), 'system', 0, undefined, i18n);
   }
 
   private notice(kind: NoticeKind, text: string): void {
@@ -148,7 +153,12 @@ export class TeamChat {
   }
 
   history(limit: number): ChatMessageOut[] {
-    return this.store.recentMessages(limit).map(({ id, from, to, text, at, kind }) => ({ id, from, to, text, at, ...(kind ? { kind } : {}) }));
+    return this.store.recentMessages(limit).map(({ id, from, to, text, at, kind, key, params }) => ({
+      id, from, to, text, at,
+      ...(kind ? { kind } : {}),
+      ...(key ? { key } : {}),
+      ...(params ? { params } : {}),
+    }));
   }
 
   // ---- task tools ----

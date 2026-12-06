@@ -18,7 +18,7 @@ export interface BoardDeps {
   /** Is there a running process for this worker (a saved but exited worker cannot take a task)? */
   isLive(id: string): boolean;
   /** A short line from AgentLounge itself to the user's chat (a worker ended, a task failed). Never sent to agents as a nudge. */
-  say(text: string): void;
+  say(text: string, i18n?: { key: string; params?: Record<string, string | number> }): void;
   now(): string;
 }
 export interface TaskInput { key: string; title: string; brief?: string; acceptance?: string; dependsOn?: string[]; assignee?: string }
@@ -181,14 +181,21 @@ export class TaskBoard {
       const attempts = (t.attempts ?? 0) + (wasRunning ? 1 : 0);
       const next = wasRunning && attempts > 1 ? undefined : pick();
       if (!next) {
-        const why = wasRunning && attempts > 1 ? 'its worker ended a second time' : 'no other worker is running';
+        const secondTry = wasRunning && attempts > 1;
+        const why = secondTry ? 'its worker ended a second time' : 'no other worker is running';
         this.store.saveTask({ ...t, status: 'failed', attempts, result: `AgentLounge: the task failed because ${why} (worker "${name}" ended while ${wasRunning ? 'running it' : 'it was waiting'}).` });
-        this.deps.say(`Task "${t.key}" failed: worker ${name} ended and ${wasRunning && attempts > 1 ? 'this was already its second try' : 'no other worker is running'}.`);
+        this.deps.say(
+          `Task "${t.key}" failed: worker ${name} ended and ${secondTry ? 'this was already its second try' : 'no other worker is running'}.`,
+          { key: secondTry ? 'chat.system.taskFailedSecondTry' : 'chat.system.taskFailedNoWorker', params: { key: t.key, name } },
+        );
       } else {
         // `claimed`, not `running`: the new worker must claim it itself, so the running-task limits still apply.
         this.store.saveTask({ ...t, assignee: next.id, attempts, status: t.status === 'running' ? 'claimed' : t.status });
         if (t.status === 'running' || t.status === 'claimed') woken.add(next.id);
-        this.deps.say(`Worker ${name} ended${wasRunning ? ` while running task "${t.key}"` : ''}. Task "${t.key}" was given to ${next.name}${wasRunning ? ' (one retry)' : ''}.`);
+        this.deps.say(
+          `Worker ${name} ended${wasRunning ? ` while running task "${t.key}"` : ''}. Task "${t.key}" was given to ${next.name}${wasRunning ? ' (one retry)' : ''}.`,
+          { key: wasRunning ? 'chat.system.taskReassignedRetry' : 'chat.system.taskReassigned', params: { name, key: t.key, nextName: next.name } },
+        );
       }
     }
     this.settle(plan.id);

@@ -177,7 +177,7 @@ export class AgentManager {
         emitTask: (task) => this.opts.emit(this.build('task.updated', task)),
         nudge: (ids) => this.notifyTeam(ids),
         isLive: (id) => this.live.has(id),
-        say: (text) => this.chat?.system(text),
+        say: (text, i18n) => this.chat?.system(text, i18n),
         now: () => new Date().toISOString(),
       });
       this.chat = new TeamChat(store, {
@@ -409,7 +409,10 @@ export class AgentManager {
     this.opts.log?.info('agent', 'no SessionStart yet: waiting for an answer in the terminal');
     this.opts.emit(this.build('agent.updated', { id: entry.session.id, patch }));
     const name = entry.session.name;
-    this.chat?.system(`${name} has not started yet: Claude is asking something in ${name}'s terminal (for example whether to trust the folder). Open ${name}'s terminal and answer there.`);
+    this.chat?.system(
+      `${name} has not started yet: Claude is asking something in ${name}'s terminal (for example whether to trust the folder). Open ${name}'s terminal and answer there.`,
+      { key: 'chat.system.notStarted', params: { name } },
+    );
   }
 
   /** Stops a running worker, or removes a saved (not running) one from the list. Either way it leaves the saved list. */
@@ -559,7 +562,11 @@ export class AgentManager {
         if (by === 'timeout') {
           const name = this.list().find((a) => a.id === sessionId)?.name ?? 'a worker';
           this.opts.log?.warn('permission', 'request timed out');
-          this.chat?.system(`${name} asked for permission (${ask.summary.slice(0, 120)}) and nobody answered in time. AgentLounge stopped waiting: the question is still open in ${name}'s terminal, answer it there.`);
+          const summary = ask.summary.slice(0, 120);
+          this.chat?.system(
+            `${name} asked for permission (${summary}) and nobody answered in time. AgentLounge stopped waiting: the question is still open in ${name}'s terminal, answer it there.`,
+            { key: 'chat.system.permissionTimeout', params: { name, summary } },
+          );
         }
         resolve(by !== 'user' ? {} : { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: decision === 'allow' ? { behavior: 'allow' } : { behavior: 'deny', message: denyMessage ?? 'Denied by the user in AgentLounge.' } } });
       };

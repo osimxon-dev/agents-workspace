@@ -4,7 +4,7 @@ import type { AgentEvent } from '@agentlounge/shared';
 import type { Bridge } from '../ipc/bridge';
 import { errorText } from '../ipc/errors';
 import { getLocale, t } from '../i18n';
-import { mergeMessages, sendPayload, type ChatMode, type ChatMsg } from './chatModel';
+import { mergeMessages, sendPayload, formatChatMessageText, type ChatMode, type ChatMsg } from './chatModel';
 import { mountPlanCard } from './planCard';
 
 export interface ChatView {
@@ -57,7 +57,7 @@ export function mountChat(root: HTMLElement, bridge: Bridge, nameOf: (id: string
     }
     const body = document.createElement('p');
     body.className = 'chat-text';
-    body.textContent = m.text;
+    body.textContent = formatChatMessageText(m, t);
     li.append(head, body);
     return li;
   }

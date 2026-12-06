@@ -21,3 +21,13 @@ export const planCanApprove = (p: PlanInfo): boolean => p.status === 'proposed';
 /** Chat mode sends to everyone; command mode asks the coordinator for a plan. */
 export type ChatMode = 'chat' | 'command';
 export const sendPayload = (text: string, mode: ChatMode): { text: string; mode: ChatMode; to: 'all' } => ({ text: text.trim(), mode, to: 'all' });
+
+/** Formats a chat message body: translates keyed system messages using `translate`, falling back to `text` when absent or unknown. */
+export function formatChatMessageText(
+  m: Pick<ChatMsg, 'text' | 'key' | 'params'>,
+  translate: (key: string, vars?: Record<string, string | number>) => string,
+): string {
+  if (!m.key) return m.text;
+  const translated = translate(m.key, m.params);
+  return translated === m.key ? m.text : translated;
+}

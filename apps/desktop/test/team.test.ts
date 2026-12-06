@@ -363,4 +363,31 @@ describe('G7: Stop', () => {
     await t.manager.spawn({ projectPath: t.proj, name: 'Solo' });
     expect((await t.call('chat.send', { text: 'plan it', mode: 'command' })).error?.code).toBe('validation');
   });
+
+  it('system messages carry i18n key and params in events and history when a worker ends mid-task', async () => {
+    const { t, wes, pc, pw } = await team();
+    const cm = await t.mcp(pc); const wm = await t.mcp(pw);
+    await cm.tool('team_task_create', { tasks: [{ key: 't1', title: 'Task 1', assignee: 'Wes' }] });
+    const planId = (t.events.filter((e) => e.type === 'plan.updated').at(-1)!.payload as { id: string }).id;
+    await t.call('plan.approve', { planId });
+    await wait(60);
+    await turn(t, pw, wes.id);
+    await wm.tool('team_task_claim');
+    pw.close(1);
+    await wait(60);
+
+    const sysEv = t.events.filter((e) => e.type === 'chat.message' && (e.payload as { from: string }).from === 'system').at(-1);
+    expect(sysEv?.payload).toMatchObject({
+      from: 'system',
+      key: 'chat.system.taskReassignedRetry',
+      params: { name: 'Wes', key: 't1', nextName: 'Wen' },
+    });
+    const hist = await t.call('chat.history', {});
+    expect(hist.ok).toBe(true);
+    if (hist.ok) {
+      const saved = (hist.data as { from: string; key?: string; params?: Record<string, string | number> }[]).find((m) => m.from === 'system' && m.key === 'chat.system.taskReassignedRetry');
+      expect(saved).toBeDefined();
+      expect(saved?.params).toEqual({ name: 'Wes', key: 't1', nextName: 'Wen' });
+    }
+  });
 });
