@@ -84,3 +84,11 @@ pnpm --filter @olam/desktop run dist:linux   # AppImage yig'ish -> apps/desktop/
 Yig'ilgan paketda `team-mcp.cjs` va `node-pty` `app.asar.unpacked` papkasida turadi. `node-pty` Electron uchun `apps/desktop/scripts/rebuild-pty.mjs` bilan yig'iladi.
 
 Hujjatlar: [docs/install.md](docs/install.md) · holat: [docs/STATUS.md](docs/STATUS.md) · hisobotlar: [docs/reports/](docs/reports/)
+
+## Hissa qo'shish
+
+Loyihaga hissa qo'shish qoidalari, xavfsizlik va hamjamiyat me'yorlari bilan tanishing:
+
+- [Hissa qo'shish qo'llanmasi (CONTRIBUTING.md)](CONTRIBUTING.md)
+- [Xavfsizlik siyosati (SECURITY.md)](SECURITY.md)
+- [Hamjamiyat qoidalari (CODE_OF_CONDUCT.md)](CODE_OF_CONDUCT.md)
