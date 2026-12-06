@@ -1,15 +1,11 @@
-// One interface for the renderer: the real preload bridge, or a demo bridge that plays fixtures.
-import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession, AgentsBridge } from '@agentlounge/shared';
+// Demo bridge: plays the fixtures when the page runs without Electron (browser, screenshots, tests).
+import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession } from '@agentlounge/shared';
 import type { PlanInfo } from '@agentlounge/shared';
-import { DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from './fixtures/demo';
-import type { ChatMsg } from './chatModel';
+import { DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from '../fixtures/demo';
+import type { ChatMsg } from '../chat/chatModel';
+import type { Bridge } from './bridge';
 
-export interface Bridge extends AgentsBridge {
-  /** True when no Electron preload is present and fixtures are played instead. */
-  readonly demo: boolean;
-}
-
-function createDemoBridge(): Bridge {
+export function createDemoBridge(): Bridge {
   const listeners = new Set<(e: AgentEvent) => void>();
   let seq = 1;
   let agents = DEMO_AGENTS.map((a) => ({ ...a }));
@@ -159,10 +155,4 @@ function createDemoBridge(): Bridge {
       return () => { listeners.delete(l); };
     },
   };
-}
-
-export function getBridge(): Bridge {
-  const real = typeof window !== 'undefined' ? window.agentlounge?.agents : undefined;
-  if (real) return { demo: false, invoke: real.invoke.bind(real), onEvent: real.onEvent.bind(real) };
-  return createDemoBridge();
 }

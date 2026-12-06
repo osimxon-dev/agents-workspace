@@ -1,7 +1,7 @@
 // First-open screen (plan C3) and the About/privacy panel (C4): the pure step and show logic, and texts in uz/en/ru.
 import { describe, expect, it } from 'vitest';
 import { getLocale, setLocale, t } from '../src/renderer/i18n';
-import { shouldShowWelcome, welcomeSteps } from '../src/renderer/welcome';
+import { shouldShowWelcome, welcomeSteps } from '../src/renderer/dialogs/welcome';
 
 type Id = 'claude_installed' | 'claude_logged_in' | 'pnpm_installed' | 'hooks_work' | 'node_pty' | 'global_hooks';
 const checks = (fail: Id[]) => (['claude_installed', 'claude_logged_in', 'pnpm_installed', 'hooks_work', 'node_pty', 'global_hooks'] as Id[])

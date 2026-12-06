@@ -8,7 +8,7 @@ import type { AgentSession } from '@agentlounge/shared';
 import { SqliteStore } from '../src/main/store.js';
 import { createLogger } from '../src/main/log.js';
 import { applyLegacyEnv, migrateUserData } from '../src/main/legacy.js';
-import { migrateStorageKeys } from '../src/renderer/legacy';
+import { migrateStorageKeys } from '../src/renderer/legacy/legacy';
 
 const worker: AgentSession = { id: '11111111-1111-4111-8111-111111111111', name: 'Mira', role: 'backend', projectPath: '/p/site', spriteKey: 'a', status: 'idle', isCoordinator: false, startedAt: '2026-12-01T10:00:00.000Z' } as AgentSession;
 const tmp = (): Promise<string> => mkdtemp(join(tmpdir(), 'agentlounge-mig-'));

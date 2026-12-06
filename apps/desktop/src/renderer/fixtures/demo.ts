@@ -1,7 +1,7 @@
 // Demo data for running the UI without Electron or a real claude (browser, screenshots, tests).
 // Shape follows docs/roadmap/00-yagona-reja.md §6. Used only when `window.agentlounge` is absent.
 import type { AgentEvent, AgentSession, AgentStatus, PlanInfo } from '@agentlounge/shared';
-import type { ChatMsg } from '../chatModel';
+import type { ChatMsg } from '../chat/chatModel';
 
 const at = '2026-12-02T10:00:00.000Z';
 const uuid = (n: number): string => `3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e${String(n).padStart(2, '0')}`;

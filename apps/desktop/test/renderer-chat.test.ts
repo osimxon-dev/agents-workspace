@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanInfo } from '@agentlounge/shared';
-import { mergeMessages, planCanApprove, sendPayload, type ChatMsg } from '../src/renderer/chatModel';
-import { getBridge } from '../src/renderer/bridge';
+import { mergeMessages, planCanApprove, sendPayload, type ChatMsg } from '../src/renderer/chat/chatModel';
+import { getBridge } from '../src/renderer/ipc/bridge';
 
 const msg = (id: string, text = id): ChatMsg => ({ id, from: 'user', to: 'all', text, at: '2026-12-03T10:00:00.000Z' });
 

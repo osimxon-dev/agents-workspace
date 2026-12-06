@@ -3,8 +3,8 @@
 import { agentEvent, type AgentEvent } from '@agentlounge/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { getLocale, setLocale } from '../src/renderer/i18n';
-import { limitLine, resetText } from '../src/renderer/limits';
-import { AgentStore } from '../src/renderer/store';
+import { limitLine, resetText } from '../src/renderer/agents/limits';
+import { AgentStore } from '../src/renderer/state/store';
 import { idle, runCleanups, setup } from './harness.js';
 
 afterEach(runCleanups);
