@@ -1,0 +1,62 @@
+# Hook'lar va agent holatini aniqlash
+
+AgentLounge ishchining terminal matnini regex bilan o'qishga tayanmaydi (spike sinovlarida terminal matnini skanerlash ishonchsiz ekani isbotlangan, `docs/reports/runtime-open-questions.md`). Buning o'rniga har bir `claude` sessiyasi maxsus `--settings` fayli orqali lokal HTTP hook serveriga JSON hodisalarni yuboradi.
+
+## Lokal hook serveri (`apps/desktop/src/main/agents/hooks.ts`)
+
+1. `AgentManager.start()` ishga tushganda `127.0.0.1` da tasodifiy port (`listen(0, '127.0.0.1')`) va 24 baytli kriptografik tasodifiy token (`randomBytes(24).toString('hex')`) bilan HTTP server ochiladi.
+2. Har bir so'rov tekshiriladi:
+   - Faqat `POST /<session-uuid>/<Event>` marshruti qabul qilinadi (boshqa yo'llar `404`).
+   - `Host` sarlavhasi aniq `127.0.0.1:<port>` bo'lishi shart (DNS-rebinding himoyasi, aks holda `403`).
+   - `x-agentlounge-token` sarlavhasi `timingSafeEqual` bilan solishtiriladi (aks holda `403`).
+   - Tana hajmi 1 MB (`1_000_000` bayt) bilan cheklangan (`413`).
+   - Handler ichida kutilmagan xato bo'lsa ham `200 {}` qaytariladi — hook xatosi ishchini to'xtatib qo'ymasligi kerak.
+3. Har bir ishchi uchun `<userData>/sessions/<uuid>/` papkasida (`0700` huquq) ikki fayl yaratiladi (`0600` huquq):
+   - `hook-header.txt` — token shu faylda saqlanadi, shuning uchun `ps` jarayonlar ro'yxatida ko'rinmaydi;
+   - `settings.json` — hook buyruqlari (`curl -s -m <max> -H @hook-header.txt --data-binary @- http://127.0.0.1:<port>/<uuid>/<Event> || true`) va `statusLine` buyrug'i.
+   - `|| true` sababi: agar AgentLounge yopilgan bo'lsa ham `curl` xatosi Claude'ni sindirmaydi.
+   - Foydalanuvchining global `~/.claude/settings.json` fayli hech qachon o'zgartirilmaydi.
+
+## Hook hodisasi → Agent holati jadvali
+
+Manba: `packages/shared/src/agents.ts` (`statusForHook`).
+
+| Hook hodisasi | Shart / `tool_name` | `AgentStatus` | Ofisdagi ko'rinish |
+|---|---|---|---|
+| `SessionStart` | — | `starting` | Personaj eshikdan kiradi |
+| `UserPromptSubmit` | — | `thinking` | O'ylash pufagi, stolida |
+| `PostToolUse` | — | `thinking` | O'ylash holatiga qaytadi |
+| `PreToolUse` | `Edit`, `Write`, `MultiEdit`, `NotebookEdit` | `typing` | Yozish animatsiyasi |
+| `PreToolUse` | `Read`, `Grep`, `Glob`, `LS` | `reading` | O'qish animatsiyasi |
+| `PreToolUse` | `Bash` | `running` | Buyruq pufagi |
+| `PreToolUse` | Boshqa asboblar | `thinking` | O'ylash holati |
+| `PermissionRequest` | — | `waiting_permission` | Ruxsat pufagi |
+| `Notification` | `notification_type === 'idle_prompt'` | `waiting_input` | Savol pufagi |
+| `Stop` | — | `idle` | Dam oladi (pufak yo'q) |
+| `SubagentStop` | — | `null` (o'zgarmaydi) | Spike topilmasi: sub-agent to'xtashi asosiy agent `idle` degani emas |
+| `SessionEnd` | — | `exited` | Ishchi ro'yxatdan o'chiriladi (`agent.removed`) |
+
+Qo'shimcha holatlar:
+- `error` — xato holati (ofisda ogohlantirish pufagi);
+- PTY yopilsa (`onExit`) — jonli ro'yxatdan o'chiriladi (`killed` yoki `terminal_closed`); ilova yopilganda esa keyingi ochilishda `exited` holatida snapshot'da qaytadi.
+
+## `PermissionRequest` hook'ini ushlab turish
+
+`PermissionRequest` boshqa hook'lardan farq qiladi: AgentLounge HTTP javobini darhol yubormaydi (`apps/desktop/src/main/agents/manager.ts`):
+- Vaqt ketma-ketligi (`hooks.ts`): AgentLounge kutishi (`permissionWaitMs`, standart **240 s**) < `curl -m` (**250 s**) < hook `timeout` (**260 s**). Oddiy hook'lar esa `curl -m 8`, timeout `10 s`.
+- Foydalanuvchi UI'da **Ruxsat** yoki **Rad** bossa (`permission.answer`), hook'ga `hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'allow' | 'deny' } }` qaytadi.
+- Vaqt tugasa (`timeout`), bo'sh `{}` qaytadi: Claude so'rovni o'z terminalida ko'rsatadi va chatga `system` xabari tushadi.
+- Foydalanuvchi terminalning o'zida javob bersa (keyingi `PreToolUse`/`PostToolUse`... kelsa), ochiq so'rov `by: 'terminal'` bilan yopiladi.
+
+## Boshlang'ich savolni aniqlash (`startupPromptMs`)
+
+Claude yangi papkada "Do you trust this folder?" yoki toza profilda mavzu/kirish ekranini ko'rsatganda **hech qanday hook yubormaydi** (`docs/reports/startup-prompt.md`). Odatda `SessionStart` ~1 soniyada keladi. Shuning uchun `manager.ts` ishchi ochilganda `8000 ms` taymer qo'yadi:
+- agar shu vaqtda `SessionStart` kelmasa, holat `waiting_input`, `activity.tool = 'agentlounge:startup'` ga o'tadi va chatga tizim xabari chiqadi;
+- `SessionStart` kelishi bilan taymer bekor qilinadi, `ready = true` bo'ladi va `activity` tozalanadi.
+
+## `StatusLine` ma'lumotlari
+
+`settings.json` dagi `statusLine` buyrug'i Claude'ning status JSON'ini `/<uuid>/StatusLine` manziliga yuboradi (`manager.ts:onStatusLine`):
+- `context_window.used_percentage` → `contextLeftPct` (`100 - used`);
+- `context_window.total_input_tokens`, `total_output_tokens` → `usage.updated`;
+- `rate_limits.five_hour` va `rate_limits.seven_day` (`used_percentage`, `resets_at` Unix soniyalari) → `limits.fiveHour`, `limits.weekly` va `limitLeftPct` (ikkalasidan kami). Ma'lumot kelmasa hech qanday qiymat o'ylab topilmaydi.
