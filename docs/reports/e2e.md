@@ -69,6 +69,7 @@ Vazifadagi 8 talab: 1 (ochilish, sarlavha, konsol), 2–4 (welcome), 5 (til), 6�
 | Mutatsiya: soxta `claude` `loggedIn:false` qaytaradi | welcome testi yiqildi (`Expected "ok"`, `Received "fail"`). Fayl tiklandi |
 
 | CI 1-urinish (PR #56) | 12/13: `launch.spec.ts` yiqildi, `Expected length: 11, Received length: 0` |
+| o'sha yiqilgan run (`47642988025`): artifact | `e2e-results`, 1 011 695 bayt: `test-results/launch-…/window-1.png`, `trace-1.zip`, `error-context.md` va `playwright-report/`. Yiqilganda yuklash ishlashi tasdiqlandi |
 | tuzatishdan keyin: `pnpm e2e -g "opens the real app" --repeat-each=5` | 5/5 |
 | tuzatishdan keyin: `pnpm e2e --repeat-each=3` | **39/39 passed** (1.5 min) |
 
@@ -91,7 +92,11 @@ Yangi `data-testid` kerak bo'lmadi. Mavjud id va `data-*` atributlari yetarli: `
 
 ## Nima test qilinmadi va nega
 - **Haqiqiy `claude` sessiyasi** (ishchi qo'shish, terminal, chat, reja, ruxsatlar): limitni sarflaydi, AGENTS.md bo'yicha ruxsatsiz mumkin emas. Soxta `claude` sessiya so'rovini ataylab rad etadi.
-- **Native "Papka tanlash" dialogi** (`projects.pick`): OS dialogi, Playwright uni boshqara olmaydi. Faqat qo'lda yozilgan yo'l sinaldi.
+- **"Papka tanlash" tugmasi** (`projects.pick`):
+  - OS dialog oynasining o'zini Playwright boshqara olmaydi.
+  - Tanlangan yo'l bilan bog'liq oqim ham qamralmagan: yaroqsiz tanlov uchun `add.pickError` xatosi va bekor qilinganda maydon o'zgarmasligi.
+  - Buni `src` ga tegmasdan qo'shish mumkin: main jarayonida `app.evaluate` bilan `dialog.showOpenDialog` ni soxtasiga almashtirib, `[data-pick]` ni bosish (keyingi qadam).
+  - Hozircha faqat qo'lda yozilgan yo'l sinaldi.
 - **`migrateUserData`** (`~/.config/Olam` → yangi profil, `olam.db` → `agentlounge.db`): main jarayonidagi fayl ko'chirish. Unit testlarda bor (desktop, legacy). e2e faqat renderer'dagi localStorage ko'chirishini tekshiradi.
 - **AppImage (qadoqlangan ilova):** testlar `apps/desktop/out` ni `electron` binari bilan ochadi, AppImage'ni emas.
 - **375px tor oyna va Chat tabi:** vazifada so'ralmagan, keyingi kengaytma bo'lishi mumkin.
