@@ -76,7 +76,9 @@ Vazifadagi 8 talab: 1 (ochilish, sarlavha, konsol), 2–4 (welcome), 5 (til), 6�
 
 Tuzatish: `launch.spec.ts` tinglovchilar ulangandan keyin sahifani qayta yuklaydi va tekshiruvni shu to'liq yuklashda qiladi. Yo'q rasm qatorlari soni aniq tekshiriladi, shuning uchun tinglovchi butun yuklashni ko'rgani ham isbotlanadi. Kutilgan qiymat o'zgartirilmadi.
 
-Lokal beqarorlik: 39 × 4 = 156 ishga tushirishda 0 yiqilish. CI natijasi PR tekshiruvlarida. Retry o'chirilgan (`retries: 0`), shuning uchun beqarorlik yashirinmaydi.
+Lokal beqarorlik: 39 × 4 = 156 ishga tushirishda 0 yiqilish.
+
+**CI (PR #56, `a6e6a14`):** `e2e (Electron, Playwright)` job: `xvfb-run`, 13 passed (22.0 s), job 1m0s. `typecheck & test`, `build AppImage` va `gitleaks` ham pass. Retry o'chirilgan (`retries: 0`), shuning uchun beqarorlik yashirinmaydi.
 
 ## Konsol xatosi: bitta aniq istisno (UI agentiga)
 Build'da ixtiyoriy prototip art yo'q (`.gitignore`, `LICENSES.md`, `office/assets.ts`). Shu sababli Chromium har yo'q rasm uchun bitta xato yozadi: `Failed to load resource: net::ERR_FILE_NOT_FOUND (file://…/out/renderer/proto/<nom>.png)`. Jami 11 qator.
