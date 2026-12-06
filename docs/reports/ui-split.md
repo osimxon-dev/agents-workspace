@@ -78,3 +78,175 @@ Vazifa: `apps/desktop/src/renderer` dagi 23 ta tekis faylni mavzuli papkalarga b
 5. `main.ts`, `chatView.ts`, `bridge.ts` va `terminal.ts` dan ajratish.
 6. Testlar.
 7. Hisobot.
+
+## 3. Nima qilindi: eski → yangi
+
+Ko'chirishlar `git mv` bilan qilindi. `git diff -M origin/main` 18 faylni rename deb ko'radi (`R050`–`R100`). Bo'lingan fayllar (`i18n.ts`, `panels.ts`, `style.css`) yangi fayl bo'lib ko'rinadi, chunki ularning birorta bo'lagi eski faylning yarmidan katta emas.
+
+| Eski fayl (qator) | Yangi joy (qator) |
+|---|---|
+| `main.ts` (215) | `app/main.ts` (158). Ajratilganlar: `app/tabs.ts` (32, yorliqlar), `app/menu.ts` (18, ⋯ menyu), `app/labels.ts` (34, sahifa matnlari), `app/firstOpen.ts` (21, birinchi ochilish ekrani qachon chiqadi) |
+| `store.ts` (112) | `state/store.ts` (112) |
+| `types.ts` (3) | `state/types.ts` (3) |
+| `bridge.ts` (168) | `ipc/bridge.ts` (14, `Bridge` turi va `getBridge`) + `ipc/demoBridge.ts` (158, fixture'larni o'ynaydigan demo bridge) |
+| `errors.ts` (17) | `ipc/errors.ts` (17) |
+| `startup.ts` (6) | `ipc/startup.ts` (6) |
+| `env.d.ts` (9) | `ipc/env.d.ts` (9) |
+| `office.ts` (94) | `office/office.ts` (94) |
+| `assets.ts` (38) | `office/assets.ts` (38) |
+| `chatView.ts` (194) | `chat/chatView.ts` (128) + `chat/planCard.ts` (89, reja kartasi) |
+| `chatModel.ts` (23) | `chat/chatModel.ts` (23) |
+| `panels.ts` (289) | `panels/panels.ts` (63, qobiq: dialog va qaysi ko'rinish ochiq), `panels/context.ts` (17), `panels/permissions.ts` (45), `panels/changes.ts` (143), `panels/doctor.ts` (84), `panels/about.ts` (14). `el`/`button` → `utils/dom.ts` |
+| `addDialog.ts` (115) | `dialogs/addDialog.ts` (115) |
+| `welcome.ts` (119) | `dialogs/welcome.ts` (119) |
+| `terminal.ts` (139) | `terminal/terminal.ts` (115) + `terminal/theme.ts` (25, `terminalTheme`) |
+| `agentList.ts` (58) | `agents/agentList.ts` (58) |
+| `limits.ts` (42) | `agents/limits.ts` (42) |
+| `i18n.ts` (641) | `i18n/index.ts` (45) + `i18n/locales/uz.json`, `en.json`, `ru.json` (har biri 198 kalit, 200 qator) |
+| `style.css` (196) | `styles/`: `base` 31, `layout` 35, `agents` 20, `terminal` 9, `dialogs` 16, `responsive` 18, `panels` 32, `chat` 27, `welcome` 8 |
+| `legacy.ts` (19) | `legacy/legacy.ts` (19) |
+| `diff.ts` (30) | `utils/diff.ts` (30); yangi `utils/dom.ts` (14: `$`, `el`, `button`) |
+| `fixtures/demo.ts` (88) | joyida, faqat import yo'li o'zgardi |
+| `index.html` (146) | joyida, faqat `<script src="./app/main.ts">` |
+
+**Kodga oid eslatmalar:**
+- Mantiq o'zgartirilmadi. Ko'chirilgan funksiyalar so'zma-so'z ko'chdi. Yangi qatorlar faqat ulash uchun:
+  - `PanelContext` obyekti;
+  - `changes.open()`/`refresh()` va `doctor.open()`: avval `panels.ts` dagi `open`/`refresh` ichidagi shartlar;
+  - `planCard.set()`;
+  - `setupTabs`/`setupMenu`/`applyLabels` chaqiruvlari.
+- `panels.ts` uchun tekshiruv qilindi: eski faylning har bir qatori yangi fayllarda so'zma-so'z topildi. Topilmagan 11 qatorning hammasi yuqoridagi ulash qatorlari va import qatorlari.
+- `app/` dagi yangi modullar yuklanganda o'zi hech narsa qilmaydi: ularda top-level yon ta'sir yo'q. `main.ts` ularni avvalgi joyda va tartibda chaqiradi, `migrateStorageKeys` hamon birinchi turadi.
+- Tashqi nomlar o'zgarmadi: `createPanels`, `PanelKind`, `getBridge`, `Bridge`, `terminalTheme`, `DICTS`, `t` va boshqalar. Faqat bitta test importi yangi joyga o'tdi: `terminalTheme` endi `terminal/theme`.
+- `index.ts` faqat `i18n/` da bor va u re-export emas: `t()`, til va ko'plik shakli shu yerda. Boshqa papkalarda `index.ts` qo'shilmadi.
+
+**i18n:**
+- JSON fayllar eski `DICTS` dan skript bilan yasaldi.
+- Ular `git show 8dc0d4a:…/i18n.ts` dagi lug'atlar bilan `isDeepStrictEqual` bo'yicha teng: uz, en va ru `true`, kalit tartibi ham bir xil.
+- `type Dict = typeof uz` (`uz.json` dan); `const en: Dict = enJson`, `const ru: Dict = ruJson`.
+- Sinov: `en.json` dan bitta kalit vaqtincha olib tashlanganda `tsc` `TS2741: Property '"plan.title"' is missing` bilan yiqildi; fayl tiklandi.
+- `t(key: string)` va `DICTS: Record<Locale, Record<string, string>>` o'zgarmadi.
+
+**CSS:**
+- `style.css` ketma-ket 9 bo'lakka kesildi, qoidalar qayta guruhlanmadi.
+- 9 fayl `app/main.ts` dagi tartibda ulansa, eski `style.css` ning o'zi chiqadi, bayt-ma-bayt (skript bilan tekshirildi).
+- Shuning uchun ba'zi bo'laklarda qo'shni, lekin boshqa mavzudagi qoidalar ham bor:
+  - `responsive.css`: tor oyna va reduced-motion bloklari, keyin ruxsat pufakchasi, limit qatori va menyu tugmalari (eski faylda shu tartibda edi);
+  - `welcome.css`: oxirida "Ma'lumot" panelining `.about-list` qoidasi ham bor.
+- Bo'laklar orasidagi bo'sh qatorlar ham saqlandi, shu sabab ba'zi fayllar bo'sh qator bilan tugaydi.
+- Birinchi urinishda har faylga izoh qo'shilgan edi. Natijada CSS bundle'i 24.18 → 24.55 kB ga o'sdi: qoidalar o'sha-o'sha, faqat izoh va bo'sh qatorlar farq qilgan edi. Izohlar olib tashlandi; tartib haqidagi izoh `main.ts` ga yozildi.
+
+## 4. Tekshiruv (keyin)
+
+| O'lchov | Oldin | Keyin |
+|---|---|---|
+| `pnpm install --frozen-lockfile` | exit 0 | exit 0 |
+| `pnpm typecheck` | exit 0 | exit 0 |
+| `pnpm -r --workspace-concurrency=1 run test` | exit 0 | exit 0 |
+| desktop testlari | 189 (+2 skip) | **205** (+2 skip) |
+| worker / shared / world | 49 / 37 / 22 | 49 / 37 / 22 |
+| **jami vitest** | **297** | **313** |
+| `pnpm build` | exit 0 | exit 0 |
+| `find apps/desktop/src/renderer -type d \| wc -l` | **2** | **16** (ildiz + 15 papka: `agents`, `app`, `chat`, `dialogs`, `fixtures`, `i18n`, `i18n/locales`, `ipc`, `legacy`, `office`, `panels`, `state`, `styles`, `terminal`, `utils`) |
+| Renderer fayllari | 23 | 47 |
+| Eng uzun fayl | 641 (`i18n.ts`) | 200 (`locales/*.json`); TS 158 (`app/main.ts`, `ipc/demoBridge.ts`) |
+
+**Yangi testlar (+16):**
+- `test/renderer-i18n-locales.test.ts` (5) JSON fayllarning o'zini o'qiydi:
+  - har tilga bitta fayl;
+  - en va ru kalitlari uz bilan bir xil va bir xil tartibda;
+  - har qiymat bo'sh bo'lmagan satr;
+  - `DICTS` fayllarning o'zi;
+  - renderer `t('…')` va `data-t` da ishlatadigan har bir aniq kalit `uz.json` da bor (skan 100 dan ortiq chaqiruvni topadi; yo'qolgan kalit 0).
+- `test/renderer-first-open.test.ts` (5): `app/firstOpen.ts`. Avval bu kod `main.ts` ichida edi va testi yo'q edi. Tekshiriladi:
+  - yangi foydalanuvchi ekranni ko'radi, belgi faqat yopilganda qo'yiladi;
+  - ishchisi yoki papkasi bor foydalanuvchi uni hech qachon ko'rmaydi va belgi qo'yiladi;
+  - belgi bor bo'lsa, main'dan hech narsa so'ralmaydi;
+  - demo rejimda ekran faqat `?welcome` bilan chiqadi;
+  - storage xato bersa, `setWelcomed` yiqilmaydi.
+- `test/renderer-structure.test.ts` (6):
+  - hech bir `.ts/.css/.json/.html` fayl 200 qatordan oshmaydi;
+  - ildizda faqat `index.html`, bo'sh papka yo'q;
+  - `index.html` `app/main.ts` ni yuklaydi;
+  - `main.ts` avval tokens'ni, keyin `styles/` ning har bo'lagini bir martadan, belgilangan tartibda ulaydi; boshqa modul `styles/` ni ulamaydi;
+  - renderer kodida `node:`, `electron`, `require(`, `process.env` yo'q;
+  - `@agentlounge/shared` dan faqat `import type` (10 dan ortiq import tekshiriladi).
+  - Mutatsion tekshiruv: `responsive.css` va `panels.css` importlari almashtirilganda test yiqildi; qaytarilgach o'tdi.
+- `diff`, `legacy`, `limits`, `store`, `chatModel`, `errors`, `welcome`, `pickFolder`, `terminalTheme` uchun testlar avvaldan bor. Ular yangi yo'llarga o'tkazildi.
+- `agentList`, `office`/`assets`, `planCard`, `panels/*`, `tabs`/`menu`/`labels` faqat DOM/canvas bilan ishlaydi. `jsdom` yoki `happy-dom` loyihada yo'q, ularni qo'shish esa `package.json` (Release egaligi) va lockfile o'zgarishini talab qiladi. Bu fayllar 32 holatli skrinshot solishtiruvi bilan tekshirildi.
+
+**Bundle va chegaralar:**
+
+| O'lchov | Oldin | Keyin |
+|---|---|---|
+| `out/renderer` (`du -sb`) | 596 907 | 598 681 (+1 774, +0.30%) |
+| JS | 565 635 | 567 409 (+1 774) |
+| CSS | 24 178, sha256 `1e88851b…` | 24 178, **sha256 bir xil** |
+| `index.html` | 7 094 | 7 094; JS xesh nomidan boshqa farq yo'q |
+| CSP meta (yig'ilgan `index.html`) | sha256 `1a6c53ca…` | **bir xil**; manbadagi `index.html` da CSP qatori `main` bilan bir xil |
+| `ZodError` (renderer JS) | 0 | 0 |
+| Renderer manbasida `node:` / `electron` / `require(` | 0 | 0 |
+| `src/main`, `src/preload`, `packages/*`, `apps/worker` | — | tegilmadi (`git diff --stat` bo'sh) |
+
+JS o'sishining sababi (har commit'dan keyin build chiqishidagi kB qiymatlaridan, taxminan):
+- faqat ko'chirish: **0 bayt** (bundle xeshi ham bir xil);
+- JSON: ~+40;
+- panellarni bo'lish: ~+920;
+- `main`/chat/bridge/terminal: ~+810.
+
+O'sish yangi modul chegaralari va kontekst obyektlaridan keladi: har ko'rinish o'z fabrikasi va eksportlari bilan. Funksional farq yo'q.
+
+## 5. Skrinshot solishtiruvi
+
+`out/renderer` yakuniy build'dan olindi (yangi server, xuddi shu skript va sozlamalar).
+
+| Holat | 1440x900 | 375x812 |
+|---|---|---|
+| office | 0 px | 0 px |
+| welcome | 0 px | 0 px |
+| about | 0 px | 0 px |
+| terminal (Ali tanlangan) | 0 px | 0 px |
+| chat (yuborilgan xabar bilan) | 0 px | 0 px |
+| welcome&doctor=noclaude | 0 px | 0 px |
+| permissions | 0 px | 0 px |
+| changes | 0 px | 0 px |
+| changes&confirm | 0 px | 0 px |
+| doctor | 0 px | 0 px |
+| doctor&explain | 0 px | 0 px |
+| qo'shish dialogi | 0 px | 0 px |
+| office-en | 0 px | 0 px |
+| changes-en | 0 px | 0 px |
+| welcome-ru (`doctor=nologin`) | 0 px | 0 px |
+| doctor-ru (`explain`) | 0 px | 0 px |
+
+- **32 holatning hammasida farq 0 piksel.**
+- Har holatda DOM xulosasi ham bir xil: faol yorliq, sarlavha, ochiq dialoglar, terminal qatorlari soni, chat xabarlari soni, matn uzunligi.
+- Konsolda xato yo'q.
+- Panellar bo'lingach va `main` ajratilgach ham oraliq build'lar xuddi shu tarzda solishtirildi: ikkalasida 0 piksel.
+
+Talab qilingan 10 holat repoda:
+
+| Holat | Oldin | Keyin |
+|---|---|---|
+| Ofis, 1440 | ![](ui-split-shots/before-office-1440.png) | ![](ui-split-shots/after-office-1440.png) |
+| Ofis, 375 | ![](ui-split-shots/before-office-375.png) | ![](ui-split-shots/after-office-375.png) |
+| `?welcome`, 1440 | ![](ui-split-shots/before-welcome-1440.png) | ![](ui-split-shots/after-welcome-1440.png) |
+| `?welcome`, 375 | ![](ui-split-shots/before-welcome-375.png) | ![](ui-split-shots/after-welcome-375.png) |
+| `?panel=about`, 1440 | ![](ui-split-shots/before-about-1440.png) | ![](ui-split-shots/after-about-1440.png) |
+| `?panel=about`, 375 | ![](ui-split-shots/before-about-375.png) | ![](ui-split-shots/after-about-375.png) |
+| Terminal, 1440 | ![](ui-split-shots/before-terminal-1440.png) | ![](ui-split-shots/after-terminal-1440.png) |
+| Terminal, 375 | ![](ui-split-shots/before-terminal-375.png) | ![](ui-split-shots/after-terminal-375.png) |
+| Chat, 1440 | ![](ui-split-shots/before-chat-1440.png) | ![](ui-split-shots/after-chat-1440.png) |
+| Chat, 375 | ![](ui-split-shots/before-chat-375.png) | ![](ui-split-shots/after-chat-375.png) |
+
+## 6. Nima qilinmadi va nima sinalmadi
+- **Haqiqiy Electron ilovasi (AppImage) ochilmadi.** Hammasi demo rejimda, headless Chrome'da tekshirildi. Preload bridge bilan ishlash yo'li (`getBridge` dagi `window.agentlounge`) faqat ko'chirildi, mantiqi o'zgarmadi. U unit test va typecheck bilan qamralgan.
+- **Haqiqiy `claude` ishga tushirilmadi** (`AGENTS.md` qoidasi).
+- **Faqat DOM/canvas bilan ishlaydigan qismlarga unit test yo'q**: `agentList`, `office`, `assets`, `planCard`, `panels/*`, `tabs`, `menu`, `labels`. Sabab yuqorida (§4): DOM muhiti loyihada yo'q. Ular 32 holatli piksel solishtiruvi bilan tekshirildi.
+- Skrinshotlar ofis animatsiyasi to'xtatilgan (`prefers-reduced-motion`), sana muzlatilgan holda olindi. Animatsiya kadrlari solishtirilmadi; animatsiya kodi (`office/office.ts`) so'zma-so'z ko'chgan (`R100`).
+- **Hujjatlardagi eski yo'llar tuzatilmadi**, chunki vazifa `docs/` dagi boshqa fayllarga tegishni taqiqlaydi. PR #47 da kelgan quyidagi joylarni hujjat agenti yangilashi kerak:
+  - `docs/architecture/ipc.md:67`: `apps/desktop/src/renderer/errors.ts` → `apps/desktop/src/renderer/ipc/errors.ts`;
+  - `docs/architecture/storage.md:50`: `src/renderer/legacy.ts` → `src/renderer/legacy/legacy.ts`;
+  - `docs/development/testing.md:13`: desktop testlari 189 → 205.
+- `packages/shared` ga o'zgarish kerak bo'lmadi, shuning uchun `docs/contract-requests/ui-split.md` yozilmadi.
+- Eski fayllar eskicha nomlangan papkalarda qoldi (`legacy/legacy.ts`, `office/office.ts` va hokazo), chunki vazifa nomni faqat ko'chirish talab qilsagina o'zgartirishga ruxsat beradi.

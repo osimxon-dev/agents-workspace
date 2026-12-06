@@ -27,6 +27,7 @@ Bosqich kodlari (T, C3, C4, D2, C7, R, B, E1, K, F, E2, E3) egasining rejasidan 
 | **K** Tozalash: eski fayllar, CI'da `pnpm -r run test`, STATUS | Tayyor | #33 | `cleanup.md` |
 | **C7** Limit: 5 soatlik va haftalik oyna, qayta tiklanish vaqti | Tayyor (demo/unit; haqiqiy `claude` bilan sinalmagan) | #34 | `limits.md` |
 | `STATUS.md` tozalash, eski prompt zip'larini olib tashlash | Tayyor | #35, #36 | shu fayl |
+| **P3** Renderer mavzuli papkalarga bo'lindi: 15 papka, hech bir fayl 200 qatordan uzun emas, tarjimalar `i18n/locales/*.json` da; ko'rinish o'zgarmagan (32 holatda 0 piksel farq), desktop testlari 189 → 205 | Tayyor (PR ochilgan; haqiqiy Electron'da sinalmagan) | — | `ui-split.md` |
 
 PR #6 (zaxira), #8, #10, #13, #18 hujjat/zaxira; #14 yopilgan (birlashtirilmagan).
 
