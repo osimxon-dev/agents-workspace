@@ -9,6 +9,10 @@
   },
   "scripts": {
     "build": "node scripts/build-css.mjs",
-    "test": "node scripts/build-css.mjs --check && node scripts/contrast.mjs"
+    "check": "node scripts/build-css.mjs --check && node scripts/contrast.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }
