@@ -80,7 +80,7 @@ void app.whenReady().then(async () => {
 
   logger = createLogger(join(app.getPath('userData'), 'logs', 'agentlounge.log'));
   logger.info('app', `start ${app.getVersion()} electron ${process.versions.electron}`);
-  if (migrated.copiedFrom || migrated.renamed.length || 'error' in migrated) logger.info('app', `old Olam data: ${JSON.stringify(migrated)}`);
+  if (migrated.copiedFrom || migrated.renamed.length || 'error' in migrated) logger.info('app', `old Olam data carried over: profile folder ${migrated.copiedFrom ? 'copied' : 'not needed'}, renamed ${JSON.stringify(migrated.renamed)}${'error' in migrated ? `, error: ${migrated.error}` : ''}`);
   store = new SqliteStore(join(app.getPath('userData'), 'agentlounge.db'));
   const m = new AgentManager({
     dataDir: join(app.getPath('userData'), 'sessions'),

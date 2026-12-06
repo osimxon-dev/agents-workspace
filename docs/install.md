@@ -94,6 +94,8 @@ Linux'da:
 
 Ilovadagi ma'lumotlarni o'chirish uchun ilovani yoping va `~/.config/@agentlounge/` papkasini o'chiring. Bu ishchilar va chat tarixini ham o'chiradi.
 
+**Eski "Olam" ma'lumoti.** Ilova ilgari "Olam" deb atalgan. Birinchi ochilishda `~/.config/@olam/desktop/` bor bo'lsa, u `~/.config/@agentlounge/desktop/` ga ko'chiriladi (`olam.db` → `agentlounge.db`, `olam.log` → `agentlounge.log`), eski papka o'zgarishsiz qoladi. Eski `OLAM_*` muhit o'zgaruvchilari bir versiya davomida ishlaydi (yangisi `AGENTLOUNGE_*`). Hammasini o'chirish uchun `~/.config/@olam/` ni ham o'chiring.
+
 ## Ma'lum cheklovlar
 
 - Faqat Linux x86_64 AppImage yig'iladi. `.deb`, Windows va macOS yo'q.

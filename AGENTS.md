@@ -1,6 +1,6 @@
 # Agentlar uchun qoidalar
 
-Bu fayl repoda ishlaydigan har qanday kod agentiga (Antigravity/agy, Codex va boshqalar) tegishli. Loyiha: AgentLounge (kodda hozircha "AgentLounge"), Electron'da piksel ofis, unda haqiqiy `claude` CLI sessiyalari personaj bo'lib ishlaydi.
+Bu fayl repoda ishlaydigan har qanday kod agentiga (Antigravity/agy, Codex va boshqalar) tegishli. Loyiha: AgentLounge (ilgari "Olam" deb atalgan), Electron'da piksel ofis, unda haqiqiy `claude` CLI sessiyalari personaj bo'lib ishlaydi.
 
 Ish boshlashdan oldin o'qi: `docs/roadmap/next/00-umumiy.md` (umumiy qoidalar), `docs/STATUS.md` (nima tayyor), va senga berilgan vazifa fayli.
 
