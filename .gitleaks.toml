@@ -3,8 +3,8 @@ title = "AgentLounge gitleaks config"
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Synthetic redactor test pattern in apps/worker/test/safety.test.ts"
-condition = "AND"
-paths = ['''^apps/worker/test/safety\.test\.ts$''']
-regexes = ['''AIzaSyDummyKeyValue12345678901234567890''']
+# gitleaks 8.24 (used by gitleaks-action) reads the singular [allowlist] table.
+# Only this exact synthetic key from the redactor test in apps/worker/test/safety.test.ts is allowed.
+[allowlist]
+description = "Synthetic redactor test key (apps/worker/test/safety.test.ts)"
+regexes = ['''^AIzaSyDummyKeyValue12345678901234567890$''']

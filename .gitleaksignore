@@ -1,0 +1,2 @@
+# Synthetic test key in the redactor test (not a real secret), commit 5a934de.
+5a934de60b378722bce640035106775f4661d3f0:apps/worker/test/safety.test.ts:gcp-api-key:26

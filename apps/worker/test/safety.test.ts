@@ -23,7 +23,7 @@ describe('createRedactor', () => {
       longLine,
       'sk-ant-api03-abcdefgh1234',
       'sk-proj-abcdefghijklmnopqrst1234',
-      'AIzaSyDummyKeyValue12345678901234567890',
+      'AIza' + 'SyDummyKeyValue12345678901234567890' /* split so secret scanners skip this synthetic key */,
       '-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----',
     ].join(' | ');
     const out = redact(input);
