@@ -45,3 +45,79 @@ describe('commands', () => {
     expect(agentCommands['terminal.replay'].output.safeParse({ data: 'x' }).success).toBe(true);
   });
 });
+
+import {
+  AGENT_EVENT_CHANNEL, STARTUP_PROMPT_TOOL, agentActivity, chatMessage, conflict,
+  limitWindow, permissionAsk, planTask, teamNotice, usage, workerPermissionMode,
+} from '../src/agents.js';
+
+const UUID_V4 = '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51';
+const TS = '2026-12-06T10:00:00.000Z';
+
+describe('agents schemas boundaries', () => {
+  it('checks agentSession contextLeftPct 0..100 and activity target max 300', () => {
+    const base = {
+      id: UUID_V4,
+      name: 'Ada',
+      role: 'dev',
+      projectPath: '/repo',
+      spriteKey: 'dev-1',
+      status: 'idle' as const,
+      isCoordinator: false,
+      startedAt: TS,
+    };
+    expect(agentSession.safeParse({ ...base, contextLeftPct: 0 }).success).toBe(true);
+    expect(agentSession.safeParse({ ...base, contextLeftPct: 100 }).success).toBe(true);
+    expect(agentSession.safeParse({ ...base, contextLeftPct: -0.1 }).success).toBe(false);
+    expect(agentSession.safeParse({ ...base, contextLeftPct: 100.1 }).success).toBe(false);
+    expect(agentActivity.safeParse({ tool: 'Read', target: 'a'.repeat(300) }).success).toBe(true);
+    expect(agentActivity.safeParse({ tool: 'Read', target: 'a'.repeat(301) }).success).toBe(false);
+    expect(STARTUP_PROMPT_TOOL).toBe('agentlounge:startup');
+    expect(AGENT_EVENT_CHANNEL).toBe('agentlounge:agent-event');
+  });
+
+  it('checks chatMessage, planTask, permissionAsk, teamNotice, and conflict bounds', () => {
+    expect(chatMessage.safeParse({ id: 'm1', from: 'system', to: 'all', text: 'x'.repeat(20_000), at: TS }).success).toBe(true);
+    expect(chatMessage.safeParse({ id: 'm1', from: 'system', to: 'all', text: 'x'.repeat(20_001), at: TS }).success).toBe(false);
+    expect(planTask.safeParse({
+      id: 't1', key: 'k'.repeat(40), title: 'T', brief: '', acceptance: '', dependsOn: [], status: 'proposed', result: 'r'.repeat(5000),
+    }).success).toBe(true);
+    expect(planTask.safeParse({
+      id: 't1', key: 'k'.repeat(41), title: 'T', brief: '', acceptance: '', dependsOn: [], status: 'proposed',
+    }).success).toBe(false);
+    expect(permissionAsk.safeParse({
+      requestId: 'r1', sessionId: UUID_V4, tool: 'Bash', summary: 's'.repeat(500), answerable: true, requestedAt: TS,
+    }).success).toBe(true);
+    expect(permissionAsk.safeParse({
+      requestId: 'r1', sessionId: UUID_V4, tool: 'Bash', summary: 's'.repeat(501), answerable: true, requestedAt: TS,
+    }).success).toBe(false);
+    expect(teamNotice.safeParse({ kind: 'loop', text: 't'.repeat(301), at: TS }).success).toBe(false);
+    expect(conflict.safeParse({ path: 'a.ts', sessionIds: [UUID_V4], at: TS }).success).toBe(false);
+    expect(conflict.safeParse({ path: 'a.ts', sessionIds: [UUID_V4, UUID_V4], at: TS }).success).toBe(true);
+  });
+
+  it('checks limitWindow, usage, workerPermissionMode, and extra statusForHook cases', () => {
+    expect(limitWindow.safeParse({ leftPct: 0 }).success).toBe(true);
+    expect(limitWindow.safeParse({ leftPct: 100, resetsAt: TS }).success).toBe(true);
+    expect(limitWindow.safeParse({ leftPct: 101 }).success).toBe(false);
+    expect(usage.safeParse({ inputTokens: 0, outputTokens: 0, limitLeftPct: 50 }).success).toBe(true);
+    expect(usage.safeParse({ inputTokens: -1, outputTokens: 0 }).success).toBe(false);
+    expect(workerPermissionMode.options).toEqual(['default', 'acceptEdits', 'plan']);
+    expect(statusForHook('PreToolUse', { tool_name: 'MultiEdit' })).toBe('typing');
+    expect(statusForHook('PreToolUse', { tool_name: 'LS' })).toBe('reading');
+    expect(statusForHook('PreToolUse', { tool_name: 'WebSearch' })).toBe('thinking');
+    expect(statusForHook('UnknownEvent')).toBeNull();
+  });
+
+  it('checks terminal.input, terminal.resize, chat.send, and chat.history limits', () => {
+    expect(agentCommands['terminal.input'].input.safeParse({ id: UUID_V4, data: 'd'.repeat(100_000) }).success).toBe(true);
+    expect(agentCommands['terminal.input'].input.safeParse({ id: UUID_V4, data: 'd'.repeat(100_001) }).success).toBe(false);
+    expect(agentCommands['terminal.resize'].input.safeParse({ id: UUID_V4, cols: 10, rows: 2 }).success).toBe(true);
+    expect(agentCommands['terminal.resize'].input.safeParse({ id: UUID_V4, cols: 500, rows: 200 }).success).toBe(true);
+    expect(agentCommands['terminal.resize'].input.safeParse({ id: UUID_V4, cols: 501, rows: 200 }).success).toBe(false);
+    expect(agentCommands['terminal.resize'].input.safeParse({ id: UUID_V4, cols: 10, rows: 201 }).success).toBe(false);
+    expect(agentCommands['chat.send'].input.safeParse({ text: '', mode: 'chat' }).success).toBe(false);
+    expect(agentCommands['chat.history'].input.safeParse({ limit: 500 }).success).toBe(true);
+    expect(agentCommands['chat.history'].input.safeParse({ limit: 501 }).success).toBe(false);
+  });
+});
