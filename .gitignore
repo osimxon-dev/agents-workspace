@@ -5,3 +5,5 @@ dist/
 !.env.example
 out/
 *.tsbuildinfo
+# Prototype art with unconfirmed licenses (see LICENSES.md)
+packages/assets/prototype/
