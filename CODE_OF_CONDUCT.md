@@ -59,9 +59,11 @@ online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement by opening a
-GitHub issue in this repository. All complaints will be reviewed and
-investigated promptly and fairly.
+reported privately to the project maintainer,
+[osimxon-dev](https://github.com/osimxon-dev), using the contact listed on
+their GitHub profile. If no private contact is available, open an issue that
+only asks for one, without describing the incident. All complaints will be
+reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the
 reporter of any incident.

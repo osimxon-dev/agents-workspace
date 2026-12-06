@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-05
+First release will be `0.1.0` (not tagged yet).
 
 ### Added
 
@@ -27,7 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Art stage plan for the UI agent (#13)
 - Docs/roadmap (#10)
 - Spike: real `claude` session + hooks + Electron/xterm/pty character state (#9)
-- Tomorrow's plan docs (#8)
 - Agent/01 desktop (#5)
 - `feat(design)`: v2 room mockup with a black, neutral colour theme (#3)
 
@@ -41,7 +40,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Next-round plan split into one markdown file per agent (#18)
 - UI stages 1–3 and pixel office redraw (#12)
 - Agent/01 merge v2 (#7)
-- Back up uncommitted design work, reports, and prompts (#6)
 
 ### Fixed
 
