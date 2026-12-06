@@ -30,13 +30,13 @@ Qamrov: `packages/shared`, `packages/world`, `packages/tokens`, `apps/worker` (`
 
 ### Kod xatosi (Runtime egasiga)
 
-1. **`apps/worker/src/safety.ts:33`** (`test/safety.test.ts` — `toSpeech and clip`):
+1. **Tuzatildi (#51).** **`apps/worker/src/safety.ts:33`** (`test/safety.test.ts` — `toSpeech and clip`):
    - **Holat:** `toSpeech` ichida `.replace(/https?:\/\/\S+/g, '')` regexi `https://foo.bar.` ko'rinishidagi gap oxiridagi nuqtani ham `\S+` tarkibida yutib yuboradi.
    - **Kutilgan:** `'Heading Check this doc and . Second sentence!'` (1- va 2-gap qolib, 3-gap kesilishi kerak).
    - **Chiqqan:** `'Heading Check this doc and Second sentence! Third sentence?'` (nuqta o'chgani uchun 1- va 2-gap birlashib ketadi va 3-gap ham qolib ketadi).
-   - **Testdagi yechim:** `// KNOWN:` izohi bilan hozirgi xatti-harakatga moslandi hamda 2-gap cheklovi uchun alohida toza gaplar tekshiruvi qo'shildi.
+   - **Testdagi yechim (P2a paytida):** `// KNOWN:` izohi bilan vaqtincha hozirgi xatti-harakatga moslangan edi. #51 da `// KNOWN:` olib tashlandi, test yana to'g'ri natijani kutadi, regex tuzatildi (`docs/reports/worker-fixes.md`).
 
-2. **Qo'shimcha kuzatuv — `apps/worker/src/llm/metered.ts:96-97`** (parallel `reserve`/`settleBudget` poygasi):
+2. **Tuzatildi (#51).** **Qo'shimcha kuzatuv — `apps/worker/src/llm/metered.ts:96-97`** (parallel `reserve`/`settleBudget` poygasi; endi `inFlight--` `settleBudget` tugagach bajariladi, poyga uchun 2 ta yangi test bor — `docs/reports/worker-fixes.md`):
    - **Holat:** `once()` `finally` blokida `inFlight--` `await store.settleBudget(...)` dan oldin bajariladi. Parallel chaqiruvlar (`collectBids`) byudjet chegarasiga yaqinlashganda, `settleBudget` hali tugamagan paytda uyg'otilgan kutuvchi `inFlight === 0` ni ko'rib muddatidan oldin `BudgetExceeded` otishi mumkin.
 
 ### Test taxminidagi xatolar (7 ta — testlar kodning haqiqiy xatti-harakatiga moslandi)
