@@ -64,4 +64,4 @@ Har bir hodisa `{ v: 1, seq, ts, type, payload }` ko'rinishida yuboriladi. `seq`
 
 ## Xato kodlari va sabablari
 
-Xatolar `code` (`validation`, `not_found`, `conflict`, `permission_denied`, `internal`) va ixtiyoriy `reason` (`AgentErrorReason`, masalan `folder_not_found`, `too_many_workers`, `no_transcript`, `no_coordinator`, `plan_active`, `unsafe_permissions`) + `detail` maydonlari bilan keladi. UI `apps/desktop/src/renderer/errors.ts` orqali `reason` bo'yicha uz/en/ru matnga aylantiradi.
+Xatolar `code` (`validation`, `not_found`, `conflict`, `permission_denied`, `internal`) va ixtiyoriy `reason` (`AgentErrorReason`, masalan `folder_not_found`, `too_many_workers`, `no_transcript`, `no_coordinator`, `plan_active`, `unsafe_permissions`) + `detail` maydonlari bilan keladi. UI `apps/desktop/src/renderer/ipc/errors.ts` orqali `reason` bo'yicha uz/en/ru matnga aylantiradi.

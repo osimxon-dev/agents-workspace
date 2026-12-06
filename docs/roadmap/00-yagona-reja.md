@@ -13,7 +13,7 @@ Pixel Agents'ga o'xshab **haqiqiy ishlaydigan** dastur, lekin o'zimizniki (fork 
 3. Pixel Agents imkoniyatlariga teng, ulardan yaxshi, ustiga qo'shimcha.
 4. Minimal qora dizayn (`docs/design/README.md`, `docs/roadmap/next/02-ui.md`): kam tugma, bitta urg'u, ichma-ich karta yo'q. Chapda chat, o'ngda ofis.
 5. Uch til: o'zbek, ingliz, rus. Serversiz, xarajatsiz.
-6. Fayl soni maqsad emas: har band testi va tayyor mezoni bilan yopiladi.
+6. Repo to'liqligi bo'yicha Pixel Agents darajasiga intilamiz, lekin har fayl haqiqiy ish bajarishi kerak — bo'sh yoki to'ldiruvchi fayl yo'q.
 
 ## 3. Spike natijasi (2026-12-02, PR #9 git tarixida)
 **Isbotlangan:** `--settings` bilan berilgan hook'lar interaktiv sessiyada ishlaydi (SessionStart, UserPromptSubmit, Pre/PostToolUse, PermissionRequest, Notification, Stop, SubagentStop); terminalga yozish agentni boshqaradi; `--mcp-config` asboblari ko'rinadi va chaqiriladi; `Write` → `typing`, `Stop` → `idle` haqiqiy sessiyada ishladi.

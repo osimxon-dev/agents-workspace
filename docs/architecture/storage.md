@@ -47,5 +47,5 @@ Yozuvlar sinxron va har hodisa paytida (masalan, `spawn` da, yopilishda emas) yo
 "Olam" dan "AgentLounge" ga o'tganda foydalanuvchi ma'lumotlari yo'qolmasligi uchun:
 - `migrateUserData()` `ready` dan oldin tekshiradi: agar `<userData>/agentlounge.db` hali yo'q bo'lsa va `~/.config/@olam/desktop` yoki `Olam` papkasi mavjud bo'lsa, profil nusxalanadi (`Singleton*` va `lockfile` dan tashqari). Eski papka o'zgartirilmaydi.
 - `olam.db` (+ `-wal`, `-shm`) → `agentlounge.db`, `logs/olam.log` → `logs/agentlounge.log` nomiga o'tkaziladi.
-- Renderer `src/renderer/legacy.ts` `localStorage` dagi `olam.*` kalitlarini `agentlounge.*` ga ko'chiradi.
+- Renderer `src/renderer/legacy/legacy.ts` `localStorage` dagi `olam.*` kalitlarini `agentlounge.*` ga ko'chiradi.
 - `applyLegacyEnv` bir versiya davomida `OLAM_*` o'zgaruvchilarini `AGENTLOUNGE_*` bo'lmaganda qabul qiladi.
