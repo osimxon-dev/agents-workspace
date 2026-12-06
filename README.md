@@ -83,7 +83,7 @@ pnpm --filter @agentlounge/desktop run dist:linux   # AppImage yig'ish -> apps/d
 
 Yig'ilgan paketda `team-mcp.cjs` va `node-pty` `app.asar.unpacked` papkasida turadi. `node-pty` Electron uchun `apps/desktop/scripts/rebuild-pty.mjs` bilan yig'iladi.
 
-Hujjatlar: [docs/install.md](docs/install.md) · holat: [docs/STATUS.md](docs/STATUS.md) · hisobotlar: [docs/reports/](docs/reports/)
+Hujjatlar: [docs/README.md](docs/README.md) · o'rnatish: [docs/install.md](docs/install.md) · holat: [docs/STATUS.md](docs/STATUS.md) · hisobotlar: [docs/reports/](docs/reports/)
 
 ## Hissa qo'shish
 
