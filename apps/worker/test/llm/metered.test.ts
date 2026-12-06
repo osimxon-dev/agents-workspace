@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
   BudgetExceeded, MAX_OUTPUT_TOKENS, createMeteredLlm, estimateTokens, moreRoom, raceAbort,
 } from '../../src/llm/metered.js';
+import { totalTokens } from '../../src/pricing.js';
 import { LlmError, type LlmProvider, type LlmRequest, type LlmResponse } from '../../src/ports.js';
 import { room, team } from '../../src/testing/fixtures.js';
 import { createMemoryStore } from '../../src/testing/memoryStore.js';
@@ -129,5 +130,122 @@ describe('createMeteredLlm', () => {
     await expect(
       alwaysBad.json(baseReq, z.object({ n: z.number() }), new AbortController().signal, meta, (v) => (v.n < 0 ? 'must be non-negative' : undefined)),
     ).rejects.toMatchObject({ kind: 'invalid_output', message: 'must be non-negative' });
+  });
+});
+
+describe('createMeteredLlm: parallel calls near the budget limit', () => {
+  const meta = { userId: room.ownerId, roomId: room.id, botId: 'bot-lead' };
+  const E = estimateTokens(baseReq);
+  const u = totalTokens(baseUsage);
+  const macrotask = () => new Promise<void>((r) => setImmediate(r));
+
+  function deferred<T = void>() {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((r) => (resolve = r));
+    return { promise, resolve };
+  }
+
+  /** A store whose first settleBudget waits for `gate`, and a provider whose first `held` calls wait for `answers`. */
+  function harness(budgetTokens: number, held: number) {
+    const db = createMemoryStore({ room, bots: team() });
+    const run = db.addCommand('race', { budgetTokens });
+    const gate = deferred();
+    const firstSettleEntered = deferred();
+    const reserveResults: (string | null)[] = [];
+    let settles = 0;
+    const store = {
+      ...db.store,
+      async reserveBudget(...args: Parameters<typeof db.store.reserveBudget>) {
+        const id = await db.store.reserveBudget(...args);
+        reserveResults.push(id);
+        return id;
+      },
+      async settleBudget(...args: Parameters<typeof db.store.settleBudget>) {
+        if (settles++ === 0) {
+          firstSettleEntered.resolve();
+          await gate.promise;
+        }
+        return db.store.settleBudget(...args);
+      },
+    };
+    const answers: (() => void)[] = [];
+    let calls = 0;
+    const provider: LlmProvider = {
+      async complete() {
+        if (calls++ < held) await new Promise<void>((r) => answers.push(r));
+        return okResp();
+      },
+    };
+    const llm = createMeteredLlm({ store, provider, config: testConfig(), scope: { runId: run.id } });
+    const call = () => {
+      const p = llm.complete(baseReq, new AbortController().signal, { ...meta, runId: run.id });
+      // Capture the outcome now so a premature rejection is not reported as unhandled.
+      return p.then((r) => ({ ok: true as const, r }), (e: unknown) => ({ ok: false as const, e }));
+    };
+    return { db, run, gate, firstSettleEntered, reserveResults, answers, call };
+  }
+
+  it('a waiter woken by one settle does not give up while another call is still settling', async () => {
+    // Two reservations fit; a third fits only once both A and X have settled: 2E <= budget < 2E + u.
+    const h = harness(2 * E + u - 1, 2);
+    const a = h.call();
+    const x = h.call();
+    await vi.waitFor(() => expect(h.answers).toHaveLength(2));
+
+    const b = h.call();
+    await vi.waitFor(() => expect(h.reserveResults).toEqual([expect.any(String), expect.any(String), null]));
+    await macrotask(); // B is now parked waiting for a release.
+
+    h.answers[0]!(); // A finishes; its settle hangs on the gate.
+    await h.firstSettleEntered.promise;
+    h.answers[1]!(); // X finishes and settles, which wakes B while A still holds its reservation.
+    await expect(x).resolves.toMatchObject({ ok: true });
+    await macrotask();
+
+    h.gate.resolve();
+    await expect(a).resolves.toMatchObject({ ok: true });
+    const outcome = await b;
+    expect(outcome.ok ? 'ok' : outcome.e).toBe('ok');
+    expect(h.db.runs.get(h.run.id)!.usedTokens).toBe(3 * u);
+  });
+
+  it('a call arriving while the only in-flight call is settling waits instead of giving up', async () => {
+    // One reservation fits; a second fits only after A has settled: E + u <= budget < 2E.
+    const h = harness(E + u, 1);
+    const a = h.call();
+    await vi.waitFor(() => expect(h.answers).toHaveLength(1));
+
+    h.answers[0]!(); // A finishes; its settle hangs on the gate.
+    await h.firstSettleEntered.promise;
+    const c = h.call();
+    await vi.waitFor(() => expect(h.reserveResults).toEqual([expect.any(String), null]));
+    await macrotask();
+
+    h.gate.resolve();
+    await expect(a).resolves.toMatchObject({ ok: true });
+    const outcome = await c;
+    expect(outcome.ok ? 'ok' : outcome.e).toBe('ok');
+    expect(h.db.runs.get(h.run.id)!.usedTokens).toBe(2 * u);
+  });
+
+  it('a failing settleBudget still releases its in-flight slot', async () => {
+    const db = createMemoryStore({ room, bots: team() });
+    const run = db.addCommand('settle-fails', { budgetTokens: E });
+    const store = {
+      ...db.store,
+      async settleBudget(): Promise<void> {
+        throw new Error('settle failed');
+      },
+    };
+    const llm = createMeteredLlm({
+      store,
+      provider: { async complete() { return okResp(); } },
+      config: testConfig(),
+      scope: { runId: run.id },
+    });
+    const signal = new AbortController().signal;
+    await expect(llm.complete(baseReq, signal, { ...meta, runId: run.id })).rejects.toThrow('settle failed');
+    // The failed settle left its reservation behind, so nothing fits; with nothing in flight this must not hang.
+    await expect(llm.complete(baseReq, signal, { ...meta, runId: run.id })).rejects.toBeInstanceOf(BudgetExceeded);
   });
 });

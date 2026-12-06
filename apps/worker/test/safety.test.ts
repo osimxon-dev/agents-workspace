@@ -34,9 +34,12 @@ describe('createRedactor', () => {
 describe('toSpeech and clip', () => {
   it('strips code blocks, markdown links, bare URLs, headings, and limits to 2 sentences and 300 chars', () => {
     const input = '## Heading\nCheck [this doc](https://example.com) and https://foo.bar.\n```ts\nconst a = 1;\n```\nSecond sentence! Third sentence?';
-    // KNOWN: src/safety.ts:33 uses /https?:\/\/\S+/g which consumes trailing sentence punctuation ('.'), merging sentences 1 and 2 so the 3rd sentence remains.
-    expect(toSpeech(input)).toBe('Heading Check this doc and Second sentence! Third sentence?');
+    // The period after the bare URL ends sentence 1, so sentence 3 is cut.
+    expect(toSpeech(input)).toBe('Heading Check this doc and . Second sentence!');
     expect(toSpeech('First sentence. Second sentence! Third sentence?')).toBe('First sentence. Second sentence!');
+    // Punctuation inside a URL belongs to it; only trailing .,!?;: is left behind.
+    expect(toSpeech('Go https://x.io/a?b=1 now. Two! Three.')).toBe('Go now. Two!');
+    expect(toSpeech('See https://x.io/a, then stop; ok. Next.')).toBe('See , then stop; ok. Next.');
 
     const longSentence = `${'word '.repeat(80)}end.`;
     expect(toSpeech(longSentence).length).toBeLessThanOrEqual(300);

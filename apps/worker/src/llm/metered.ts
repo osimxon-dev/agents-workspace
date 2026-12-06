@@ -93,16 +93,21 @@ export function createMeteredLlm(options: {
       }
       throw error;
     } finally {
-      inFlight--;
-      await store.settleBudget(
-        reservation,
-        used && totalTokens(used.usage) > 0
-          ? { ...meta, ...used.usage, model: used.model, costMicros: costMicros(used.model, used.usage) }
-          : null,
-      );
-      const waiting = released;
-      released = [];
-      for (const wake of waiting) wake();
+      // Stay in flight until the reservation is settled: a caller that sees inFlight === 0
+      // while this reservation is still held would give up on budget that is about to free.
+      try {
+        await store.settleBudget(
+          reservation,
+          used && totalTokens(used.usage) > 0
+            ? { ...meta, ...used.usage, model: used.model, costMicros: costMicros(used.model, used.usage) }
+            : null,
+        );
+      } finally {
+        inFlight--;
+        const waiting = released;
+        released = [];
+        for (const wake of waiting) wake();
+      }
     }
   }
 
