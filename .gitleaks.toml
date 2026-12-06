@@ -1,0 +1,10 @@
+title = "AgentLounge gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic redactor test pattern in apps/worker/test/safety.test.ts"
+condition = "AND"
+paths = ['''^apps/worker/test/safety\.test\.ts$''']
+regexes = ['''AIzaSyDummyKeyValue12345678901234567890''']
