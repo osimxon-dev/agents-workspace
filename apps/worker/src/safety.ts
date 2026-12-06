@@ -30,7 +30,8 @@ export function toSpeech(text: string): string {
   const plain = text
     .replace(/```[\s\S]*?(```|$)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/https?:\/\/\S+/g, '')
+    // Trailing .,!?;: ends the sentence, not the URL; keep it so sentences stay apart.
+    .replace(/https?:\/\/\S*[^\s.,!?;:]/g, '')
     .replace(/^\s*(#{1,6}|[-*•]|\d+\.)\s+/gm, '')
     .replace(/[*_`>#|]/g, '')
     .replace(/\s+/g, ' ')
