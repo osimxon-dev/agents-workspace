@@ -3,7 +3,7 @@
 Branch `agent/rename`. Faqat nom o'zgardi: funksiya va dizayn o'zgarmadi.
 
 ## Nima o'zgardi
-- Boshlang'ich ro'yxat (`git grep -n -i olam -- ':!docs/reports' ':!pnpm-lock.yaml'`): **391 qator, 107 fayl** (kod ~230, test ~100, sozlama/CI ~30, hujjat va maketlar ~30).
+- Boshlang'ich ro'yxat (`git grep -n -i olam -- ':!docs/reports' ':!pnpm-lock.yaml'`): **391 qator, 111 fayl** (shundan 104 fayl almashtirildi; `docs/roadmap` ichidagi 5 fayl tarix sifatida qoldi; 2 fayl faqat o‘zbekcha "olaman" so‘zi).
 - Ko'rinadigan nom: `productName`, oyna sarlavhasi (`app.title`), i18n matnlari uz/en/ru, README, `docs/install.md`, maxfiylik matni ("Ma'lumot"), worker prompt, dizayn maketlari.
 - Paketlar: `@olam/*` → `@agentlounge/*` (shared, tokens, world, assets, worker, desktop) va barcha import'lar; root `name: agentlounge`; `appId: dev.agentlounge.desktop`; `executableName: agentlounge`; CI artefakt nomi `agentlounge-linux-appimage`. `pnpm install` lockfile'ni yangiladi (lockfile'da "olam" qolmadi).
 - Ichki nomlar: IPC kanallari `olam:*` → `agentlounge:*`, `window.olam` → `window.agentlounge`, sarlavha `x-olam-token` → `x-agentlounge-token`, `olam:startup` → `agentlounge:startup`, navbat nomlari, vaqtinchalik papka prefikslari.
