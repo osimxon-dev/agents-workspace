@@ -5,7 +5,7 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { workerPermissionMode, type AgentSession, type Locale, type WorkerPermissionMode } from '@agentlounge/shared';
 
-export interface StoredMessage { n: number; id: string; from: string; to: string; text: string; at: string; kind?: 'command'; depth: number }
+export interface StoredMessage { n: number; id: string; from: string; to: string; text: string; at: string; kind?: 'command'; depth: number; key?: string; params?: Record<string, string | number> }
 
 export type TaskStatus = 'proposed' | 'claimed' | 'running' | 'review' | 'done' | 'failed' | 'blocked' | 'cancelled';
 export type PlanStatus = 'draft' | 'proposed' | 'approved' | 'done' | 'stopped' | 'cancelled';
@@ -79,6 +79,8 @@ export class SqliteStore {
     `);
     try { this.db.exec("ALTER TABLE messages ADD COLUMN kind TEXT"); } catch { /* column already there */ }
     try { this.db.exec("ALTER TABLE messages ADD COLUMN depth INTEGER NOT NULL DEFAULT 0"); } catch { /* column already there */ }
+    try { this.db.exec("ALTER TABLE messages ADD COLUMN i18n_key TEXT"); } catch { /* column already there */ }
+    try { this.db.exec("ALTER TABLE messages ADD COLUMN i18n_params TEXT"); } catch { /* column already there */ }
     try { this.db.exec("ALTER TABLE tasks ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0"); } catch { /* column already there */ }
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS changes (
@@ -121,8 +123,8 @@ export class SqliteStore {
 
   // ---- team chat ----
   /** Saves a message and returns its order number `n` (grows with every message, never reused). */
-  addMessage(m: { id: string; from: string; to: string; text: string; at: string; kind?: 'command'; depth?: number }): number {
-    const r = this.db.prepare('INSERT INTO messages (id, from_id, to_id, text, at, kind, depth) VALUES (?, ?, ?, ?, ?, ?, ?)').run(m.id, m.from, m.to, m.text, m.at, m.kind ?? null, m.depth ?? 0);
+  addMessage(m: { id: string; from: string; to: string; text: string; at: string; kind?: 'command'; depth?: number; key?: string; params?: Record<string, string | number> }): number {
+    const r = this.db.prepare('INSERT INTO messages (id, from_id, to_id, text, at, kind, depth, i18n_key, i18n_params) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(m.id, m.from, m.to, m.text, m.at, m.kind ?? null, m.depth ?? 0, m.key ?? null, m.params ? JSON.stringify(m.params) : null);
     return Number(r.lastInsertRowid);
   }
 
@@ -290,7 +292,21 @@ function toSession(r: Row): StoredSession {
 }
 
 function toMessage(r: Row): StoredMessage {
-  return { n: Number(r['n']), id: str(r['id']), from: str(r['from_id']), to: str(r['to_id']), text: str(r['text']), at: str(r['at']), depth: Number(r['depth'] ?? 0), ...(r['kind'] === 'command' ? { kind: 'command' as const } : {}) };
+  const rawKey = r['i18n_key'];
+  const rawParams = r['i18n_params'];
+  let params: Record<string, string | number> | undefined;
+  if (typeof rawParams === 'string') {
+    try {
+      const parsed = JSON.parse(rawParams) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) params = parsed as Record<string, string | number>;
+    } catch { /* ignore malformed params */ }
+  }
+  return {
+    n: Number(r['n']), id: str(r['id']), from: str(r['from_id']), to: str(r['to_id']), text: str(r['text']), at: str(r['at']), depth: Number(r['depth'] ?? 0),
+    ...(r['kind'] === 'command' ? { kind: 'command' as const } : {}),
+    ...(typeof rawKey === 'string' && rawKey ? { key: rawKey } : {}),
+    ...(params ? { params } : {}),
+  };
 }
 
 function toChange(r: Row): StoredChange {
