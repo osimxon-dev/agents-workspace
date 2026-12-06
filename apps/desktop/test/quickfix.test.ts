@@ -14,7 +14,7 @@ import { pickFolder } from '../src/renderer/dialogs/addDialog';
 import { getBridge } from '../src/renderer/ipc/bridge';
 import { errorText } from '../src/renderer/ipc/errors';
 import { DICTS, LOCALES, setLocale, t } from '../src/renderer/i18n';
-import { terminalTheme } from '../src/renderer/terminal/terminal';
+import { terminalTheme } from '../src/renderer/terminal/theme';
 import { fakeSpawner } from './fakes.js';
 
 const own = { senderFrame: { url: 'file:///app/index.html' } };

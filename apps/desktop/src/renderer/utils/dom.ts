@@ -1,4 +1,5 @@
-// Small DOM builders for views that draw their content from code (the panel views).
+// Small DOM helpers: `$` finds an element the page always has (index.html); `el` and `button` build the panel views.
+export const $ = <T extends HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
   const n = document.createElement(tag);
   if (cls) n.className = cls;

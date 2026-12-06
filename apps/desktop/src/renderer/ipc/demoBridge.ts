@@ -1,0 +1,158 @@
+// Demo bridge: plays the fixtures when the page runs without Electron (browser, screenshots, tests).
+import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession } from '@agentlounge/shared';
+import type { PlanInfo } from '@agentlounge/shared';
+import { DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from '../fixtures/demo';
+import type { ChatMsg } from '../chat/chatModel';
+import type { Bridge } from './bridge';
+
+export function createDemoBridge(): Bridge {
+  const listeners = new Set<(e: AgentEvent) => void>();
+  let seq = 1;
+  let agents = DEMO_AGENTS.map((a) => ({ ...a }));
+  const emit = (e: AgentEvent): void => { for (const l of listeners) l(e); };
+  const ts = (): string => new Date().toISOString();
+  const typed = new Map<string, string>();
+  let perms = DEMO_PERMISSIONS.map((p) => ({ ...p }));
+  let changes = DEMO_CHANGES.map((c) => ({ ...c }));
+  const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+  const noGit = params.has('nogit');
+  // Chat and plan live in memory here only; the real bridge keeps them in the database.
+  let messages: ChatMsg[] = DEMO_MESSAGES.map((m) => ({ ...m }));
+  let plan: PlanInfo | undefined = { ...DEMO_PLAN, tasks: DEMO_PLAN.tasks.map((t) => ({ ...t })) };
+  let msgSeq = 2;
+
+  let step = 0;
+  const tick = (): void => {
+    const s = DEMO_SCRIPT[step % DEMO_SCRIPT.length]!;
+    step++;
+    if (agents.some((a) => a.id === s.id)) {
+      agents = agents.map((a) => (a.id === s.id ? { ...a, ...s.patch } : a));
+      emit({ v: 1, seq: ++seq, ts: ts(), type: 'agent.updated', payload: { id: s.id, patch: s.patch } } as AgentEvent);
+    }
+    timer = setTimeout(tick, DEMO_SCRIPT[step % DEMO_SCRIPT.length]!.after);
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Autoplay starts when the first listener appears; paused with ?still for screenshots.
+  const still = typeof location !== 'undefined' && new URLSearchParams(location.search).has('still');
+  const start = (): void => { if (!timer && !still && !reducedMotion) timer = setTimeout(tick, 1500); };
+
+  const ok = <T>(data: T): AgentResult<T> => ({ ok: true, data });
+  async function invoke<C extends AgentCommand>(command: C, input: AgentCommandInput<C>): Promise<AgentResult<AgentCommandOutput<C>>> {
+    const out = (v: unknown): AgentResult<AgentCommandOutput<C>> => ok(v) as AgentResult<AgentCommandOutput<C>>;
+    switch (command) {
+      case 'agent.spawn': {
+        const i = input as AgentCommandInput<'agent.spawn'>;
+        const n = agents.length + 60;
+        const a: AgentSession = {
+          id: `3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e${String(n).padStart(2, '0')}`, name: i.name ?? `Agent ${agents.length + 1}`, role: i.role ?? 'frontend',
+          projectPath: i.projectPath, spriteKey: i.spriteKey ?? 'worker-2', status: 'starting', isCoordinator: false, startedAt: ts(),
+        };
+        agents = [...agents, a];
+        emit({ v: 1, seq: ++seq, ts: ts(), type: 'agent.added', payload: a });
+        setTimeout(() => {
+          agents = agents.map((x) => (x.id === a.id ? { ...x, status: 'idle' as const } : x));
+          emit({ v: 1, seq: ++seq, ts: ts(), type: 'agent.updated', payload: { id: a.id, patch: { status: 'idle' } } });
+        }, 1200);
+        return out(a);
+      }
+      case 'agent.kill': {
+        const id = (input as AgentCommandInput<'agent.kill'>).id;
+        agents = agents.filter((a) => a.id !== id);
+        emit({ v: 1, seq: ++seq, ts: ts(), type: 'agent.removed', payload: { id, reason: 'killed' } });
+        return out({});
+      }
+      case 'terminal.replay': {
+        const id = (input as AgentCommandInput<'terminal.replay'>).id;
+        return out({ data: DEMO_TERMINAL(agents.find((a) => a.id === id)?.name ?? '?') });
+      }
+      case 'terminal.input': {
+        const i = input as AgentCommandInput<'terminal.input'>;
+        const data = i.data === '\r' ? '\r\n' : i.data;
+        typed.set(i.id, (typed.get(i.id) ?? '') + i.data);
+        emit({ v: 1, seq: ++seq, ts: ts(), type: 'terminal.data', payload: { id: i.id, data } });
+        return out({});
+      }
+      case 'terminal.resize': return out({});
+      case 'permission.answer': {
+        const i = input as AgentCommandInput<'permission.answer'>;
+        const p = perms.find((x) => x.requestId === i.requestId);
+        if (!p) return { ok: false, error: { code: 'not_found', message: 'request already closed' } };
+        perms = perms.filter((x) => x !== p);
+        emit({ v: 1, seq: ++seq, ts: ts(), type: 'permission.resolved', payload: { requestId: p.requestId, allowed: i.allow, by: 'user' } });
+        return out({});
+      }
+      case 'change.list': {
+        const sid = (input as AgentCommandInput<'change.list'>).sessionId;
+        const list = changes.filter((c) => !sid || c.sessionId === sid).map((c) => ({ ...c, revertible: c.revertible && !noGit }));
+        return out({ git: !noGit, ...(noGit ? { warning: 'Not a git repository: changes are listed but cannot be reverted.' } : {}), changes: list });
+      }
+      case 'change.revert': {
+        const i = input as AgentCommandInput<'change.revert'>;
+        const hit = changes.filter((c) => c.sessionId === i.sessionId && (!i.paths || i.paths.includes(c.path)));
+        const conflicts = i.force ? [] : hit.filter((c) => c.conflict).map((c) => c.path);
+        changes = changes.filter((c) => !hit.includes(c) || conflicts.includes(c.path));
+        return out({ conflicts });
+      }
+      case 'chat.history': {
+        const limit = (input as AgentCommandInput<'chat.history'>).limit ?? 200;
+        return out(messages.slice(-limit));
+      }
+      case 'chat.send': {
+        const i = input as AgentCommandInput<'chat.send'>;
+        const isCommand = i.mode === 'command';
+        if (isCommand && plan && (plan.status === 'proposed' || plan.status === 'approved')) {
+          return { ok: false, error: { code: 'conflict', message: 'a plan is already active' } };
+        }
+        msgSeq++;
+        const m: ChatMsg = { id: `demo-msg-${msgSeq}`, from: 'user', to: 'all', text: i.text, at: ts(), ...(isCommand ? { kind: 'command' as const } : {}) };
+        messages = [...messages, m];
+        emit({ v: 1, seq: ++seq, ts: ts(), type: 'chat.message', payload: m } as AgentEvent);
+        if (isCommand) {
+          plan = { id: `demo-plan-${msgSeq}`, status: 'proposed', at: ts(), tasks: DEMO_PLAN.tasks.map((t) => ({ ...t, id: `${t.id}-${msgSeq}` })) };
+          emit({ v: 1, seq: ++seq, ts: ts(), type: 'plan.updated', payload: plan } as AgentEvent);
+        }
+        return out(m);
+      }
+      case 'plan.approve': {
+        const i = input as AgentCommandInput<'plan.approve'>;
+        if (!plan || plan.id !== i.planId) return { ok: false, error: { code: 'not_found', message: 'no such plan' } };
+        if (plan.status !== 'proposed') return { ok: false, error: { code: 'conflict', message: `the plan is ${plan.status}` } };
+        plan = { ...plan, status: 'approved' };
+        emit({ v: 1, seq: ++seq, ts: ts(), type: 'plan.updated', payload: plan } as AgentEvent);
+        return out({});
+      }
+      case 'doctor.run': {
+        // ?doctor=noclaude|nologin|nopty plays a failing first-open check (screenshots of the welcome screen).
+        const fail = { noclaude: ['claude_installed', 'claude_logged_in'], nologin: ['claude_logged_in'], nopty: ['node_pty'] }[params.get('doctor') ?? ''] ?? [];
+        return out({ checks: DEMO_DOCTOR.map((c) => (fail.includes(c.id) ? { ...c, ok: false, detail: 'demo: failed' } : { ...c })) });
+      }
+      case 'projects.list': return out([{ path: '/home/demo/agentlounge-project', name: 'agentlounge-project' }, { path: '/home/demo/site', name: 'site' }]);
+      case 'projects.add': return out({});
+      // ?pick=cancel plays a cancelled folder dialog (the field must not change).
+      case 'projects.pick': return out(params.get('pick') === 'cancel' ? null : '/home/demo/agentlounge-project');
+      case 'logs.open': return out({});
+      case 'settings.get': return out({ locale: 'uz' as const, skipPermissions: false, permissionMode: 'default' as const });
+      case 'settings.set': return out({});
+      default:
+        return { ok: false, error: { code: 'internal', message: `${command} is not available in demo mode` } };
+    }
+  }
+  return {
+    demo: true,
+    invoke,
+    onEvent(l) {
+      listeners.add(l);
+      queueMicrotask(() => {
+        l({ v: 1, seq: ++seq, ts: ts(), type: 'agents.snapshot', payload: { agents } });
+        if (plan) l({ v: 1, seq: ++seq, ts: ts(), type: 'plan.updated', payload: plan } as AgentEvent);
+        for (const t of DEMO_TASKS) l({ v: 1, seq: ++seq, ts: ts(), type: 'task.updated', payload: { ...t } });
+        if (params.get('perms') !== 'none') for (const p of perms) l({ v: 1, seq: ++seq, ts: ts(), type: 'permission.requested', payload: { ...p } });
+        if (!params.has('nolimit')) l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000, limitLeftPct: 62, limits: { fiveHour: { leftPct: 77, resetsAt: new Date(Date.now() + 2 * 3600_000).toISOString() }, weekly: { leftPct: 62, resetsAt: new Date(Date.now() + 4 * 86_400_000).toISOString() } } } });
+        else l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000 } });
+      });
+      start();
+      return () => { listeners.delete(l); };
+    },
+  };
+}
