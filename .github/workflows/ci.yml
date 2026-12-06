@@ -38,3 +38,48 @@ jobs:
 
       - name: Test
         run: pnpm -r run test
+
+  e2e:
+    name: e2e (Electron, Playwright)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.25.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      # Ubuntu 24.04 blocks unprivileged user namespaces with AppArmor, which Chromium's sandbox needs.
+      # Allow them on this throwaway runner instead of starting Electron with --no-sandbox.
+      - name: Allow the Chromium sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Install Xvfb
+        run: command -v xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
+
+      # The tests use a fake `claude` (e2e/fixtures/bin/claude): no Claude account or network is needed.
+      - name: E2E
+        run: xvfb-run -a pnpm e2e
+
+      - name: Upload traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: |
+            e2e/test-results/
+            e2e/playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
