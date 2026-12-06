@@ -165,7 +165,11 @@ Ko'chirishlar `git mv` bilan qilindi. `git diff -M origin/main` 18 faylni rename
   - demo rejimda ekran faqat `?welcome` bilan chiqadi;
   - storage xato bersa, `setWelcomed` yiqilmaydi.
 - `test/renderer-structure.test.ts` (6):
-  - hech bir `.ts/.css/.json/.html` fayl 200 qatordan oshmaydi;
+  - hech bir `.ts/.css/.json/.html` fayl 200 qatordan oshmaydi. `i18n/locales/*.json` bundan chiqarilgan. Sabab:
+    - chegara kod va stillar uchun;
+    - tarjimalar vazifa bo'yicha har tilga bitta fayl, ular hozir roppa-rosa 200 qatorda;
+    - qat'iy qoldirilsa, keyingi har qanday yangi kalit CI'ni yiqitardi;
+    - ularning kalitlari `renderer-i18n-locales.test.ts` da tekshiriladi;
   - ildizda faqat `index.html`, bo'sh papka yo'q;
   - `index.html` `app/main.ts` ni yuklaydi;
   - `main.ts` avval tokens'ni, keyin `styles/` ning har bo'lagini bir martadan, belgilangan tartibda ulaydi; boshqa modul `styles/` ni ulamaydi;
@@ -224,6 +228,46 @@ O'sish yangi modul chegaralari va kontekst obyektlaridan keladi: har ko'rinish o
 - Konsolda xato yo'q.
 - Panellar bo'lingach va `main` ajratilgach ham oraliq build'lar xuddi shu tarzda solishtirildi: ikkalasida 0 piksel.
 
+**Interaktiv holatlar.** Yuqoridagi 32 holat menyu, til tugmalari, tasdiqlash, To'xtatish, × va o'lcham o'zgarishini ishlatmaydi. Qo'lda yozilgan ulash fayllari (`app/tabs.ts`, `menu.ts`, `labels.ts`, `firstOpen.ts`, `chat/planCard.ts`) aynan shularni bajaradi. Shuning uchun ular uchun alohida 7 holat eski va yangi build'da olindi.
+
+Kengaytirilgan DOM xulosasi ikkala build'da **bir xil**. U quyidagilarni qamraydi:
+- `lang`, menyu ochiqligi va `aria-expanded`, til tugmalarining `aria-pressed`, `localStorage` dagi til;
+- reja holati, kompozitor xatosi, `#live` e'loni;
+- terminal va To'xtatish ko'rinishi, Terminal yorlig'ining o'chiqligi;
+- agentlar va tanlangan qatorlar soni.
+
+Konsolda xato yo'q.
+
+| Holat | Kutilgan va ikkala build'da ko'rilgan | 1440 | 375 |
+|---|---|---|---|
+| ⋯ menyu ochilgan | `menuOpen: true` | 0 px | 0 px |
+| menyu → "Русский" | menyu yopiladi, `lang=ru`, `aria-pressed` `false,false,true`, saqlangan til `ru` | 0 px | 0 px |
+| Chat → "Tasdiqlash" | reja `approved` | 0 px | 0 px |
+| Buyruq rejimida yuborish | kompozitorda "Yuborilmadi: … a plan is already active" | 0 px | 0 px |
+| Ali → × | terminal yashirin, yorliq `office`, 6 agent | 0 px | 0 px |
+| Chat yorlig'i, keyin o'lcham o'zgaradi | 375→1440: yorliq `office` (`matchMedia`); 1440→375: `chat` qoladi | 0 px | 0 px |
+| Ali → "To'xtatish" | 5 agent, e'lon "Ali ofisdan ketdi", terminal yashirin | 25 456 px* | 7 132 px* |
+
+\* **To'xtatish holatidagi farq regressiya emas.** Ali ofisdan yurib chiqib ketadi. Bu animatsiya haqiqiy vaqtga (`performance.now`) bog'liq; skript faqat `Date` ni muzlatadi. Dalil:
+- eski build'ning o'zi ikki marta olinganda ham farq chiqdi: 6 880 va 2 176 px;
+- yangi build'ning o'zida: 25 088 va 1 032 px;
+- farqli soha uchala juftlikda ham o'sha joy: canvas ichida, taxminan (1040–1232, 638–834);
+- ko'z bilan solishtirildi: ketayotgan personaj bir necha piksel boshqa joyda, qolgani bir xil;
+- DOM xulosasi bir xil.
+
+**Qator tekshiruvi.** Eski `main.ts`, `chatView.ts`, `bridge.ts` va `terminal.ts` ning har bir qatori yangi fayllarda qidirildi (`panels.ts` dagidek):
+- `terminal.ts`: hammasi topildi.
+- `chatView.ts`: faqat `plan = e.payload` topilmadi; endi bu `planCard.set(e.payload)`.
+- `bridge.ts`: fayl izohi va `function createDemoBridge` (endi `export`).
+- `main.ts`: 15 qator topilmadi, hammasi kutilgani:
+  - `setTab`/`syncTabs` oldida `tabs.` prefiksi;
+  - `tabs.ts` da `selectedId` o'rniga `selectedId()`;
+  - til tugmasi `chooseLocale(l)` ni chaqiradi;
+  - `$`, `setWelcomed`, `labels()` va `maybeWelcome` boshqa faylga ko'chgan;
+  - `maybeWelcome(bridge, welcome)` chaqiruvi;
+  - `labels` da `bridge.demo` o'rniga `demo` parametri;
+  - `type Tab` endi eksport qilinadi.
+
 Talab qilingan 10 holat repoda:
 
 | Holat | Oldin | Keyin |
@@ -244,9 +288,13 @@ Talab qilingan 10 holat repoda:
 - **Haqiqiy `claude` ishga tushirilmadi** (`AGENTS.md` qoidasi).
 - **Faqat DOM/canvas bilan ishlaydigan qismlarga unit test yo'q**: `agentList`, `office`, `assets`, `planCard`, `panels/*`, `tabs`, `menu`, `labels`. Sabab yuqorida (§4): DOM muhiti loyihada yo'q. Ular 32 holatli piksel solishtiruvi bilan tekshirildi.
 - Skrinshotlar ofis animatsiyasi to'xtatilgan (`prefers-reduced-motion`), sana muzlatilgan holda olindi. Animatsiya kadrlari solishtirilmadi; animatsiya kodi (`office/office.ts`) so'zma-so'z ko'chgan (`R100`).
-- **Hujjatlardagi eski yo'llar tuzatilmadi**, chunki vazifa `docs/` dagi boshqa fayllarga tegishni taqiqlaydi. PR #47 da kelgan quyidagi joylarni hujjat agenti yangilashi kerak:
-  - `docs/architecture/ipc.md:67`: `apps/desktop/src/renderer/errors.ts` → `apps/desktop/src/renderer/ipc/errors.ts`;
+- **Hujjatlardagi eski yo'llar tuzatilmadi**, chunki vazifa `docs/` dagi boshqa fayllarga tegishni taqiqlaydi. Butun repo `*.md` bo'yicha grep qilindi (`docs/reports/` dan tashqari). Quyidagilarni hujjat agenti yangilashi kerak:
+  - `docs/architecture/ipc.md:67`: `apps/desktop/src/renderer/errors.ts` → `…/renderer/ipc/errors.ts`;
   - `docs/architecture/storage.md:50`: `src/renderer/legacy.ts` → `src/renderer/legacy/legacy.ts`;
-  - `docs/development/testing.md:13`: desktop testlari 189 → 205.
+  - `docs/development/testing.md:13`: desktop testlari 189 → 205;
+  - tarixiy yozuvlar (ularni qoldirish ham mumkin, bu hujjat egasining qarori):
+    - `docs/adr/0011-name-agentlounge.md:12`: `src/renderer/legacy.ts`;
+    - `docs/contract-requests/quickfix.md:18`: `renderer/errors.ts`;
+    - `docs/contract-requests/startup-prompt.md:7`: `renderer/startup.ts` → `renderer/ipc/startup.ts`.
 - `packages/shared` ga o'zgarish kerak bo'lmadi, shuning uchun `docs/contract-requests/ui-split.md` yozilmadi.
 - Eski fayllar eskicha nomlangan papkalarda qoldi (`legacy/legacy.ts`, `office/office.ts` va hokazo), chunki vazifa nomni faqat ko'chirish talab qilsagina o'zgartirishga ruxsat beradi.
