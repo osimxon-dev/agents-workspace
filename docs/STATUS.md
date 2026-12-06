@@ -74,7 +74,7 @@ PR #6 (zaxira), #8, #10, #13, #18 hujjat/zaxira; #14 yopilgan (birlashtirilmagan
 - Release `v0.1.0`: B sinovidan keyin.
 - Art to'plami (E2): MetroCity litsenziyasi yoki boshqa to'plam.
 - "Suv ostidagi stansiya" mavzusi (`docs/roadmap/next/00-umumiy.md`).
-- `LICENSES.md` "tashqi rasm ishlatilmagan" deydi; MetroCity qatlami sababli bu aniq emas (`qa-next.md` §3). E2 qarori bilan birga tuzatiladi.
+- `LICENSES.md` endi ixtiyoriy MetroCity prototip qatlamini tushuntiradi (repoda va rasmiy build'da yo'q, `.gitignore` da). Tashqi art to'plamini rasmiy qo'shish E2 qaroriga bog'liq.
 
 ## Eslatma: shu faylni kim o'zgartiradi
 Bir vaqtda faqat bitta agent. #33/#35/#36 da ikki branch shu faylni parallel o'zgartirgani uchun ikki nusxa qo'shilib ketgan edi.
