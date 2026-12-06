@@ -90,7 +90,8 @@ export async function launchApp(p: Profile): Promise<Running> {
   });
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
-  // Context-level listeners are in place before the window exists, so the first load is covered too.
+  // Attached as early as Playwright allows, but a fast machine can log the first load's earliest messages before this
+  // runs (seen on CI). A test that asserts on the console reloads the page first and checks that load (launch.spec.ts).
   app.context().on('console', (m) => {
     if (m.type() !== 'error') return;
     const loc = m.location();

@@ -68,7 +68,15 @@ Vazifadagi 8 talab: 1 (ochilish, sarlavha, konsol), 2–4 (welcome), 5 (til), 6�
 | o'sha: `pnpm e2e --repeat-each=3` | **39/39 passed** (1.8 min) |
 | Mutatsiya: soxta `claude` `loggedIn:false` qaytaradi | welcome testi yiqildi (`Expected "ok"`, `Received "fail"`). Fayl tiklandi |
 
-Beqaror test topilmadi: 39 + 39 + 39 = 117 ishga tushirishda 0 yiqilish. Retry o'chirilgan (`retries: 0`), shuning uchun beqarorlik yashirinmaydi.
+| CI 1-urinish (PR #56) | 12/13: `launch.spec.ts` yiqildi, `Expected length: 11, Received length: 0` |
+| tuzatishdan keyin: `pnpm e2e -g "opens the real app" --repeat-each=5` | 5/5 |
+| tuzatishdan keyin: `pnpm e2e --repeat-each=3` | **39/39 passed** (1.5 min) |
+
+**CI'da topilgan poyga.** CI tez mashina, test 663 ms da tugadi. Ilova birinchi yuklashdagi konsol xabarlarini (11 ta yo'q rasm) Playwright tinglovchisi ulanmasidan oldin yozib bo'lgan. Natijada sahifa `0/11` deydi, lekin bitta ham qator ushlanmagan. Demak birinchi yuklashdagi erta xatolar ham o'tkazib yuborilishi mumkin edi va "konsolda xato yo'q" tekshiruvi zaif edi. 11 ta kutilgan qator nazorat vazifasini bajarib, shuni fosh qildi.
+
+Tuzatish: `launch.spec.ts` tinglovchilar ulangandan keyin sahifani qayta yuklaydi va tekshiruvni shu to'liq yuklashda qiladi. Yo'q rasm qatorlari soni aniq tekshiriladi, shuning uchun tinglovchi butun yuklashni ko'rgani ham isbotlanadi. Kutilgan qiymat o'zgartirilmadi.
+
+Lokal beqarorlik: 39 × 4 = 156 ishga tushirishda 0 yiqilish. CI natijasi PR tekshiruvlarida. Retry o'chirilgan (`retries: 0`), shuning uchun beqarorlik yashirinmaydi.
 
 ## Konsol xatosi: bitta aniq istisno (UI agentiga)
 Build'da ixtiyoriy prototip art yo'q (`.gitignore`, `LICENSES.md`, `office/assets.ts`). Shu sababli Chromium har yo'q rasm uchun bitta xato yozadi: `Failed to load resource: net::ERR_FILE_NOT_FOUND (file://…/out/renderer/proto/<nom>.png)`. Jami 11 qator.
@@ -86,4 +94,4 @@ Yangi `data-testid` kerak bo'lmadi. Mavjud id va `data-*` atributlari yetarli: `
 - **AppImage (qadoqlangan ilova):** testlar `apps/desktop/out` ni `electron` binari bilan ochadi, AppImage'ni emas.
 - **375px tor oyna va Chat tabi:** vazifada so'ralmagan, keyingi kengaytma bo'lishi mumkin.
 - **Windows va macOS:** CI faqat ubuntu-24.04.
-- **CI'dagi `e2e` job:** PR ochilgandan keyin GitHub'da ishlaydi. Natija PR tekshiruvlarida ko'rinadi. Lokal muhitda `xvfb-run` yo'q, shuning uchun testlar haqiqiy displeyda ishga tushirildi.
+- **Lokal `xvfb-run`:** mashinada yo'q, shuning uchun lokal sinovlar haqiqiy displeyda o'tkazildi. CI `xvfb-run` bilan ishlaydi.
