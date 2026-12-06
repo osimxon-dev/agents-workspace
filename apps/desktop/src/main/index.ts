@@ -3,11 +3,12 @@ import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { AgentEvent } from '@agentlounge/shared';
-import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Notification, session, shell } from 'electron';
 import { AgentManager } from './agents/manager.js';
 import { broadcast, registerAgentIpc } from './agents/ipc.js';
 import { SqliteStore } from './store.js';
 import { createLogger, type Logger } from './log.js';
+import { createNotifier } from './notify.js';
 import { realExec, realReadGlobalSettings, runDoctor } from './doctor.js';
 import { recordSmokeEvent, recordSmokeHook, runChatSmoke, runReopenSmoke, runTeamSmoke } from './reopenSmoke.js';
 import { nodePtySpawn } from './agents/pty.js';
@@ -82,11 +83,26 @@ void app.whenReady().then(async () => {
   logger.info('app', `start ${app.getVersion()} electron ${process.versions.electron}`);
   if (migrated.copiedFrom || migrated.renamed.length || 'error' in migrated) logger.info('app', `old Olam data carried over: profile folder ${migrated.copiedFrom ? 'copied' : 'not needed'}, renamed ${JSON.stringify(migrated.renamed)}${'error' in migrated ? `, error: ${migrated.error}` : ''}`);
   store = new SqliteStore(join(app.getPath('userData'), 'agentlounge.db'));
+  const notifier = createNotifier({
+    isSupported: () => Notification.isSupported(),
+    isFocused: () => BrowserWindow.getAllWindows().some((w) => !w.isDestroyed() && w.isFocused()),
+    isEnabled: () => store?.getSettings().notifications ?? true,
+    getLocale: () => store?.getSettings().locale ?? 'uz',
+    createNotification: (opts) => new Notification(opts),
+    focusWindow: () => {
+      const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed());
+      if (!win) return;
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    },
+  });
   const m = new AgentManager({
     dataDir: join(app.getPath('userData'), 'sessions'),
     spawnPty: nodePtySpawn(),
     store,
     log: logger,
+    notify: (ev) => notifier.notify(ev),
     // out/main/index.js -> apps/desktop/resources (packaging must unpack this file; not done yet)
     teamMcpPath: join(__dirname, '../../resources/team-mcp.cjs'),
     onHookRaw: reopenSmoke ? recordSmokeHook : undefined,

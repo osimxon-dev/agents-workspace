@@ -17,6 +17,7 @@ export function applyLabels(demo: boolean, { chat, addDialog, panels, welcome, t
   $('#menu-about').textContent = t('menu.about');
   $('#btn-menu').setAttribute('aria-label', t('bar.menu'));
   $('#menu-lang-label').textContent = t('bar.language');
+  $('#menu-notifications-label').textContent = t('menu.notifications');
   $('#tab-chat').textContent = t('tab.chat');
   $('#tab-office').textContent = t('tab.office');
   $('#tab-terminal').textContent = t('tab.terminal');

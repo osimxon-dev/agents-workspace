@@ -222,19 +222,19 @@ describe('projects and settings', () => {
   it('settings: defaults, partial set, persistence; skipPermissions can never be turned on', async () => {
     const d = await dirs();
     const a = await appRun(d.db, d.data);
-    expect((await a.call('settings.get')).data).toEqual({ locale: 'uz', skipPermissions: false, permissionMode: 'default' });
+    expect((await a.call('settings.get')).data).toEqual({ locale: 'uz', skipPermissions: false, permissionMode: 'default', notifications: true });
     expect((await a.call('settings.set', { locale: 'ru' })).ok).toBe(true);
     expect((await a.call('settings.set', {})).ok).toBe(true);
-    expect((await a.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false, permissionMode: 'default' });
+    expect((await a.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false, permissionMode: 'default', notifications: true });
     const bad = await a.call('settings.set', { skipPermissions: true });
     expect(bad.ok).toBe(false);
     expect(bad.error?.code).toBe('validation');
     expect((await a.call('settings.set', { locale: 'xx' })).error?.code).toBe('validation');
-    expect((await a.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false, permissionMode: 'default' });
+    expect((await a.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false, permissionMode: 'default', notifications: true });
     await a.close();
     const b = await appRun(d.db, d.data);
     cleanups.push(b.close);
-    expect((await b.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false, permissionMode: 'default' });
+    expect((await b.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false, permissionMode: 'default', notifications: true });
   });
   it('even if the database says skipPermissions=true, spawn and resume argv never carry a prompt-skipping flag', async () => {
     const d = await dirs();

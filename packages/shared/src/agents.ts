@@ -94,6 +94,10 @@ export const chatMessage = z.object({
   at: timestamp,
   /** 'command' = the user asked the coordinator to make a plan (absent = plain chat). */
   kind: z.enum(['chat', 'command']).optional(),
+  /** Translation key for system messages (renderer translates using `params`; falls back to `text` when absent). */
+  key: z.string().max(120).optional(),
+  /** Interpolation parameters for `key`. */
+  params: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
 });
 export const agentTask = z.object({
   id: evId,
@@ -238,9 +242,9 @@ export const agentCommands = {
   'projects.add': { input: z.strictObject({ path: z.string().min(1) }), output: none },
   /** System folder dialog. Returns the realpath of the chosen folder, or null when cancelled. Does not add it. */
   'projects.pick': { input: none, output: z.string().nullable() },
-  'settings.get': { input: none, output: z.object({ locale, skipPermissions: z.boolean(), permissionMode: workerPermissionMode }) },
+  'settings.get': { input: none, output: z.object({ locale, skipPermissions: z.boolean(), permissionMode: workerPermissionMode, notifications: z.boolean().optional() }) },
   /** `permissionMode` applies to workers started or resumed after the change. */
-  'settings.set': { input: z.strictObject({ locale: locale.optional(), skipPermissions: z.boolean().optional(), permissionMode: workerPermissionMode.optional() }), output: none },
+  'settings.set': { input: z.strictObject({ locale: locale.optional(), skipPermissions: z.boolean().optional(), permissionMode: workerPermissionMode.optional(), notifications: z.boolean().optional() }), output: none },
   /** Shows the error log (<userData>/logs/agentlounge.log) in the system file manager. */
   'logs.open': { input: none, output: none },
 } as const satisfies Record<string, { input: z.ZodType; output: z.ZodType }>;
