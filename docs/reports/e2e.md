@@ -1,6 +1,6 @@
 # P2: Electron uchun end-to-end testlar (Playwright)
 
-Branch: `agent/e2e`. Asos: `main` @ `c861aa6`. Sana: 2026-12-06.
+Branch: `agent/e2e`. Asos: `main` @ `c861aa6`, keyin `5fd57a1` (#53–#55) bilan birlashtirilib qayta tekshirildi. Sana: 2026-12-06.
 
 ## Nima qilindi
 - Yangi workspace paketi `e2e/` (`@agentlounge/e2e`, private), `pnpm-workspace.yaml` ga qo'shildi.
@@ -63,9 +63,12 @@ Vazifadagi 8 talab: 1 (ochilish, sarlavha, konsol), 2–4 (welcome), 5 (til), 6�
 | `pnpm e2e` | 13 passed (~50 s) |
 | `pnpm e2e --repeat-each=3` | **39/39 passed** (2.6 min) |
 | `pnpm e2e` ketma-ket 3 marta | 13/13, 13/13, 13/13 (50.0 s, 48.2 s, 50.3 s) |
+| `main` @ `5fd57a1` bilan birlashtirgandan keyin: install, typecheck, build | exit 0 |
+| o'sha: `pnpm test` | exit 0; desktop 216 o'tdi + 2 o'tkazib yuborilgan (bildirishnoma testlari qo'shilgan), qolganlari o'zgarmagan. Jami 489 o'tdi |
+| o'sha: `pnpm e2e --repeat-each=3` | **39/39 passed** (1.8 min) |
 | Mutatsiya: soxta `claude` `loggedIn:false` qaytaradi | welcome testi yiqildi (`Expected "ok"`, `Received "fail"`). Fayl tiklandi |
 
-Beqaror test topilmadi: 39 + 39 = 78 ishga tushirishda 0 yiqilish. Retry o'chirilgan (`retries: 0`), shuning uchun beqarorlik yashirinmaydi.
+Beqaror test topilmadi: 39 + 39 + 39 = 117 ishga tushirishda 0 yiqilish. Retry o'chirilgan (`retries: 0`), shuning uchun beqarorlik yashirinmaydi.
 
 ## Konsol xatosi: bitta aniq istisno (UI agentiga)
 Build'da ixtiyoriy prototip art yo'q (`.gitignore`, `LICENSES.md`, `office/assets.ts`). Shu sababli Chromium har yo'q rasm uchun bitta xato yozadi: `Failed to load resource: net::ERR_FILE_NOT_FOUND (file://…/out/renderer/proto/<nom>.png)`. Jami 11 qator.
