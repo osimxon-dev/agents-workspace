@@ -8,9 +8,9 @@
 'use strict';
 const readline = require('node:readline');
 
-const URL_BASE = process.env.AGENTLOUNGE_TEAM_URL || '';
-const TOKEN = process.env.AGENTLOUNGE_TEAM_TOKEN || '';
-const COORDINATOR = process.env.AGENTLOUNGE_TEAM_ROLE === 'coordinator';
+const URL_BASE = process.env.AGENTLOUNGE_TEAM_URL || process.env.OLAM_TEAM_URL || '';
+const TOKEN = process.env.AGENTLOUNGE_TEAM_TOKEN || process.env.OLAM_TEAM_TOKEN || '';
+const COORDINATOR = (process.env.AGENTLOUNGE_TEAM_ROLE || process.env.OLAM_TEAM_ROLE) === 'coordinator';
 
 const TOOLS = [
   {

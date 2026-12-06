@@ -13,6 +13,9 @@ import { describe, expect, it } from 'vitest';
 import { AgentManager } from '../src/main/agents/manager.js';
 import type { SpawnPty } from '../src/main/agents/pty.js';
 import { SqliteStore } from '../src/main/store.js';
+import { applyLegacyEnv } from '../src/main/legacy.js';
+
+applyLegacyEnv(process.env); // OLAM_REAL / OLAM_NODE_PTY still work for one more version
 
 const real = process.env['AGENTLOUNGE_REAL'] === '1' && !!process.env['AGENTLOUNGE_NODE_PTY'];
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));

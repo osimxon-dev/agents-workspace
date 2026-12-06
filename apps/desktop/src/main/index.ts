@@ -11,6 +11,10 @@ import { createLogger, type Logger } from './log.js';
 import { realExec, realReadGlobalSettings, runDoctor } from './doctor.js';
 import { recordSmokeEvent, recordSmokeHook, runChatSmoke, runReopenSmoke, runTeamSmoke } from './reopenSmoke.js';
 import { nodePtySpawn } from './agents/pty.js';
+import { LEGACY_USER_DATA_NAMES, applyLegacyEnv, migrateUserData } from './legacy.js';
+
+/** Old OLAM_* variables still work for one more version (AGENTLOUNGE_* wins). Must run before any variable is read. */
+applyLegacyEnv(process.env);
 
 /** Set AGENTLOUNGE_SMOKE=/path/shot.png to open the window, save a screenshot and quit. */
 const smoke = process.env['AGENTLOUNGE_SMOKE'];
@@ -22,6 +26,11 @@ const smokeEvents: AgentEvent[] = [];
 
 /** AGENTLOUNGE_USER_DATA=/dir keeps the database and session files away from the real profile (smoke tests). Must run before `ready`. */
 if (process.env['AGENTLOUNGE_USER_DATA']) app.setPath('userData', process.env['AGENTLOUNGE_USER_DATA']);
+/** Data from before the rename (database, journal, sessions, browser storage) is copied to the new profile folder; the old one stays. */
+const migrated = (() => {
+  try { return migrateUserData(app.getPath('userData'), LEGACY_USER_DATA_NAMES.map((n) => join(app.getPath('appData'), n))); }
+  catch (e) { return { copiedFrom: null, renamed: [], error: e instanceof Error ? e.message : String(e) }; }
+})();
 
 let manager: AgentManager | null = null;
 let store: SqliteStore | null = null;
@@ -71,6 +80,7 @@ void app.whenReady().then(async () => {
 
   logger = createLogger(join(app.getPath('userData'), 'logs', 'agentlounge.log'));
   logger.info('app', `start ${app.getVersion()} electron ${process.versions.electron}`);
+  if (migrated.copiedFrom || migrated.renamed.length || 'error' in migrated) logger.info('app', `old Olam data: ${JSON.stringify(migrated)}`);
   store = new SqliteStore(join(app.getPath('userData'), 'agentlounge.db'));
   const m = new AgentManager({
     dataDir: join(app.getPath('userData'), 'sessions'),

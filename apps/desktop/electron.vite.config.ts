@@ -41,7 +41,7 @@ const PROTO: Record<string, string> = {
 };
 
 function protoAssets(): Plugin {
-  const dir = (): string => resolve(process.env['AGENTLOUNGE_PROTO_DIR'] ?? join(process.cwd(), '../../packages/assets/prototype'));
+  const dir = (): string => resolve(process.env['AGENTLOUNGE_PROTO_DIR'] ?? process.env['OLAM_PROTO_DIR'] ?? join(process.cwd(), '../../packages/assets/prototype'));
   let outDir = '';
   return {
     name: 'agentlounge-proto-assets',
