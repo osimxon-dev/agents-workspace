@@ -12,6 +12,7 @@ import {
   type AgentEvent,
   type AgentSession,
   type AgentStatus,
+  type GuestSession,
   type LimitWindow,
   type WorkerPermissionMode,
 } from '@agentlounge/shared';
@@ -317,6 +318,16 @@ export class AgentManager {
   /** Event for a plan the renderer may have missed (page reload). */
   planEvent(plan: NonNullable<ReturnType<TaskBoard['current']>>): AgentEvent {
     return this.build('plan.updated', plan);
+  }
+
+  /** Terminal sessions for the office (`guests.updated`). Never part of `list()`: the team tools and chat must not see them. */
+  guestsEvent(guests: GuestSession[]): AgentEvent {
+    return this.build('guests.updated', { guests });
+  }
+
+  /** True for every session AgentLounge started: live, saved, and ended ones still in the database. */
+  owns(sessionId: string): boolean {
+    return this.live.has(sessionId) || this.opts.store?.getSession(sessionId) !== undefined;
   }
 
   doctorEvent(checks: { id: string; ok: boolean; detail: string }[]): AgentEvent {

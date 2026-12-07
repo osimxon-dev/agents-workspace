@@ -75,3 +75,10 @@
   color: var(--color-accent);
   font-weight: 600;
 }
+/* Guests: terminal sessions AgentLounge only shows. Muted name, amber "external" tag. */
+.guest-row .agent-name {
+  color: var(--color-text-muted);
+}
+.guest-row .guest-tag {
+  color: var(--color-warning);
+}

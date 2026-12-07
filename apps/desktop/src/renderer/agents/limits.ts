@@ -4,7 +4,7 @@ import type { LimitWindow } from '@agentlounge/shared';
 import { getLocale, t } from '../i18n';
 import type { LimitWindows } from '../state/store';
 
-const LOCALE_TAG = { uz: 'uz-UZ', en: 'en-GB', ru: 'ru-RU' } as const;
+export const LOCALE_TAG = { uz: 'uz-UZ', en: 'en-GB', ru: 'ru-RU' } as const;
 
 /** Short month names. Our own, because Chromium's ICU has no Uzbek month names (it printed "M12 9"). */
 const MONTHS = {

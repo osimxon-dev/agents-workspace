@@ -1,20 +1,30 @@
 // Text view of the office: summary line, and a list that always names every agent and its state (works without the canvas).
 import { summarize } from '@agentlounge/world';
-import type { AgentSession } from '@agentlounge/shared';
+import type { AgentSession, GuestSession } from '@agentlounge/shared';
 import { STARTUP_PROMPT_TOOL } from '../ipc/startup';
 import { getLocale, statusLabel, summaryText, t } from '../i18n';
+import { guestRow } from './guests';
 
 export interface AgentListView {
-  render(agents: readonly AgentSession[], selectedId: string | null): void;
+  /** Guests (terminal sessions) follow the workers; they are not counted in the summary. */
+  render(agents: readonly AgentSession[], selectedId: string | null, guests?: readonly GuestSession[]): void;
 }
 
-export function mountAgentList(root: HTMLElement, onSelect: (id: string) => void): AgentListView {
+export function mountAgentList(
+  root: HTMLElement,
+  onSelect: (id: string) => void,
+  onGuest: (id: string) => void = () => {},
+): AgentListView {
   const toggle = root.querySelector<HTMLButtonElement>('[data-summary]')!;
   const list = root.querySelector<HTMLUListElement>('[data-list]')!;
   const empty = root.querySelector<HTMLElement>('[data-empty]')!;
   const waiting = root.querySelector<HTMLElement>('[data-waiting]')!;
   let open = true;
-  let last: { agents: readonly AgentSession[]; selected: string | null } = { agents: [], selected: null };
+  let last: { agents: readonly AgentSession[]; selected: string | null; guests: number } = {
+    agents: [],
+    selected: null,
+    guests: 0,
+  };
 
   toggle.addEventListener('click', () => {
     open = !open;
@@ -24,12 +34,12 @@ export function mountAgentList(root: HTMLElement, onSelect: (id: string) => void
   function apply(): void {
     toggle.setAttribute('aria-expanded', String(open));
     list.hidden = !open;
-    empty.hidden = !(open && last.agents.length === 0);
+    empty.hidden = !(open && last.agents.length === 0 && last.guests === 0);
   }
 
   return {
-    render(agents, selectedId) {
-      last = { agents, selected: selectedId };
+    render(agents, selectedId, guests = []) {
+      last = { agents, selected: selectedId, guests: guests.length };
       const s = summarize(agents);
       toggle.querySelector<HTMLElement>('[data-summary-text]')!.textContent = summaryText(
         getLocale(),
@@ -70,7 +80,8 @@ export function mountAgentList(root: HTMLElement, onSelect: (id: string) => void
         li.append(b);
         return li;
       });
-      list.replaceChildren(...rows);
+      const now = new Date();
+      list.replaceChildren(...rows, ...guests.map((g) => guestRow(g, onGuest, now)));
       apply();
     },
   };

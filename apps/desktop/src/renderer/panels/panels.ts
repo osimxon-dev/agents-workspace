@@ -8,11 +8,14 @@ import { createPermissionsView } from './permissions';
 import { createChangesView } from './changes';
 import { createDoctorView } from './doctor';
 import { renderAbout } from './about';
+import { renderGuest } from './guest';
 
 export type { PanelKind } from './context';
 
 export interface Panels {
   open(kind: PanelKind): void;
+  /** Info about one terminal session (guest). Read-only. */
+  openGuest(id: string): void;
   close(): void;
   /** Called by main.ts after every store change so an open view stays current. */
   refresh(): void;
@@ -30,6 +33,7 @@ export function createPanels(
   const body = dlg.querySelector<HTMLElement>('[data-panel-body]')!;
   const closeBtn = dlg.querySelector<HTMLButtonElement>('[data-panel-close]')!;
   let kind: PanelKind | null = null;
+  let guestId = '';
   const ctx: PanelContext = { title, body, bridge, store, nameOf, kind: () => kind, render: () => render() };
   const permissions = createPermissionsView(ctx);
   const changes = createChangesView(ctx);
@@ -49,6 +53,7 @@ export function createPanels(
     else if (kind === 'changes') changes.render();
     else if (kind === 'doctor') doctor.render();
     else if (kind === 'about') renderAbout(ctx);
+    else if (kind === 'guest') renderGuest(ctx, guestId);
   }
 
   const api: Panels = {
@@ -60,12 +65,16 @@ export function createPanels(
       if (k === 'doctor') doctor.open();
       render();
     },
+    openGuest(id) {
+      guestId = id;
+      api.open('guest');
+    },
     close() {
       if (dlg.open) dlg.close();
       kind = null;
     },
     refresh() {
-      if (kind === 'permissions') render();
+      if (kind === 'permissions' || kind === 'guest') render();
       if (kind === 'changes') changes.refresh();
     },
     relabel() {

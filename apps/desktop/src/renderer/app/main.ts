@@ -39,8 +39,10 @@ const bridge = getBridge();
 const store = new AgentStore();
 let selectedId: string | null = null;
 
-const office = mountOffice($<HTMLCanvasElement>('#office'), (id) => select(id));
-const list = mountAgentList($('#team'), (id) => select(id));
+// A guest (terminal session) only opens its info view: never the terminal, Stop or chat.
+const pick = (id: string | null): void => { if (id && store.guest(id)) panels.openGuest(id); else select(id); };
+const office = mountOffice($<HTMLCanvasElement>('#office'), pick);
+const list = mountAgentList($('#team'), (id) => select(id), (id) => panels.openGuest(id));
 const term = createTerminalPanel($('#terminal'), bridge, () => { /* canvas follows its container via ResizeObserver */ });
 // A new worker opens in the Terminal tab: Claude may ask about trusting the folder there before it starts.
 const addDialog = createAddDialog($<HTMLDialogElement>('#add-dialog'), bridge, (a: AgentSession) => { store.upsert(a); select(a.id); });
@@ -65,9 +67,10 @@ function select(id: string | null, openTerminal = true): void {
 function paint(): void {
   const agents = store.list();
   tabs.syncTabs();
-  office.setAgents(agents);
+  office.setGuestLabel(t('guest.tag'));
+  office.setAgents(agents, store.guests());
   office.setTasks(store.tasks());
-  list.render(agents, selectedId);
+  list.render(agents, selectedId, store.guests());
   const a = selectedId ? store.get(selectedId) : undefined;
   $<HTMLButtonElement>('#btn-stop').hidden = !a;
   if (a) term.setTitle(`${a.name} · ${statusLabel(a.status)}`);
@@ -113,6 +116,7 @@ $('#perm-bubble-list').addEventListener('click', () => panels.open('permissions'
 setupMenu(panels, (l) => { void chooseLocale(l, true); }, (enabled) => { void bridge.invoke('settings.set', { notifications: enabled }); });
 
 const tabs = setupTabs(app, () => selectedId);
+setInterval(() => { if (store.guests().length > 0) paint(); }, 30_000); // keeps "N min ago" of guests current
 
 // Events
 const statusBefore = new Map<string, string>();

@@ -1,7 +1,7 @@
 // Demo bridge: plays the fixtures when the page runs without Electron (browser, screenshots, tests).
 import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession } from '@agentlounge/shared';
 import type { PlanInfo } from '@agentlounge/shared';
-import { DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from '../fixtures/demo';
+import { demoGuests, DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from '../fixtures/demo';
 import type { ChatMsg } from '../chat/chatModel';
 import type { Bridge } from './bridge';
 
@@ -145,6 +145,7 @@ export function createDemoBridge(): Bridge {
       listeners.add(l);
       queueMicrotask(() => {
         l({ v: 1, seq: ++seq, ts: ts(), type: 'agents.snapshot', payload: { agents } });
+        if (params.get('guests') !== 'none') l({ v: 1, seq: ++seq, ts: ts(), type: 'guests.updated', payload: { guests: demoGuests(Date.now()) } });
         if (plan) l({ v: 1, seq: ++seq, ts: ts(), type: 'plan.updated', payload: plan } as AgentEvent);
         for (const t of DEMO_TASKS) l({ v: 1, seq: ++seq, ts: ts(), type: 'task.updated', payload: { ...t } });
         if (params.get('perms') !== 'none') for (const p of perms) l({ v: 1, seq: ++seq, ts: ts(), type: 'permission.requested', payload: { ...p } });

@@ -8,7 +8,7 @@ import {
   type BoardTask,
   type Layout,
 } from '@agentlounge/world';
-import type { AgentSession } from '@agentlounge/shared';
+import type { AgentSession, GuestSession } from '@agentlounge/shared';
 import { loadAssets } from './assets';
 
 /** Diagnostics for `?perf` (frame times, status-change latency). Off unless the URL asks for it. */
@@ -23,8 +23,25 @@ declare global {
   }
 }
 
+/** A guest as the scene sees it: seated and resting. No hook reaches AgentLounge from a terminal session, so no status is invented. */
+export function guestAsSeat(g: GuestSession): AgentSession {
+  return {
+    id: g.id,
+    name: g.name,
+    role: 'guest',
+    projectPath: g.projectPath,
+    spriteKey: 'guest',
+    status: 'idle',
+    isCoordinator: false,
+    startedAt: g.lastActiveAt,
+  };
+}
+
 export interface OfficeView {
-  setAgents(agents: readonly AgentSession[]): void;
+  /** Workers, then guests (terminal sessions), which take the free desks and are drawn see-through. */
+  setAgents(agents: readonly AgentSession[], guests?: readonly GuestSession[]): void;
+  /** The word drawn under a guest's name, in the user's language. */
+  setGuestLabel(label: string): void;
   setSelected(id: string | null): void;
   setTasks(tasks: readonly BoardTask[]): void;
   destroy(): void;
@@ -38,6 +55,8 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
   const font = getComputedStyle(document.documentElement).getPropertyValue('--font-mono').trim() || 'monospace';
   let selected: string | null = null;
   let tasks: readonly BoardTask[] = [];
+  let guestIds: ReadonlySet<string> = new Set();
+  let guestLabel = '';
   const renderer = new OfficeRenderer();
   let layout: Layout = layoutFor(scene, 1, 1);
   let raf = 0;
@@ -76,6 +95,8 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
       font,
       tasks,
       assets,
+      guests: guestIds,
+      guestLabel,
     });
     if (perf) {
       if (prevNow) log.frames.push(now - prevNow);
@@ -104,7 +125,9 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
   canvas.addEventListener('click', pick);
 
   return {
-    setAgents: (agents) => {
+    setAgents: (workers, guests = []) => {
+      guestIds = new Set(guests.map((g) => g.id));
+      const agents = [...workers, ...guests.filter((g) => !workers.some((w) => w.id === g.id)).map(guestAsSeat)];
       const t = performance.now();
       for (const a of agents) {
         const before = lastStatus.get(a.id);
@@ -122,6 +145,9 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
     },
     setTasks: (t) => {
       tasks = t;
+    },
+    setGuestLabel: (label) => {
+      guestLabel = label;
     },
     destroy: () => {
       cancelAnimationFrame(raf);

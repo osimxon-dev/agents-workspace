@@ -52,6 +52,22 @@ export const agentSession = z.object({
 });
 export type AgentSession = z.infer<typeof agentSession>;
 
+/**
+ * A `claude` session started outside AgentLounge (in a terminal), seen through its transcript file in
+ * `~/.claude/projects`. Metadata only: no conversation text, no file content, no title (Claude derives titles from the
+ * conversation). Strict, so a field added by mistake fails the contract tests. AgentLounge does not control it.
+ */
+export const guestSession = z.strictObject({
+  id: sessionId,
+  /** The project folder's own name (last part of `projectPath`). */
+  name: z.string().min(1).max(200),
+  /** The session's working folder (`cwd`), or Claude's encoded folder name when the transcript does not say. */
+  projectPath: z.string().min(1).max(4096),
+  /** When the transcript file was last written. */
+  lastActiveAt: timestamp,
+});
+export type GuestSession = z.infer<typeof guestSession>;
+
 /** Hook event -> status (table in 00-yagona-reja.md §6). `null` = no change. */
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const READ_TOOLS = new Set(['Read', 'Grep', 'Glob', 'LS']);
@@ -209,6 +225,8 @@ export const agentEvent = z.discriminatedUnion('type', [
   ev('conflict.detected', conflict),
   ev('usage.updated', usage),
   ev('doctor.result', z.object({ checks: z.array(doctorCheck) })),
+  /** Every terminal session active lately, full list each time (empty = none). Shown in the office only, never sent to any agent. */
+  ev('guests.updated', z.object({ guests: z.array(guestSession) })),
 ]);
 export type AgentEvent = z.infer<typeof agentEvent>;
 
