@@ -8,7 +8,7 @@ import { agentEvent, type AgentEvent } from '@agentlounge/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runDoctor, type DoctorDeps } from '../src/main/doctor.js';
 import type { FakePty } from './fakes.js';
-import { FAST, idle, runCleanups, setup, wait } from './harness.js';
+import { idle, runCleanups, setup, wait } from './harness.js';
 
 afterEach(runCleanups);
 type T = Awaited<ReturnType<typeof setup>>;

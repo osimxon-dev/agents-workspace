@@ -11,6 +11,7 @@ import { fakeSpawner, type FakePty } from './fakes.js';
 
 export const MCP = new URL('../resources/team-mcp.cjs', import.meta.url).pathname;
 export const own = { senderFrame: { url: 'file:///app/index.html' } };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- IPC replies differ per channel; tests read the fields they asked for
 export type Res = { ok: boolean; data?: any; error?: { code: string; message: string } };
 export const cleanups: (() => Promise<void> | void)[] = [];
 export async function runCleanups(): Promise<void> {
@@ -101,6 +102,7 @@ export function mcpClient(cmd: string, args: string[], env: NodeJS.ProcessEnv) {
   const child = spawn(cmd, args, { env, stdio: ['pipe', 'pipe', 'inherit'] });
   let buf = '';
   let next = 1;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON-RPC replies from the MCP server are untyped
   const waiting = new Map<number, (m: any) => void>();
   child.stdout.on('data', (d: Buffer) => {
     buf += d.toString();
@@ -114,6 +116,7 @@ export function mcpClient(cmd: string, args: string[], env: NodeJS.ProcessEnv) {
   cleanups.push(() => {
     child.kill();
   });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON-RPC replies from the MCP server are untyped
   const rpc = (method: string, params: object = {}): Promise<any> =>
     new Promise((resolve) => {
       const id = next++;

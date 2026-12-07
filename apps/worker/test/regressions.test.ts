@@ -118,13 +118,12 @@ describe('accounting', () => {
 
 describe('cancel written by another worker', () => {
   it('lets no further call start, even before the watchdog ticks', async () => {
-    let cancel: () => Promise<void>;
     const t = setup({
       watchdogMs: 60_000,
       script: async (c) => (c.stage === 'plan' ? (await cancel(), undefined) : undefined),
     });
     const run = t.db.addCommand('x');
-    cancel = () => t.worker().handle('run.cancel', { runId: run.id });
+    const cancel: () => Promise<void> = () => t.worker().handle('run.cancel', { runId: run.id });
     await t.main.handle('run.start', { runId: run.id });
     expect(t.llm.calls.map((c) => c.stage)).toEqual(['plan']);
     expect(t.db.runs.get(run.id)!.status).toBe('cancelled');

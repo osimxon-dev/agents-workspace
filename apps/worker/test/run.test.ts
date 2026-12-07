@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LlmError, type Store } from '../src/ports.js';
-import { call, hang, json, planReply, tools } from '../src/testing/fakeLlm.js';
+import { call, hang, json, tools } from '../src/testing/fakeLlm.js';
 import { team } from '../src/testing/fixtures.js';
 import { setup, until } from './harness.js';
 

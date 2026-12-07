@@ -137,15 +137,6 @@ export function roleMark(role: string): RoleMark {
   return 'none';
 }
 
-export interface Pose {
-  /** Head offset in pixels (breathing, tilt). */
-  hx: number;
-  hy: number;
-  /** Arm mode for a seated person. */
-  arm: 'type' | 'chin' | 'raise' | 'down' | 'stretch';
-  armFrame: number;
-}
-
 /** Head 8x8 at (x,y). `dir` is the way the face points. */
 export function drawHead(
   c: Ctx,

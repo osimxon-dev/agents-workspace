@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { agentEvent, type AgentEvent } from '@agentlounge/shared';

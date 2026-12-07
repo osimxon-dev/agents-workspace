@@ -1,6 +1,6 @@
 // Draws the whole office on a small logical canvas, then scales it up by an integer with no smoothing.
 import { behaviorFor, monitorOn, type Bubble } from './behavior.js';
-import { computeLayout, routeLength, routeTo, walkAlong, WALL_H, type Layout, type Slot } from './layout.js';
+import { computeLayout, routeLength, routeTo, walkAlong, WALL_H, type Layout } from './layout.js';
 import { PAL } from './palette.js';
 import { drawBand, drawFloor, drawLight, drawWall, drawZone, wallPlan, type BoardTask } from './room.js';
 import { drawDesk } from './desk.js';

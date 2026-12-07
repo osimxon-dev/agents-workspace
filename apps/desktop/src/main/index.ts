@@ -243,6 +243,7 @@ const smokeT0 = Date.now();
 let smokeFirstData = false;
 
 async function runAgentSmoke(m: AgentManager, project: string): Promise<void> {
+  // eslint-disable-next-line no-useless-assignment -- left as is: P1b changes only the format of src/main (Runtime owns it)
   let bytes = 0;
   const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
   const agent = await m.spawn({ projectPath: project });

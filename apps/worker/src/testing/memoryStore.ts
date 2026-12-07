@@ -190,5 +190,3 @@ export function createMemoryStore(seed: { room: Room; bots: Bot[]; locale?: Loca
 
   return { store, addCommand, room, bots, messages, runs, tasks, artifacts, events, usage, reservations };
 }
-
-export type MemoryStore = ReturnType<typeof createMemoryStore>;

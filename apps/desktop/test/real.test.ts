@@ -19,6 +19,7 @@ applyLegacyEnv(process.env); // OLAM_REAL / OLAM_NODE_PTY still work for one mor
 
 const real = process.env['AGENTLOUNGE_REAL'] === '1' && !!process.env['AGENTLOUNGE_NODE_PTY'];
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+// eslint-disable-next-line no-control-regex -- strips terminal escape sequences, which start with ESC and end with BEL
 const strip = (s: string): string => s.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07/g, '');
 
 describe.skipIf(!real)('real claude: permissions, changes, usage', () => {
@@ -162,7 +163,6 @@ describe.skipIf(!real)('real claude: permissions, changes, usage', () => {
     const trusted = new Set<string>();
     const events: AgentEvent[] = [];
     const starts = new Set<string>();
-    let manager!: AgentManager;
     const spawnPty: SpawnPty = (file, args, o) => {
       const p = pty.spawn(file, args, { name: 'xterm-256color', cols: o.cols, rows: o.rows, cwd: o.cwd, env: o.env });
       return {
@@ -181,7 +181,7 @@ describe.skipIf(!real)('real claude: permissions, changes, usage', () => {
     const root = await mkdtemp(join(tmpdir(), 'agentlounge-real3-'));
     const proj = await realpath(await mkdtemp(join(root, 'p-')));
     const MCP = new URL('../resources/team-mcp.cjs', import.meta.url).pathname;
-    manager = new AgentManager({
+    const manager = new AgentManager({
       dataDir: join(root, 's'),
       spawnPty,
       store: new SqliteStore(join(root, 'agentlounge.db')),

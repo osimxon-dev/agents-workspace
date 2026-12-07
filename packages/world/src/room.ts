@@ -19,7 +19,6 @@ const NOTE: Record<string, Col> = {
   blocked: 'pink',
   cancelled: 'paper',
 };
-const BOOKS: Col[] = ['red', 'blue', 'green', 'yellow', 'purple', 'teal', 'orange', 'paper'];
 
 function noise(x: number, y: number): number {
   return hash(`${x},${y}`) & 15;

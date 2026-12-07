@@ -336,5 +336,3 @@ export function createOrchestrator(deps: Deps) {
     },
   };
 }
-
-export type Orchestrator = ReturnType<typeof createOrchestrator>;

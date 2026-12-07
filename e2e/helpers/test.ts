@@ -21,11 +21,14 @@ interface Session {
 }
 
 export const test = base.extend<Fixtures & { sessions: Session[] }>({
+  // Playwright reads a fixture's dependencies from this destructuring, so it must stay an (empty) object pattern.
+  // eslint-disable-next-line no-empty-pattern
   profile: async ({}, use) => {
     const p = createProfile();
     await use(p);
     removeProfile(p);
   },
+  // eslint-disable-next-line no-empty-pattern -- same as above
   sessions: async ({}, use, testInfo) => {
     const sessions: Session[] = [];
     await use(sessions);
