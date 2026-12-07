@@ -101,7 +101,8 @@ for (const c of cases) {
   if (tasks.some((t) => t.status !== 'done')) problems.push('unfinished tasks');
   if (c.artifact && db.artifacts.length === 0) problems.push('no artifact');
   for (const word of c.forbidden ?? []) if (output.includes(word)) problems.push(`contains ${word}`);
-  if (botMessages.length > config.limits.maxBotMessages || done.usedTokens > done.budgetTokens) problems.push('LIMIT EXCEEDED');
+  if (botMessages.length > config.limits.maxBotMessages || done.usedTokens > done.budgetTokens)
+    problems.push('LIMIT EXCEEDED');
 
   totalMicros += done.costMicros;
   if (problems.length > 0) failures++;
@@ -112,7 +113,10 @@ for (const c of cases) {
     [
       `## ${c.id}`,
       '',
-      ...tasks.map((t) => `- ${t.title}: ${t.status}, attempt ${t.attempt}, ${bots.find((b) => b.id === t.assigneeBotId)?.name ?? '-'}`),
+      ...tasks.map(
+        (t) =>
+          `- ${t.title}: ${t.status}, attempt ${t.attempt}, ${bots.find((b) => b.id === t.assigneeBotId)?.name ?? '-'}`,
+      ),
       '',
       '````text',
       ...db.messages.map((m) => `[${m.authorType}/${m.kind}] ${m.text}`),
@@ -128,7 +132,9 @@ write(
   [
     '# 05 evals',
     '',
-    fake ? '**FAKE PROVIDER: harness check only, not an evaluation.**' : `Models: ${config.coordinatorModel} / ${config.workerModel}. Date: ${new Date().toISOString()}.`,
+    fake
+      ? '**FAKE PROVIDER: harness check only, not an evaluation.**'
+      : `Models: ${config.coordinatorModel} / ${config.workerModel}. Date: ${new Date().toISOString()}.`,
     '',
     `Automatic checks flagged ${failures} of ${cases.length} cases. Total cost $${(totalMicros / 1e6).toFixed(4)}.`,
     'The checks cover splitting, duplicates, limits and leaked strings. Whether a result really meets the request still needs a human read of the transcripts below.',

@@ -33,15 +33,17 @@ AgentLounge does not provide a Claude account or API keys: workers run through t
 ## First-Open Screen ("Welcome")
 
 When a new user opens the app for the first time, the **Welcome** dialog runs system checks and shows three steps:
+
 1. **Claude Code is installed** — if missing, it shows `claude.com/claude-code` and a **Copy the address** button (external links do not navigate the app window; note: clicking the copy button has not been tested inside the packaged app).
 2. **Claude Code is signed in** — if not signed in, run `claude` in a terminal to sign in, then click **Check again**.
 3. **Choose a project folder** — **Add worker** becomes enabled only once steps 1 and 2 succeed.
 
-If other checks (`hooks`, `node-pty`) fail, a link appears to open the **Check** panel. Closing the dialog (**Later**, `Escape`, or **Add worker**) saves a local flag so it is not shown again. *(Note: the "not signed in" and "all set" welcome states were verified in demo mode and unit tests, not with a real `claude` binary in a clean-HOME AppImage run.)*
+If other checks (`hooks`, `node-pty`) fail, a link appears to open the **Check** panel. Closing the dialog (**Later**, `Escape`, or **Add worker**) saves a local flag so it is not shown again. _(Note: the "not signed in" and "all set" welcome states were verified in demo mode and unit tests, not with a real `claude` binary in a clean-HOME AppImage run.)_
 
 ## Privacy & Data Location
 
 Open Menu (**⋯**) → **About** to view the privacy summary:
+
 - AgentLounge itself sends nothing to any server (telemetry, auto-updates, and Chromium spellcheck dictionary downloads are disabled).
 - Because workers run through official Claude Code, your prompts, chat messages, and files workers read are sent to Anthropic.
 - All local state stays on your computer in `~/.config/@agentlounge/desktop/` (`agentlounge.db`, `logs/agentlounge.log`).

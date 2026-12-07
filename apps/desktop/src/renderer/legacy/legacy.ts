@@ -8,12 +8,20 @@ export function migrateStorageKeys(storage: Pick<Storage, 'length' | 'key' | 'ge
   const moved: string[] = [];
   try {
     const old: string[] = [];
-    for (let i = 0; i < storage.length; i++) { const k = storage.key(i); if (k && k.startsWith(OLD_PREFIX)) old.push(k); }
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      if (k && k.startsWith(OLD_PREFIX)) old.push(k);
+    }
     for (const k of old) {
       const next = NEW_PREFIX + k.slice(OLD_PREFIX.length);
       const v = storage.getItem(k);
-      if (v !== null && storage.getItem(next) === null) { storage.setItem(next, v); moved.push(next); }
+      if (v !== null && storage.getItem(next) === null) {
+        storage.setItem(next, v);
+        moved.push(next);
+      }
     }
-  } catch { /* storage unavailable */ }
+  } catch {
+    /* storage unavailable */
+  }
   return moved;
 }

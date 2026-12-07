@@ -27,7 +27,12 @@ export interface Profile {
 
 export function createProfile(): Profile {
   const root = mkdtempSync(join(tmpdir(), 'agentlounge-e2e-'));
-  const p: Profile = { root, userData: join(root, 'userData'), home: join(root, 'home'), claudeLog: join(root, 'claude-calls.log') };
+  const p: Profile = {
+    root,
+    userData: join(root, 'userData'),
+    home: join(root, 'home'),
+    claudeLog: join(root, 'claude-calls.log'),
+  };
   mkdirSync(p.userData, { recursive: true });
   mkdirSync(join(p.home, '.config'), { recursive: true });
   return p;
@@ -40,7 +45,9 @@ export function removeProfile(p: Profile): void {
 /** The arguments of every fake claude call so far, one entry per call. */
 export function claudeCalls(p: Profile): string[] {
   if (!existsSync(p.claudeLog)) return [];
-  return readFileSync(p.claudeLog, 'utf8').split('\n').filter((l) => l !== '');
+  return readFileSync(p.claudeLog, 'utf8')
+    .split('\n')
+    .filter((l) => l !== '');
 }
 
 /**
@@ -97,7 +104,9 @@ export async function launchApp(p: Profile): Promise<Running> {
     const loc = m.location();
     consoleErrors.push(`${m.text()}${loc.url ? ` (${loc.url}:${loc.lineNumber})` : ''}`);
   });
-  app.context().on('weberror', (e) => { pageErrors.push(e.error().message); });
+  app.context().on('weberror', (e) => {
+    pageErrors.push(e.error().message);
+  });
   const page = await app.firstWindow();
   await waitForStartup(page);
   return { app, page, consoleErrors, pageErrors };
@@ -128,8 +137,22 @@ export async function dismissWelcome(page: Page): Promise<void> {
  * per missing image. Exactly those lines, and nothing else, are split off here; the caller checks their number
  * against what the page itself reports as missing (<html data-assets>).
  */
-export const OPTIONAL_ART = ['body.png', 'shadow.png', 'hairs.png', 'hairs2.png', 'office-tilemap.png', 'outfit1.png', 'outfit2.png', 'outfit3.png', 'outfit4.png', 'outfit5.png', 'outfit6.png'];
-const missingArtLine = new RegExp(`^Failed to load resource: net::ERR_FILE_NOT_FOUND \\(file://.*/out/renderer/proto/(${OPTIONAL_ART.map((n) => n.replace('.', '\\.')).join('|')}):0\\)$`);
+export const OPTIONAL_ART = [
+  'body.png',
+  'shadow.png',
+  'hairs.png',
+  'hairs2.png',
+  'office-tilemap.png',
+  'outfit1.png',
+  'outfit2.png',
+  'outfit3.png',
+  'outfit4.png',
+  'outfit5.png',
+  'outfit6.png',
+];
+const missingArtLine = new RegExp(
+  `^Failed to load resource: net::ERR_FILE_NOT_FOUND \\(file://.*/out/renderer/proto/(${OPTIONAL_ART.map((n) => n.replace('.', '\\.')).join('|')}):0\\)$`,
+);
 export function splitMissingArt(errors: readonly string[]): { missingArt: string[]; other: string[] } {
   const missingArt = errors.filter((e) => missingArtLine.test(e));
   return { missingArt, other: errors.filter((e) => !missingArtLine.test(e)) };

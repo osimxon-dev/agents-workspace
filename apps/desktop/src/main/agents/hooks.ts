@@ -7,8 +7,15 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export const HOOK_EVENTS = [
-  'SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PermissionRequest',
-  'Notification', 'Stop', 'SubagentStop', 'SessionEnd',
+  'SessionStart',
+  'UserPromptSubmit',
+  'PreToolUse',
+  'PostToolUse',
+  'PermissionRequest',
+  'Notification',
+  'Stop',
+  'SubagentStop',
+  'SessionEnd',
 ] as const;
 export type HookEvent = (typeof HOOK_EVENTS)[number];
 /** Not a hook but the same channel: Claude's status line command posts its JSON (context size, usage, rate limits) here. */
@@ -25,7 +32,11 @@ export const DEFAULT_PERMISSION_WAIT_MS = 240_000;
 const MAX_BODY = 1_000_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type HookPayload = Record<string, unknown> & { tool_name?: string; tool_input?: Record<string, unknown>; notification_type?: string };
+export type HookPayload = Record<string, unknown> & {
+  tool_name?: string;
+  tool_input?: Record<string, unknown>;
+  notification_type?: string;
+};
 /** May return a JSON body (e.g. a PermissionRequest decision); the hook waits for it. */
 export type HookHandler = (sessionId: string, event: Endpoint, payload: HookPayload) => unknown | Promise<unknown>;
 
@@ -48,7 +59,11 @@ function readBody(req: IncomingMessage): Promise<string | null> {
     const chunks: Buffer[] = [];
     req.on('data', (c: Buffer) => {
       size += c.length;
-      if (size > MAX_BODY) { resolve(null); req.destroy(); return; }
+      if (size > MAX_BODY) {
+        resolve(null);
+        req.destroy();
+        return;
+      }
       chunks.push(c);
     });
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
@@ -69,13 +84,24 @@ export async function startHookServer(handler: HookHandler): Promise<HookServer>
       // Path: /<session uuid>/<HookEvent>. Anything else is not ours.
       const m = /^\/([^/]+)\/([A-Za-z]+)$/.exec(req.url ?? '');
       const event = m?.[2] as Endpoint | undefined;
-      if (req.method !== 'POST' || !m || !UUID.test(m[1] ?? '') || !event || !(HOOK_EVENTS as readonly string[]).includes(event) && event !== STATUS_ENDPOINT) return reply(res, 404);
+      if (
+        req.method !== 'POST' ||
+        !m ||
+        !UUID.test(m[1] ?? '') ||
+        !event ||
+        (!(HOOK_EVENTS as readonly string[]).includes(event) && event !== STATUS_ENDPOINT)
+      )
+        return reply(res, 404);
       if (req.headers.host !== `127.0.0.1:${port}`) return reply(res, 403); // DNS-rebinding guard
       if (!tokenOk(req.headers['x-agentlounge-token'] as string | undefined, token)) return reply(res, 403);
       const raw = await readBody(req);
       if (raw === null) return reply(res, 413);
       let payload: HookPayload;
-      try { payload = JSON.parse(raw) as HookPayload; } catch { return reply(res, 400); }
+      try {
+        payload = JSON.parse(raw) as HookPayload;
+      } catch {
+        return reply(res, 400);
+      }
       if (payload === null || typeof payload !== 'object') return reply(res, 400);
       try {
         reply(res, 200, (await handler(m[1] as string, event, payload)) ?? {});
@@ -84,16 +110,29 @@ export async function startHookServer(handler: HookHandler): Promise<HookServer>
       }
     })();
   });
-  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
   port = (server.address() as AddressInfo).port;
   return {
-    port, token,
-    close: () => new Promise<void>((resolve) => { server.close(() => resolve()); server.closeAllConnections(); }),
+    port,
+    token,
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
+        server.closeAllConnections();
+      }),
   };
 }
 
 /** Writes the per-session `--settings` file (mode 0600) and returns its path and the dir to delete later. */
-export async function writeSessionSettings(opts: { dir: string; sessionId: string; port: number; token: string }): Promise<{ settingsPath: string; dir: string }> {
+export async function writeSessionSettings(opts: {
+  dir: string;
+  sessionId: string;
+  port: number;
+  token: string;
+}): Promise<{ settingsPath: string; dir: string }> {
   const dir = join(opts.dir, opts.sessionId);
   await mkdir(dir, { recursive: true, mode: 0o700 });
   // The token lives in a header file so it does not show up in `ps` output.
@@ -101,14 +140,22 @@ export async function writeSessionSettings(opts: { dir: string; sessionId: strin
   await writeFile(headerFile, `x-agentlounge-token: ${opts.token}\n`, { mode: 0o600 });
   const q = (s: string): string => JSON.stringify(s); // double-quoted, escapes safe for sh
   const hooks: Record<string, unknown> = {};
-  const curl = (event: Endpoint, max: number): string => `curl -s -m ${max} -H @${q(headerFile)} --data-binary @- http://127.0.0.1:${opts.port}/${opts.sessionId}/${event}`;
+  const curl = (event: Endpoint, max: number): string =>
+    `curl -s -m ${max} -H @${q(headerFile)} --data-binary @- http://127.0.0.1:${opts.port}/${opts.sessionId}/${event}`;
   for (const event of HOOK_EVENTS) {
     const wait = event === 'PermissionRequest'; // this one is held until the user answers
-    hooks[event] = [{ hooks: [{
-      type: 'command', timeout: wait ? PERMISSION_HOOK_TIMEOUT_S : 10,
-      // `|| true`: if the app is gone the worker must carry on with its own prompts.
-      command: `${curl(event, wait ? PERMISSION_CURL_MAX_S : 8)} || true`,
-    }] }];
+    hooks[event] = [
+      {
+        hooks: [
+          {
+            type: 'command',
+            timeout: wait ? PERMISSION_HOOK_TIMEOUT_S : 10,
+            // `|| true`: if the app is gone the worker must carry on with its own prompts.
+            command: `${curl(event, wait ? PERMISSION_CURL_MAX_S : 8)} || true`,
+          },
+        ],
+      },
+    ];
   }
   // The status line is only a data feed for us: the reply is thrown away and nothing is printed.
   const statusLine = { type: 'command', command: `${curl(STATUS_ENDPOINT, 4)} >/dev/null 2>&1; true` };

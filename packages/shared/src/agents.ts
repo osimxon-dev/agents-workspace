@@ -9,8 +9,16 @@ export const sessionId = z.uuid();
 const evId = z.string().min(1).max(100);
 
 export const agentStatus = z.enum([
-  'starting', 'thinking', 'typing', 'reading', 'running',
-  'waiting_permission', 'waiting_input', 'idle', 'exited', 'error',
+  'starting',
+  'thinking',
+  'typing',
+  'reading',
+  'running',
+  'waiting_permission',
+  'waiting_input',
+  'idle',
+  'exited',
+  'error',
 ]);
 export type AgentStatus = z.infer<typeof agentStatus>;
 
@@ -52,9 +60,11 @@ export function statusForHook(
   payload: { tool_name?: string; notification_type?: string } = {},
 ): AgentStatus | null {
   switch (event) {
-    case 'SessionStart': return 'starting';
+    case 'SessionStart':
+      return 'starting';
     case 'UserPromptSubmit':
-    case 'PostToolUse': return 'thinking';
+    case 'PostToolUse':
+      return 'thinking';
     case 'PreToolUse': {
       const tool = payload.tool_name ?? '';
       if (EDIT_TOOLS.has(tool)) return 'typing';
@@ -62,11 +72,16 @@ export function statusForHook(
       if (tool === 'Bash') return 'running';
       return 'thinking';
     }
-    case 'PermissionRequest': return 'waiting_permission';
-    case 'Notification': return payload.notification_type === 'idle_prompt' ? 'waiting_input' : null;
-    case 'Stop': return 'idle';
-    case 'SessionEnd': return 'exited';
-    default: return null; // SubagentStop is not idle (spike finding)
+    case 'PermissionRequest':
+      return 'waiting_permission';
+    case 'Notification':
+      return payload.notification_type === 'idle_prompt' ? 'waiting_input' : null;
+    case 'Stop':
+      return 'idle';
+    case 'SessionEnd':
+      return 'exited';
+    default:
+      return null; // SubagentStop is not idle (spike finding)
   }
 }
 
@@ -129,7 +144,12 @@ export const teamNotice = z.object({
 export type AgentTask = z.infer<typeof agentTask>;
 export type PlanInfo = z.infer<typeof planInfo>;
 export type TeamNotice = z.infer<typeof teamNotice>;
-export const fileChanged = z.object({ sessionId, path: z.string(), kind: z.enum(['create', 'edit', 'delete']), at: timestamp });
+export const fileChanged = z.object({
+  sessionId,
+  path: z.string(),
+  kind: z.enum(['create', 'edit', 'delete']),
+  at: timestamp,
+});
 export const conflict = z.object({ path: z.string(), sessionIds: z.array(sessionId).min(2), at: timestamp });
 /** One subscription limit window: percent left and when it resets (from Claude's `resets_at`, Unix seconds). */
 export const limitWindow = z.object({
@@ -171,10 +191,16 @@ export const agentEvent = z.discriminatedUnion('type', [
   ev('agents.snapshot', z.object({ agents: z.array(agentSession) })),
   ev('agent.added', agentSession),
   ev('agent.updated', z.object({ id: sessionId, patch: agentSession.omit({ id: true }).partial() })),
-  ev('agent.removed', z.object({ id: sessionId, reason: z.enum(['terminal_closed', 'killed', 'session_end', 'error']) })),
+  ev(
+    'agent.removed',
+    z.object({ id: sessionId, reason: z.enum(['terminal_closed', 'killed', 'session_end', 'error']) }),
+  ),
   ev('terminal.data', z.object({ id: sessionId, data: z.string() })),
   ev('permission.requested', permissionAsk),
-  ev('permission.resolved', z.object({ requestId: evId, allowed: z.boolean(), by: z.enum(['user', 'terminal', 'timeout']) })),
+  ev(
+    'permission.resolved',
+    z.object({ requestId: evId, allowed: z.boolean(), by: z.enum(['user', 'terminal', 'timeout']) }),
+  ),
   ev('chat.message', chatMessage),
   ev('task.updated', agentTask),
   ev('plan.updated', planInfo),
@@ -199,8 +225,17 @@ export type WorkerPermissionMode = z.infer<typeof workerPermissionMode>;
  * `detail` carries the one value the text needs (a full folder path, a number).
  */
 export const agentErrorReason = z.enum([
-  'folder_not_found', 'claude_not_started', 'too_many_workers', 'already_running', 'no_transcript', 'agent_gone',
-  'permission_closed', 'no_coordinator', 'coordinator_stopped', 'plan_active', 'unsafe_permissions',
+  'folder_not_found',
+  'claude_not_started',
+  'too_many_workers',
+  'already_running',
+  'no_transcript',
+  'agent_gone',
+  'permission_closed',
+  'no_coordinator',
+  'coordinator_stopped',
+  'plan_active',
+  'unsafe_permissions',
 ]);
 export type AgentErrorReason = z.infer<typeof agentErrorReason>;
 
@@ -208,7 +243,12 @@ export type AgentErrorReason = z.infer<typeof agentErrorReason>;
 const none = z.strictObject({});
 export const agentCommands = {
   'agent.spawn': {
-    input: z.strictObject({ projectPath: z.string().min(1), role: z.string().optional(), name: z.string().min(1).optional(), spriteKey: z.string().optional() }),
+    input: z.strictObject({
+      projectPath: z.string().min(1),
+      role: z.string().optional(),
+      name: z.string().min(1).optional(),
+      spriteKey: z.string().optional(),
+    }),
     output: agentSession,
   },
   'agent.kill': { input: z.strictObject({ id: sessionId }), output: none },
@@ -221,30 +261,75 @@ export const agentCommands = {
    * Output so far (last ~200 KB) for a terminal opened after the agent started.
    * `seq` (always set by main; optional so demo bridges stay valid) = last event seq already contained in `data`: drop queued `terminal.data` events with `seq <= replay.seq`.
    */
-  'terminal.replay': { input: z.strictObject({ id: sessionId }), output: z.object({ data: z.string(), seq: z.number().int().nonnegative().optional() }) },
-  'terminal.resize': { input: z.strictObject({ id: sessionId, cols: z.number().int().min(10).max(500), rows: z.number().int().min(2).max(200) }), output: none },
+  'terminal.replay': {
+    input: z.strictObject({ id: sessionId }),
+    output: z.object({ data: z.string(), seq: z.number().int().nonnegative().optional() }),
+  },
+  'terminal.resize': {
+    input: z.strictObject({
+      id: sessionId,
+      cols: z.number().int().min(10).max(500),
+      rows: z.number().int().min(2).max(200),
+    }),
+    output: none,
+  },
   /** Saves the user's message and emits `chat.message` (with seq). `mode: 'command'` goes to the coordinator (`to` must be it or omitted) and starts a plan; refused when there is no coordinator or a plan is active. */
-  'chat.send': { input: z.strictObject({ text: z.string().min(1).max(20_000), mode: z.enum(['chat', 'command']), to: z.union([z.literal('all'), sessionId]).optional() }), output: chatMessage },
+  'chat.send': {
+    input: z.strictObject({
+      text: z.string().min(1).max(20_000),
+      mode: z.enum(['chat', 'command']),
+      to: z.union([z.literal('all'), sessionId]).optional(),
+    }),
+    output: chatMessage,
+  },
   /** Saved chat history (oldest first), for a chat panel opened after the messages were written. */
-  'chat.history': { input: z.strictObject({ limit: z.number().int().min(1).max(500).optional() }), output: z.array(chatMessage) },
+  'chat.history': {
+    input: z.strictObject({ limit: z.number().int().min(1).max(500).optional() }),
+    output: z.array(chatMessage),
+  },
   /** The user approves a `proposed` plan; only then can workers claim tasks. */
   'plan.approve': { input: z.strictObject({ planId: evId }), output: none },
   /** The Stop button: freezes the team (no posts, no claims), cancels open tasks and interrupts busy workers. `kill: true` also ends their processes. New user message clears the freeze. */
   'team.stop': { input: z.strictObject({ kill: z.boolean().optional() }), output: none },
   /** The list of files workers changed. `git: false` = the project is not in a git repository: the list is shown but nothing can be reverted. */
-  'change.list': { input: z.strictObject({ sessionId: sessionId.optional() }), output: z.object({ git: z.boolean(), warning: z.string().optional(), changes: z.array(changeInfo) }) },
+  'change.list': {
+    input: z.strictObject({ sessionId: sessionId.optional() }),
+    output: z.object({ git: z.boolean(), warning: z.string().optional(), changes: z.array(changeInfo) }),
+  },
   /** Only valid when the request had `answerable: true`. */
   'permission.answer': { input: z.strictObject({ requestId: evId, allow: z.boolean() }), output: none },
   /** Puts files back as they were before this worker touched them. `paths` omitted = all of this worker's files. Files changed since the worker's last edit are left alone and returned in `conflicts` unless `force`. Refused when the project is not a git repository. */
-  'change.revert': { input: z.strictObject({ sessionId, paths: z.array(z.string()).optional(), force: z.boolean() }), output: z.object({ conflicts: z.array(z.string()) }) },
+  'change.revert': {
+    input: z.strictObject({ sessionId, paths: z.array(z.string()).optional(), force: z.boolean() }),
+    output: z.object({ conflicts: z.array(z.string()) }),
+  },
   'doctor.run': { input: none, output: z.object({ checks: z.array(doctorCheck) }) },
-  'projects.list': { input: none, output: z.array(z.object({ path: z.string(), name: z.string(), lastUsedAt: timestamp.optional() })) },
+  'projects.list': {
+    input: none,
+    output: z.array(z.object({ path: z.string(), name: z.string(), lastUsedAt: timestamp.optional() })),
+  },
   'projects.add': { input: z.strictObject({ path: z.string().min(1) }), output: none },
   /** System folder dialog. Returns the realpath of the chosen folder, or null when cancelled. Does not add it. */
   'projects.pick': { input: none, output: z.string().nullable() },
-  'settings.get': { input: none, output: z.object({ locale, skipPermissions: z.boolean(), permissionMode: workerPermissionMode, notifications: z.boolean().optional() }) },
+  'settings.get': {
+    input: none,
+    output: z.object({
+      locale,
+      skipPermissions: z.boolean(),
+      permissionMode: workerPermissionMode,
+      notifications: z.boolean().optional(),
+    }),
+  },
   /** `permissionMode` applies to workers started or resumed after the change. */
-  'settings.set': { input: z.strictObject({ locale: locale.optional(), skipPermissions: z.boolean().optional(), permissionMode: workerPermissionMode.optional(), notifications: z.boolean().optional() }), output: none },
+  'settings.set': {
+    input: z.strictObject({
+      locale: locale.optional(),
+      skipPermissions: z.boolean().optional(),
+      permissionMode: workerPermissionMode.optional(),
+      notifications: z.boolean().optional(),
+    }),
+    output: none,
+  },
   /** Shows the error log (<userData>/logs/agentlounge.log) in the system file manager. */
   'logs.open': { input: none, output: none },
 } as const satisfies Record<string, { input: z.ZodType; output: z.ZodType }>;
@@ -256,7 +341,12 @@ export type AgentCommandOutput<C extends AgentCommand> = z.infer<(typeof agentCo
 export const AGENT_EVENT_CHANNEL = 'agentlounge:agent-event';
 
 /** Shape of `window.agentlounge.agents`, exposed by the preload script. Every command returns a result, never throws. */
-export interface AgentErrorInfo { code: string; message: string; reason?: AgentErrorReason; detail?: string }
+export interface AgentErrorInfo {
+  code: string;
+  message: string;
+  reason?: AgentErrorReason;
+  detail?: string;
+}
 export type AgentResult<T> = { ok: true; data: T } | { ok: false; error: AgentErrorInfo };
 export interface AgentsBridge {
   invoke<C extends AgentCommand>(command: C, input: AgentCommandInput<C>): Promise<AgentResult<AgentCommandOutput<C>>>;

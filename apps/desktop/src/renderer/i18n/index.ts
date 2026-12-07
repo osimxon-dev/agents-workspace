@@ -21,7 +21,8 @@ export function summaryText(locale: Locale, total: number, working: number): str
   if (locale === 'uz') return `${total} agent · ${working} ishlayapti`;
   if (locale === 'en') return `${total} ${total === 1 ? 'agent' : 'agents'} · ${working} working`;
   const word = (n: number, one: string, few: string, many: string): string => {
-    const m10 = n % 10, m100 = n % 100;
+    const m10 = n % 10,
+      m100 = n % 100;
     if (m10 === 1 && m100 !== 11) return one;
     if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
     return many;
@@ -30,8 +31,12 @@ export function summaryText(locale: Locale, total: number, working: number): str
 }
 
 let current: Locale = 'uz';
-export function setLocale(l: Locale): void { current = l; }
-export function getLocale(): Locale { return current; }
+export function setLocale(l: Locale): void {
+  current = l;
+}
+export function getLocale(): Locale {
+  return current;
+}
 export function detectLocale(stored: string | null | undefined, navLang: string | undefined): Locale {
   if (stored === 'uz' || stored === 'en' || stored === 'ru') return stored;
   const n = (navLang ?? '').slice(0, 2).toLowerCase();

@@ -5,14 +5,14 @@ Sana: 2026-12-04. Muhit: Ubuntu, GNOME/Wayland, Node 22.23.4, pnpm 12.25.1, x86_
 
 ## Natija qisqacha
 
-| Vazifa | Holat | Dalil |
-|---|---|---|
-| 1. asarUnpack: `team-mcp.cjs` va `node-pty` | **Bajarildi** | `apps/desktop/package.json` `build.asarUnpack`; paketda ikkalasi `app.asar.unpacked` da; MCP `initialize` va `tools/list` javob berdi; node-pty pty jarayon ishga tushirdi |
-| 2. AppImage + SHA256SUMS | **Bajarildi** (lokal) | `Olam-0.0.0-x86_64.AppImage` (129 MB), `sha256sum -c SHA256SUMS` → OK |
-| 3. Toza profil sinovi | **Qisman** | ilova toza HOME da ishga tushdi, jurnal yozdi, `olam.db` yaratildi, doctor `claude_logged_in` ni yiqitdi (kutilgan). Papka tanlash va skrinshot **sinalmagan** (pastda) |
-| 4. README.md + docs/install.md | **Yozildi** | `README.md`, `docs/install.md`. Windows/macOS bo'limlari yozildi, lekin paketlar yo'q, sinalmagan |
+| Vazifa                                      | Holat                                     | Dalil                                                                                                                                                                                                                       |
+| ------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. asarUnpack: `team-mcp.cjs` va `node-pty` | **Bajarildi**                             | `apps/desktop/package.json` `build.asarUnpack`; paketda ikkalasi `app.asar.unpacked` da; MCP `initialize` va `tools/list` javob berdi; node-pty pty jarayon ishga tushirdi                                                  |
+| 2. AppImage + SHA256SUMS                    | **Bajarildi** (lokal)                     | `Olam-0.0.0-x86_64.AppImage` (129 MB), `sha256sum -c SHA256SUMS` → OK                                                                                                                                                       |
+| 3. Toza profil sinovi                       | **Qisman**                                | ilova toza HOME da ishga tushdi, jurnal yozdi, `olam.db` yaratildi, doctor `claude_logged_in` ni yiqitdi (kutilgan). Papka tanlash va skrinshot **sinalmagan** (pastda)                                                     |
+| 4. README.md + docs/install.md              | **Yozildi**                               | `README.md`, `docs/install.md`. Windows/macOS bo'limlari yozildi, lekin paketlar yo'q, sinalmagan                                                                                                                           |
 | 5. GitHub Actions: tag build, draft release | **PR build yashil; tag/draft sinalmagan** | `.github/workflows/release.yml`. PR #25, `dfb9ebc` da `build AppImage` = pass (1m18s), run: https://github.com/osimxon-dev/agents-workspace/actions/runs/47310492309 . `draft release` faqat tag da ishlaydi, hozir skipped |
-| 6. Lockfile: `@olam/worker` | **Saqlandi** (olib tashlanmadi) | pastda sabab |
+| 6. Lockfile: `@olam/worker`                 | **Saqlandi** (olib tashlanmadi)           | pastda sabab                                                                                                                                                                                                                |
 
 ## Qilingan o'zgarishlar
 
@@ -25,6 +25,7 @@ Sana: 2026-12-04. Muhit: Ubuntu, GNOME/Wayland, Node 22.23.4, pnpm 12.25.1, x86_
 - Kod o'zgarmadi: `src/main`, `src/renderer`, `src/preload` tegilmagan.
 
 ### 6-band: `@olam/worker`
+
 Saqlandi. `apps/desktop/src/main/agents/teamBoard.ts` uni runtime da import qiladi (`@olam/worker/orchestrator/allocate`, `.../plan`). Build'da bu kod `out/main/index.js` ichiga kiritiladi (tashqi `require` ro'yxatida yo'q), shuning uchun devDependency bo'lib qolishi xavfsiz. Olib tashlansa, build buziladi.
 
 ## Tekshiruvlar (buyruq → natija)
@@ -42,6 +43,7 @@ Saqlandi. `apps/desktop/src/main/agents/teamBoard.ts` uni runtime da import qila
 - Ikkinchi build (versiya sinovi) bilan `-c.extraMetadata.version` va `-c.artifactName` ishlashi tekshirildi: fayl nomi va asar ichidagi versiya `0.1.0` bo'ldi. CI shu usulni ishlatadi (`pnpm run dist:linux -- ...` argumentlarni yetkazmaydi, shuning uchun CI `electron-builder` ni to'g'ridan-to'g'ri chaqiradi).
 
 ### Toza profil sinovi
+
 - HOME: `mktemp -d` (yangi). XDG papkalari ham shunga yo'naltirildi.
 - Ishga tushirish: `./Olam-0.0.0-x86_64.AppImage --appimage-extract-and-run` (libfuse2 yo'q). `--no-sandbox` **ishlatilmadi**, ilova oddiy ishga tushdi.
 - Jurnal (`<toza HOME>/.config/@olam/desktop/logs/olam.log`):
@@ -110,18 +112,18 @@ Bu bo'lim yuqoridagi "Sinalmagan narsalar" ro'yxatidagi 1–3 bandlarni qisman y
 
 ### Yopilgan yoki ochiq qolgan (yangilangan)
 
-| Band | Holat |
-|---|---|
-| Toza profil: ilova ochiladi, doctor ishlaydi | **Bajarildi** (sahifa darajasida) |
-| Toza profil: papka tanlanadi | **Qisman**: matn maydoni orqali; native dialog sinalmadi |
-| Chat oqimi | **Sinalmadi**: chat hali yo'q (placeholder) |
-| Ruxsat oqimi | **Ochiq**: haqiqiy so'rov Olam'ga tushmadi |
-| Saqlanish (ishchi) | **Bajarildi**: qayta ochilganda ishchi yozuvi qoldi |
-| Saqlanish (chat xabari) | **Sinalmadi** (chat yo'q) |
-| Ekran skrinshoti | **Bajarildi** (ilova sahifasi, CDP); desktop skrinshot yo'q |
-| Windows / macOS | **Ochiq**: paket yo'q |
-| Tag → draft release | **Ochiq**: tag qo'yilmadi, egasi qarori |
-| Plain AppImage ishga tushishi | **Ma'lum muammo**: `libfuse2` yo'q bo'lsa `dlopen` xatosi (README va install.md da) |
+| Band                                         | Holat                                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Toza profil: ilova ochiladi, doctor ishlaydi | **Bajarildi** (sahifa darajasida)                                                   |
+| Toza profil: papka tanlanadi                 | **Qisman**: matn maydoni orqali; native dialog sinalmadi                            |
+| Chat oqimi                                   | **Sinalmadi**: chat hali yo'q (placeholder)                                         |
+| Ruxsat oqimi                                 | **Ochiq**: haqiqiy so'rov Olam'ga tushmadi                                          |
+| Saqlanish (ishchi)                           | **Bajarildi**: qayta ochilganda ishchi yozuvi qoldi                                 |
+| Saqlanish (chat xabari)                      | **Sinalmadi** (chat yo'q)                                                           |
+| Ekran skrinshoti                             | **Bajarildi** (ilova sahifasi, CDP); desktop skrinshot yo'q                         |
+| Windows / macOS                              | **Ochiq**: paket yo'q                                                               |
+| Tag → draft release                          | **Ochiq**: tag qo'yilmadi, egasi qarori                                             |
+| Plain AppImage ishga tushishi                | **Ma'lum muammo**: `libfuse2` yo'q bo'lsa `dlopen` xatosi (README va install.md da) |
 
 ### CI
 

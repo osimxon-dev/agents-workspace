@@ -26,8 +26,14 @@ export interface BotRuntime {
 }
 
 const MIMES = [
-  'text/plain', 'text/markdown', 'text/html', 'text/css', 'text/javascript',
-  'application/json', 'text/x-python', 'text/x-typescript',
+  'text/plain',
+  'text/markdown',
+  'text/html',
+  'text/css',
+  'text/javascript',
+  'application/json',
+  'text/x-python',
+  'text/x-typescript',
 ] as const;
 
 const inputs = {
@@ -59,8 +65,16 @@ const coreTools: ToolDef[] = [
   },
   { name: 'read_artifact', description: 'Read a file produced in this run.', inputSchema: object({ name: string }) },
   askTool,
-  { name: 'submit_result', description: 'Finish the task with a short summary of what was produced.', inputSchema: object({ summary: string }) },
-  { name: 'report_blocked', description: 'Stop because the task cannot be done, and say why.', inputSchema: object({ reason: string }) },
+  {
+    name: 'submit_result',
+    description: 'Finish the task with a short summary of what was produced.',
+    inputSchema: object({ summary: string }),
+  },
+  {
+    name: 'report_blocked',
+    description: 'Stop because the task cannot be done, and say why.',
+    inputSchema: object({ reason: string }),
+  },
 ];
 
 const runCodeTool: ToolDef = {
@@ -115,7 +129,11 @@ export class ServerBotRuntime implements BotRuntime {
       if (cutOff) {
         messages.push({
           role: 'tool',
-          results: response.toolCalls.map((c) => ({ id: c.id, content: 'The reply was cut off. Send less at once.', isError: true })),
+          results: response.toolCalls.map((c) => ({
+            id: c.id,
+            content: 'The reply was cut off. Send less at once.',
+            isError: true,
+          })),
         });
         continue;
       }
@@ -186,7 +204,9 @@ export class ServerBotRuntime implements BotRuntime {
       case 'read_artifact': {
         const { name } = parsed.data as z.infer<typeof inputs.read_artifact>;
         const found = await ctx.store.readArtifact(ctx.run.id, name);
-        return found ? { content: data(`artifact ${found.name}`, clip(found.content, 60_000)) } : error('No such artifact.');
+        return found
+          ? { content: data(`artifact ${found.name}`, clip(found.content, 60_000)) }
+          : error('No such artifact.');
       }
       case 'ask_teammate': {
         const q = parsed.data as z.infer<typeof inputs.ask_teammate>;
@@ -198,7 +218,10 @@ export class ServerBotRuntime implements BotRuntime {
         try {
           const out = await ctx.sandbox!.run(input, ctx.signal);
           return {
-            content: data('sandbox output', clip(`exit ${out.exitCode}${out.timedOut ? ' (timed out)' : ''}\n${out.stdout}\n${out.stderr}`, 20_000)),
+            content: data(
+              'sandbox output',
+              clip(`exit ${out.exitCode}${out.timedOut ? ' (timed out)' : ''}\n${out.stdout}\n${out.stderr}`, 20_000),
+            ),
           };
         } catch (cause) {
           ctx.signal.throwIfAborted();
@@ -217,7 +240,13 @@ function brief(task: Task, { run: ctx, bot, dependencies, feedback }: TaskContex
     `The person's command:\n${data('command', ctx.command.text)}`,
     `Your task:\n${data('task', `${task.title}\n\n${task.brief}`)}`,
     `Acceptance criteria:\n${data('acceptance', task.acceptance)}`,
-    `Teammates you can ask:\n${data('roster', ctx.bots.filter((b) => b.id !== bot.id).map((b) => `${b.id}: ${b.name}, ${b.role}`).join('\n') || 'none')}`,
+    `Teammates you can ask:\n${data(
+      'roster',
+      ctx.bots
+        .filter((b) => b.id !== bot.id)
+        .map((b) => `${b.id}: ${b.name}, ${b.role}`)
+        .join('\n') || 'none',
+    )}`,
   ];
   for (const dep of dependencies) {
     const files = dep.artifacts.length > 0 ? `\nFiles: ${dep.artifacts.join(', ')}` : '';

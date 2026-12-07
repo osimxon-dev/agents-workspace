@@ -31,8 +31,13 @@ const TABLE: Record<AgentStatus, Behavior> = {
 /** Whether the character's monitor shows anything. Off: idle, starting (and the door). Everything else has a lit screen. */
 export function monitorOn(status: AgentStatus): boolean {
   switch (status) {
-    case 'thinking': case 'typing': case 'reading': case 'running':
-    case 'waiting_permission': case 'waiting_input': case 'error':
+    case 'thinking':
+    case 'typing':
+    case 'reading':
+    case 'running':
+    case 'waiting_permission':
+    case 'waiting_input':
+    case 'error':
       return true;
     default:
       return false;
@@ -48,7 +53,11 @@ export function isGone(status: AgentStatus): boolean {
   return status === 'exited';
 }
 
-export interface Summary { total: number; working: number; waiting: number }
+export interface Summary {
+  total: number;
+  working: number;
+  waiting: number;
+}
 export function summarize(agents: readonly { status: AgentStatus }[]): Summary {
   let working = 0;
   let waiting = 0;

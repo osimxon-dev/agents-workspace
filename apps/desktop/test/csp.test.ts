@@ -9,10 +9,14 @@ function csp(): Map<string, string[]> {
   const m = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html);
   if (!m) throw new Error('no CSP meta tag in index.html');
   return new Map(
-    m[1]!.split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
-      const [name, ...values] = d.split(/\s+/);
-      return [name!, values] as [string, string[]];
-    }),
+    m[1]!
+      .split(';')
+      .map((d) => d.trim())
+      .filter(Boolean)
+      .map((d) => {
+        const [name, ...values] = d.split(/\s+/);
+        return [name!, values] as [string, string[]];
+      }),
   );
 }
 

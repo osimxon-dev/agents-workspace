@@ -17,10 +17,15 @@ export function setupTabs(app: HTMLElement, selectedId: () => string | null): Ta
       if (tab !== 'terminal' || selectedId()) setTab(tab);
     });
   }
-  function setTab(tab: Tab): void { app.dataset['tab'] = tab; syncTabs(); }
+  function setTab(tab: Tab): void {
+    app.dataset['tab'] = tab;
+    syncTabs();
+  }
   // Wider than 900px the chat is always on screen: a Chat tab chosen on a narrow window becomes Office.
   const wide = matchMedia('(min-width: 901px)');
-  wide.addEventListener('change', () => { if (wide.matches && app.dataset['tab'] === 'chat') setTab('office'); });
+  wide.addEventListener('change', () => {
+    if (wide.matches && app.dataset['tab'] === 'chat') setTab('office');
+  });
   function syncTabs(): void {
     if (app.dataset['tab'] === 'terminal' && !selectedId()) app.dataset['tab'] = 'office';
     for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tab-btn]'))) {

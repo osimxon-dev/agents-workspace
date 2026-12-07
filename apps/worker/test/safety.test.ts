@@ -33,7 +33,8 @@ describe('createRedactor', () => {
 
 describe('toSpeech and clip', () => {
   it('strips code blocks, markdown links, bare URLs, headings, and limits to 2 sentences and 300 chars', () => {
-    const input = '## Heading\nCheck [this doc](https://example.com) and https://foo.bar.\n```ts\nconst a = 1;\n```\nSecond sentence! Third sentence?';
+    const input =
+      '## Heading\nCheck [this doc](https://example.com) and https://foo.bar.\n```ts\nconst a = 1;\n```\nSecond sentence! Third sentence?';
     // The period after the bare URL ends sentence 1, so sentence 3 is cut.
     expect(toSpeech(input)).toBe('Heading Check this doc and . Second sentence!');
     expect(toSpeech('First sentence. Second sentence! Third sentence?')).toBe('First sentence. Second sentence!');

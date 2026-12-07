@@ -37,7 +37,9 @@ describe('createStatusTracker', () => {
 
     const tracker = createStatusTracker(failingStore, {
       warn() {},
-      error(msg) { errors.push(msg); },
+      error(msg) {
+        errors.push(msg);
+      },
     });
 
     await expect(tracker.reset(room.id, 'bot-lead')).resolves.toBeUndefined();

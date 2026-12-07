@@ -6,27 +6,27 @@ AgentLounge tashqi ma'lumotlar bazasi serverisiz (Postgres/Redis yo'q) ishlaydi.
 
 Linux'da standart manzil: `~/.config/@agentlounge/desktop/` (test va smoke sinovlarida `AGENTLOUNGE_USER_DATA` bilan almashtiriladi).
 
-| Yo'l | Vazifasi |
-|---|---|
-| `agentlounge.db` (+ `-wal`, `-shm`) | SQLite bazasi (`PRAGMA journal_mode = WAL`) |
-| `logs/agentlounge.log` (+ `.1`) | Qisqa JSON qatorli xato va diagnostika jurnali |
-| `sessions/<uuid>/` | Vaqtinchalik sessiya fayllari (`hook-header.txt`, `settings.json`, `mcp.json`), ishchi tugaganda o'chiriladi |
-| `sessions/changes/<session-id>/` | `ChangeTracker` saqlagan fayllarning tahrirdan oldingi nusxalari (5 MB gacha) |
+| Yo'l                                | Vazifasi                                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `agentlounge.db` (+ `-wal`, `-shm`) | SQLite bazasi (`PRAGMA journal_mode = WAL`)                                                                  |
+| `logs/agentlounge.log` (+ `.1`)     | Qisqa JSON qatorli xato va diagnostika jurnali                                                               |
+| `sessions/<uuid>/`                  | Vaqtinchalik sessiya fayllari (`hook-header.txt`, `settings.json`, `mcp.json`), ishchi tugaganda o'chiriladi |
+| `sessions/changes/<session-id>/`    | `ChangeTracker` saqlagan fayllarning tahrirdan oldingi nusxalari (5 MB gacha)                                |
 
 ## SQLite jadvallari (`SqliteStore`)
 
 Yozuvlar sinxron va har hodisa paytida (masalan, `spawn` da, yopilishda emas) yoziladi, shuning uchun ilova kutilmaganda to'xtasa ham ma'lumot yo'qolmaydi.
 
-| Jadval | Saqlanadigan ma'lumot |
-|---|---|
-| `sessions` | Ishchilar: `id` (Claude sessiya UUID), `name`, `role`, `project_path`, `sprite_key`, `is_coordinator`, `started_at`, `active` (`1` = ro'yxatda ko'rinadi, `0` = chiqib ketgan/o'chirilgan, lekin `agent.resume` uchun qator qoladi), `ended_at`, `end_reason` |
-| `projects` | Foydalanilgan loyiha papkalari: `path` (PK, `realpath`), `name`, `last_used_at` |
-| `settings` | Kalit-qiymat sozlamalari: `locale` (`uz`/`en`/`ru`), `skipPermissions` (har doim `false` qoladi), `permissionMode` (`default`/`acceptEdits`/`plan`; noto'g'ri qiymatlar `default` ga qaytadi) |
-| `messages` | Guruh chati xabarlari: `n` (autoincrement), `id`, `from_id`, `to_id`, `text`, `at`, `kind` (`command` yoki `NULL`), `depth` |
-| `read_cursors` | Har bir ishchi uchun oxirgi o'qilgan xabar tartib raqami (`session_id`, `n`) |
-| `plans` | Rejalar: `id`, `status` (`draft`/`proposed`/`approved`/`done`/`stopped`/`cancelled`), `created_at` |
-| `tasks` | Reja vazifalari: `id`, `plan_id`, `pos`, `key`, `title`, `brief`, `acceptance`, `depends` (JSON), `assignee`, `status`, `result`, `attempts` |
-| `changes` | Ishchilar o'zgartirgan fayllar: `(session_id, path)` PK, `existed`, `snapshot` (nusxa yo'li), `after_hash` (sha256), `first_at`, `last_at` |
+| Jadval         | Saqlanadigan ma'lumot                                                                                                                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sessions`     | Ishchilar: `id` (Claude sessiya UUID), `name`, `role`, `project_path`, `sprite_key`, `is_coordinator`, `started_at`, `active` (`1` = ro'yxatda ko'rinadi, `0` = chiqib ketgan/o'chirilgan, lekin `agent.resume` uchun qator qoladi), `ended_at`, `end_reason` |
+| `projects`     | Foydalanilgan loyiha papkalari: `path` (PK, `realpath`), `name`, `last_used_at`                                                                                                                                                                               |
+| `settings`     | Kalit-qiymat sozlamalari: `locale` (`uz`/`en`/`ru`), `skipPermissions` (har doim `false` qoladi), `permissionMode` (`default`/`acceptEdits`/`plan`; noto'g'ri qiymatlar `default` ga qaytadi)                                                                 |
+| `messages`     | Guruh chati xabarlari: `n` (autoincrement), `id`, `from_id`, `to_id`, `text`, `at`, `kind` (`command` yoki `NULL`), `depth`                                                                                                                                   |
+| `read_cursors` | Har bir ishchi uchun oxirgi o'qilgan xabar tartib raqami (`session_id`, `n`)                                                                                                                                                                                  |
+| `plans`        | Rejalar: `id`, `status` (`draft`/`proposed`/`approved`/`done`/`stopped`/`cancelled`), `created_at`                                                                                                                                                            |
+| `tasks`        | Reja vazifalari: `id`, `plan_id`, `pos`, `key`, `title`, `brief`, `acceptance`, `depends` (JSON), `assignee`, `status`, `result`, `attempts`                                                                                                                  |
+| `changes`      | Ishchilar o'zgartirgan fayllar: `(session_id, path)` PK, `existed`, `snapshot` (nusxa yo'li), `after_hash` (sha256), `first_at`, `last_at`                                                                                                                    |
 
 ## Jurnal (`apps/desktop/src/main/log.ts`)
 
@@ -45,6 +45,7 @@ Yozuvlar sinxron va har hodisa paytida (masalan, `spawn` da, yopilishda emas) yo
 ## Eski "Olam" profilini ko'chirish (`src/main/legacy.ts`)
 
 "Olam" dan "AgentLounge" ga o'tganda foydalanuvchi ma'lumotlari yo'qolmasligi uchun:
+
 - `migrateUserData()` `ready` dan oldin tekshiradi: agar `<userData>/agentlounge.db` hali yo'q bo'lsa va `~/.config/@olam/desktop` yoki `Olam` papkasi mavjud bo'lsa, profil nusxalanadi (`Singleton*` va `lockfile` dan tashqari). Eski papka o'zgartirilmaydi.
 - `olam.db` (+ `-wal`, `-shm`) → `agentlounge.db`, `logs/olam.log` → `logs/agentlounge.log` nomiga o'tkaziladi.
 - Renderer `src/renderer/legacy/legacy.ts` `localStorage` dagi `olam.*` kalitlarini `agentlounge.*` ga ko'chiradi.

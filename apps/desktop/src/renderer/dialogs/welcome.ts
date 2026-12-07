@@ -12,7 +12,12 @@ export const INSTALL_URL = 'https://claude.com/claude-code';
 
 export const WELCOME_FLAG = 'agentlounge.welcomed';
 export type StepState = 'ok' | 'fail' | 'wait';
-export interface WelcomeSteps { installed: StepState; loggedIn: StepState; ready: boolean; otherProblems: boolean }
+export interface WelcomeSteps {
+  installed: StepState;
+  loggedIn: StepState;
+  ready: boolean;
+  otherProblems: boolean;
+}
 
 /** Only the two checks a person can act on gate the steps. Other failures (pnpm, hooks, pty) get one line pointing at the Check panel. */
 export function welcomeSteps(checks: readonly DoctorCheck[] | null): WelcomeSteps {
@@ -25,14 +30,29 @@ export function welcomeSteps(checks: readonly DoctorCheck[] | null): WelcomeStep
 }
 
 /** Show once, and never to someone who already has workers or folders saved. */
-export function shouldShowWelcome(o: { flagSet: boolean; agents: number; projects: number; demo: boolean; forced: boolean }): boolean {
+export function shouldShowWelcome(o: {
+  flagSet: boolean;
+  agents: number;
+  projects: number;
+  demo: boolean;
+  forced: boolean;
+}): boolean {
   if (o.demo) return o.forced;
   return !o.flagSet && o.agents === 0 && o.projects === 0;
 }
 
-export interface Welcome { open(): void; relabel(): void }
+export interface Welcome {
+  open(): void;
+  relabel(): void;
+}
 
-export function createWelcome(dlg: HTMLDialogElement, bridge: Bridge, onAddWorker: () => void, onOpenDoctor: () => void, setFlag: () => void): Welcome {
+export function createWelcome(
+  dlg: HTMLDialogElement,
+  bridge: Bridge,
+  onAddWorker: () => void,
+  onOpenDoctor: () => void,
+  setFlag: () => void,
+): Welcome {
   const title = dlg.querySelector<HTMLElement>('[data-welcome-title]')!;
   const intro = dlg.querySelector<HTMLElement>('[data-welcome-intro]')!;
   const list = dlg.querySelector<HTMLOListElement>('[data-welcome-steps]')!;
@@ -63,14 +83,27 @@ export function createWelcome(dlg: HTMLDialogElement, bridge: Bridge, onAddWorke
     st.textContent = t(`welcome.state.${state}`);
     head.append(mark, label, st);
     li.append(head);
-    if (help) { const p = document.createElement('p'); p.className = 'muted welcome-help'; p.textContent = help; li.append(p); }
+    if (help) {
+      const p = document.createElement('p');
+      p.className = 'muted welcome-help';
+      p.textContent = help;
+      li.append(p);
+    }
     if (state === 'fail' && name === t('welcome.install')) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'link-button welcome-help';
       b.textContent = copied ? t('welcome.copied') : t('welcome.copy');
       b.addEventListener('click', () => {
-        void navigator.clipboard.writeText(INSTALL_URL).then(() => { copied = true; render(); }, () => { /* clipboard refused: the address stays in the text above */ });
+        void navigator.clipboard.writeText(INSTALL_URL).then(
+          () => {
+            copied = true;
+            render();
+          },
+          () => {
+            /* clipboard refused: the address stays in the text above */
+          },
+        );
       });
       li.append(b);
     }
@@ -98,22 +131,39 @@ export function createWelcome(dlg: HTMLDialogElement, bridge: Bridge, onAddWorke
   }
 
   async function run(): Promise<void> {
-    busy = true; error = null; render();
+    busy = true;
+    error = null;
+    render();
     const r = await bridge.invoke('doctor.run', {});
     busy = false;
-    if (r.ok) checks = r.data.checks; else error = r.error;
+    if (r.ok) checks = r.data.checks;
+    else error = r.error;
     render();
   }
 
   // Any way of closing counts as "seen" (Escape included); adding a worker closes it first, so dialogs never stack.
   dlg.addEventListener('close', setFlag);
-  recheck.addEventListener('click', () => { void run(); });
+  recheck.addEventListener('click', () => {
+    void run();
+  });
   later.addEventListener('click', () => dlg.close());
-  other.addEventListener('click', () => { dlg.close(); onOpenDoctor(); });
-  add.addEventListener('click', () => { dlg.close(); onAddWorker(); });
+  other.addEventListener('click', () => {
+    dlg.close();
+    onOpenDoctor();
+  });
+  add.addEventListener('click', () => {
+    dlg.close();
+    onAddWorker();
+  });
 
   return {
-    open() { render(); if (!dlg.open) dlg.showModal(); void run(); },
-    relabel() { if (dlg.open) render(); },
+    open() {
+      render();
+      if (!dlg.open) dlg.showModal();
+      void run();
+    },
+    relabel() {
+      if (dlg.open) render();
+    },
   };
 }

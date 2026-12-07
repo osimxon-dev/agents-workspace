@@ -1,17 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import { agentStatus, type AgentSession, type AgentStatus } from '@agentlounge/shared';
-import { appearanceFor, assignSlots, lookDistance, Wardrobe, behaviorFor, computeLayout, hitTest, LEAVE_MS, monitorOn, routeLength, routeTo, Scene, summarize, walkAlong } from '../src/index.js';
+import {
+  appearanceFor,
+  assignSlots,
+  lookDistance,
+  Wardrobe,
+  behaviorFor,
+  computeLayout,
+  hitTest,
+  LEAVE_MS,
+  monitorOn,
+  routeLength,
+  routeTo,
+  Scene,
+  summarize,
+  walkAlong,
+} from '../src/index.js';
 
 const mk = (n: number, status: AgentStatus = 'idle'): AgentSession => ({
-  id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, name: `A${n}`, role: 'r', projectPath: '/p', spriteKey: 'worker-1',
-  status, isCoordinator: n === 1, startedAt: '2026-12-02T10:00:00.000Z',
+  id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+  name: `A${n}`,
+  role: 'r',
+  projectPath: '/p',
+  spriteKey: 'worker-1',
+  status,
+  isCoordinator: n === 1,
+  startedAt: '2026-12-02T10:00:00.000Z',
 });
 
 describe('behaviorFor (status -> action)', () => {
   it('maps every status', () => {
     const expected: Record<AgentStatus, [string, string | null]> = {
-      starting: ['enter', null], thinking: ['think', 'think'], typing: ['type', null], reading: ['read', null], running: ['run', 'command'],
-      waiting_permission: ['wait', 'permission'], waiting_input: ['wait', 'question'], idle: ['rest', null], exited: ['leave', null], error: ['alert', 'error'],
+      starting: ['enter', null],
+      thinking: ['think', 'think'],
+      typing: ['type', null],
+      reading: ['read', null],
+      running: ['run', 'command'],
+      waiting_permission: ['wait', 'permission'],
+      waiting_input: ['wait', 'question'],
+      idle: ['rest', null],
+      exited: ['leave', null],
+      error: ['alert', 'error'],
     };
     for (const s of agentStatus.options) {
       const b = behaviorFor(s);
@@ -31,18 +60,32 @@ describe('behaviorFor (status -> action)', () => {
 
 describe('summarize', () => {
   it('counts live agents and workers, ignoring exited', () => {
-    const s = summarize([mk(1, 'typing'), mk(2, 'thinking'), mk(3, 'idle'), mk(4, 'waiting_permission'), mk(5, 'exited')]);
+    const s = summarize([
+      mk(1, 'typing'),
+      mk(2, 'thinking'),
+      mk(3, 'idle'),
+      mk(4, 'waiting_permission'),
+      mk(5, 'exited'),
+    ]);
     expect(s).toEqual({ total: 4, working: 2, waiting: 1 });
   });
 });
 
 describe('computeLayout', () => {
-  it.each([[1440, 848], [800, 800], [375, 640]])('covers %ix%i completely with whole-pixel scaling', (w, h) => {
+  it.each([
+    [1440, 848],
+    [800, 800],
+    [375, 640],
+  ])('covers %ix%i completely with whole-pixel scaling', (w, h) => {
     const L = computeLayout(w, h, 6);
     expect(L.lw * L.k).toBeGreaterThanOrEqual(w);
     expect(L.lh * L.k).toBeGreaterThanOrEqual(h);
     expect(L.slots.length).toBeGreaterThanOrEqual(6);
-    for (const s of L.slots) { expect(s.y + s.h).toBeLessThanOrEqual(L.lh); expect(s.x).toBeGreaterThanOrEqual(0); expect(s.x + s.w).toBeLessThanOrEqual(L.lw); }
+    for (const s of L.slots) {
+      expect(s.y + s.h).toBeLessThanOrEqual(L.lh);
+      expect(s.x).toBeGreaterThanOrEqual(0);
+      expect(s.x + s.w).toBeLessThanOrEqual(L.lw);
+    }
   });
   // Replaces the old mirror-symmetry test: the art stage splits the room into zones on purpose ("simmetrik qatorlar yo'q").
   it('has a desk area on the left and a common zone on the right, with a corridor between', () => {
@@ -142,7 +185,15 @@ describe('Scene instant seating', () => {
 
 describe('monitorOn (status -> screen)', () => {
   it('is on while working or waiting, off when idle or starting', () => {
-    const on: AgentStatus[] = ['thinking', 'typing', 'reading', 'running', 'waiting_permission', 'waiting_input', 'error'];
+    const on: AgentStatus[] = [
+      'thinking',
+      'typing',
+      'reading',
+      'running',
+      'waiting_permission',
+      'waiting_input',
+      'error',
+    ];
     const off: AgentStatus[] = ['idle', 'starting', 'exited'];
     for (const s of on) expect(monitorOn(s), s).toBe(true);
     for (const s of off) expect(monitorOn(s), s).toBe(false);
@@ -159,11 +210,14 @@ describe('appearanceFor (look comes from the agent id)', () => {
   it('the wardrobe makes every pair of demo agents differ in at least two of skin, hair and outfit, and keeps looks fixed', () => {
     const w = new Wardrobe();
     const looks = demoIds.map((id) => w.get(id));
-    for (let i = 0; i < looks.length; i++) for (let j = i + 1; j < looks.length; j++) expect(lookDistance(looks[i]!, looks[j]!), `${i} vs ${j}`).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < looks.length; i++)
+      for (let j = i + 1; j < looks.length; j++)
+        expect(lookDistance(looks[i]!, looks[j]!), `${i} vs ${j}`).toBeGreaterThanOrEqual(2);
     expect(demoIds.map((id) => w.get(id))).toEqual(looks);
     const many = new Wardrobe();
     const twelve = Array.from({ length: 12 }, (_, i) => many.get(`agent-${i}`));
-    for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) expect(lookDistance(twelve[i]!, twelve[j]!)).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < 12; i++)
+      for (let j = i + 1; j < 12; j++) expect(lookDistance(twelve[i]!, twelve[j]!)).toBeGreaterThanOrEqual(2);
   });
 });
 

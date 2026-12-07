@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CELL_H, CELL_W, DESK_W, MARGIN, MIN_ROWS, WALL_H,
-  assignSlots, computeLayout, routeLength, routeTo, walkAlong,
+  CELL_H,
+  CELL_W,
+  DESK_W,
+  MARGIN,
+  MIN_ROWS,
+  WALL_H,
+  assignSlots,
+  computeLayout,
+  routeLength,
+  routeTo,
+  walkAlong,
 } from '../src/layout.js';
 
 describe('computeLayout', () => {
@@ -39,7 +48,11 @@ describe('computeLayout', () => {
 
 describe('assignSlots', () => {
   it('deduplicates conflicting previous slot assignments and preserves order', () => {
-    const prev = new Map([['a', 2], ['b', 2], ['c', 0]]);
+    const prev = new Map([
+      ['a', 2],
+      ['b', 2],
+      ['c', 0],
+    ]);
     const next = assignSlots(prev, ['a', 'b', 'c', 'd']);
     expect(next.get('a')).toBe(2);
     expect(next.get('c')).toBe(0);
@@ -74,7 +87,12 @@ describe('routeTo, routeLength, and walkAlong', () => {
   });
 
   it('reports cardinal directions along synthetic horizontal and vertical segments', () => {
-    const path = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
+    const path = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 },
+    ];
     expect(routeLength(path)).toBe(30);
     expect(walkAlong(path, 5)).toEqual({ x: 5, y: 0, dir: 'E', done: false });
     expect(walkAlong(path, 15)).toEqual({ x: 10, y: 5, dir: 'S', done: false });

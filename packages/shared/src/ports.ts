@@ -2,7 +2,17 @@
 // `Store` and `LlmProvider` keep the names and signatures of apps/worker/src/ports.ts.
 import type { z } from 'zod';
 import type {
-  Bot, BotStatus, FileChange, Locale, Message, ProviderKind, Room, Run, RunStatus, Task, TaskStatus,
+  Bot,
+  BotStatus,
+  FileChange,
+  Locale,
+  Message,
+  ProviderKind,
+  Room,
+  Run,
+  RunStatus,
+  Task,
+  TaskStatus,
 } from './models.js';
 import type { ToolName, ToolResult } from './tools.js';
 
@@ -34,8 +44,10 @@ export type NewTask = Pick<Task, 'id' | 'runId' | 'title' | 'brief' | 'acceptanc
 
 export type NewFileChange = Omit<FileChange, 'id' | 'createdAt' | 'revertedAt'>;
 
-export type RoomEventInput =
-  | { type: 'bot.status'; payload: { botId: string; status: BotStatus; taskId?: string; targetBotId?: string } };
+export type RoomEventInput = {
+  type: 'bot.status';
+  payload: { botId: string; status: BotStatus; taskId?: string; targetBotId?: string };
+};
 
 /**
  * State changes append their own RoomEvent in the same transaction;
@@ -61,7 +73,10 @@ export interface Store {
   listTasks(runId: string): Promise<Task[]>;
   /** All or nothing. Tasks start as `proposed`, attempt 1. */
   createTasks(tasks: NewTask[]): Promise<void>;
-  updateTask(taskId: string, patch: Partial<Pick<Task, 'title' | 'brief' | 'acceptance' | 'dependsOn' | 'reviewerBotId'>>): Promise<void>;
+  updateTask(
+    taskId: string,
+    patch: Partial<Pick<Task, 'title' | 'brief' | 'acceptance' | 'dependsOn' | 'reviewerBotId'>>,
+  ): Promise<void>;
   /** Atomic `proposed -> claimed`. False means another bot already has it. */
   claimTask(taskId: string, botId: string): Promise<boolean>;
   /** `claimed -> proposed -> claimed` in one transaction. */

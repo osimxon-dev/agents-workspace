@@ -8,5 +8,7 @@ const tables: Record<Locale, Record<string, string>> = { uz: load('uz'), en: loa
 
 export type Translate = (key: string, values?: Record<string, string>) => string;
 
-export const translator = (locale: Locale): Translate => (key, values = {}) =>
-  (tables[locale][key] ?? tables.en[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? '');
+export const translator =
+  (locale: Locale): Translate =>
+  (key, values = {}) =>
+    (tables[locale][key] ?? tables.en[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? '');

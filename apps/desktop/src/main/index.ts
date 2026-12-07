@@ -22,23 +22,35 @@ const smoke = process.env['AGENTLOUNGE_SMOKE'];
 /** Set AGENTLOUNGE_AGENT_SMOKE=/path/to/project to spawn one real claude, watch its events, kill it and quit. */
 const agentSmoke = process.env['AGENTLOUNGE_AGENT_SMOKE'];
 /** AGENTLOUNGE_REOPEN_SMOKE=1|2 (+ AGENTLOUNGE_REOPEN_DIRS, AGENTLOUNGE_REOPEN_STATE): the close-and-reopen test, see scripts/smoke-reopen.mjs. */
-const reopenSmoke = process.env['AGENTLOUNGE_REOPEN_SMOKE'] ?? (process.env['AGENTLOUNGE_CHAT_SMOKE'] ? 'chat' : process.env['AGENTLOUNGE_TEAM_SMOKE'] ? 'team' : undefined);
+const reopenSmoke =
+  process.env['AGENTLOUNGE_REOPEN_SMOKE'] ??
+  (process.env['AGENTLOUNGE_CHAT_SMOKE'] ? 'chat' : process.env['AGENTLOUNGE_TEAM_SMOKE'] ? 'team' : undefined);
 const smokeEvents: AgentEvent[] = [];
 
 /** AGENTLOUNGE_USER_DATA=/dir keeps the database and session files away from the real profile (smoke tests). Must run before `ready`. */
 if (process.env['AGENTLOUNGE_USER_DATA']) app.setPath('userData', process.env['AGENTLOUNGE_USER_DATA']);
 /** Data from before the rename (database, journal, sessions, browser storage) is copied to the new profile folder; the old one stays. */
 const migrated = (() => {
-  try { return migrateUserData(app.getPath('userData'), LEGACY_USER_DATA_NAMES.map((n) => join(app.getPath('appData'), n))); }
-  catch (e) { return { copiedFrom: null, renamed: [], error: e instanceof Error ? e.message : String(e) }; }
+  try {
+    return migrateUserData(
+      app.getPath('userData'),
+      LEGACY_USER_DATA_NAMES.map((n) => join(app.getPath('appData'), n)),
+    );
+  } catch (e) {
+    return { copiedFrom: null, renamed: [], error: e instanceof Error ? e.message : String(e) };
+  }
 })();
 
 let manager: AgentManager | null = null;
 let store: SqliteStore | null = null;
 let logger: Logger | null = null;
 
-process.on('uncaughtException', (e) => { logger?.error('process', `uncaughtException: ${e.name}: ${e.message}`); });
-process.on('unhandledRejection', (e) => { logger?.error('process', `unhandledRejection: ${e instanceof Error ? `${e.name}: ${e.message}` : 'non-error'}`); });
+process.on('uncaughtException', (e) => {
+  logger?.error('process', `uncaughtException: ${e.name}: ${e.message}`);
+});
+process.on('unhandledRejection', (e) => {
+  logger?.error('process', `unhandledRejection: ${e instanceof Error ? `${e.name}: ${e.message}` : 'non-error'}`);
+});
 
 function createWindow(): BrowserWindow {
   const window = new BrowserWindow({
@@ -81,7 +93,11 @@ void app.whenReady().then(async () => {
 
   logger = createLogger(join(app.getPath('userData'), 'logs', 'agentlounge.log'));
   logger.info('app', `start ${app.getVersion()} electron ${process.versions.electron}`);
-  if (migrated.copiedFrom || migrated.renamed.length || 'error' in migrated) logger.info('app', `old Olam data carried over: profile folder ${migrated.copiedFrom ? 'copied' : 'not needed'}, renamed ${JSON.stringify(migrated.renamed)}${'error' in migrated ? `, error: ${migrated.error}` : ''}`);
+  if (migrated.copiedFrom || migrated.renamed.length || 'error' in migrated)
+    logger.info(
+      'app',
+      `old Olam data carried over: profile folder ${migrated.copiedFrom ? 'copied' : 'not needed'}, renamed ${JSON.stringify(migrated.renamed)}${'error' in migrated ? `, error: ${migrated.error}` : ''}`,
+    );
   store = new SqliteStore(join(app.getPath('userData'), 'agentlounge.db'));
   const notifier = createNotifier({
     isSupported: () => Notification.isSupported(),
@@ -106,13 +122,24 @@ void app.whenReady().then(async () => {
     // out/main/index.js -> apps/desktop/resources (packaging must unpack this file; not done yet)
     teamMcpPath: join(__dirname, '../../resources/team-mcp.cjs'),
     onHookRaw: reopenSmoke ? recordSmokeHook : undefined,
-    emit: (event) => { if (reopenSmoke) { recordSmokeEvent(event); smokeEvents.push(event); } for (const w of BrowserWindow.getAllWindows()) broadcast(w.webContents)(event); if (agentSmoke || reopenSmoke) smokeLog(event); },
+    emit: (event) => {
+      if (reopenSmoke) {
+        recordSmokeEvent(event);
+        smokeEvents.push(event);
+      }
+      for (const w of BrowserWindow.getAllWindows()) broadcast(w.webContents)(event);
+      if (agentSmoke || reopenSmoke) smokeLog(event);
+    },
   });
   manager = m;
   // Handlers exist before the page loads, so the renderer never calls a missing handler.
-  const doctorChecks = (): ReturnType<typeof runDoctor> => runDoctor({
-    exec: realExec, hookProbe: () => m.hookSelfTest(), ptyProbe: () => m.ptyProbe(), readGlobalSettings: realReadGlobalSettings,
-  });
+  const doctorChecks = (): ReturnType<typeof runDoctor> =>
+    runDoctor({
+      exec: realExec,
+      hookProbe: () => m.hookSelfTest(),
+      ptyProbe: () => m.ptyProbe(),
+      readGlobalSettings: realReadGlobalSettings,
+    });
   await m.start();
   registerAgentIpc(ipcMain, m, {
     devUrl: process.env['ELECTRON_RENDERER_URL'],
@@ -123,7 +150,10 @@ void app.whenReady().then(async () => {
     openLogs: async () => {
       const file = logger?.file;
       if (!file) throw new Error('no log file');
-      if (existsSync(file)) { shell.showItemInFolder(file); return; }
+      if (existsSync(file)) {
+        shell.showItemInFolder(file);
+        return;
+      }
       const err = await shell.openPath(dirname(file));
       if (err) throw new Error(err);
     },
@@ -144,17 +174,31 @@ void app.whenReady().then(async () => {
     for (const e of m.pendingPermissionEvents()) send(e); // requests still waiting for an answer (page reload)
     // First-open check (Claude installed and logged in, pnpm, hooks, pty). Results arrive as `doctor.result` a moment later.
     if (!agentSmoke && !reopenSmoke) {
-      void doctorChecks().then((checks) => {
-        for (const c of checks) if (!c.ok) logger?.warn('doctor', `${c.id} failed`);
-        if (smoke) console.log(`doctor ${checks.map((c) => `${c.id}=${c.ok ? 'ok' : 'FAIL'}`).join(' ')}`);
-        if (!window.isDestroyed()) send(m.doctorEvent(checks));
-      }).catch((e: unknown) => logger?.error('doctor', e instanceof Error ? e.message : 'failed'));
+      void doctorChecks()
+        .then((checks) => {
+          for (const c of checks) if (!c.ok) logger?.warn('doctor', `${c.id} failed`);
+          if (smoke) console.log(`doctor ${checks.map((c) => `${c.id}=${c.ok ? 'ok' : 'FAIL'}`).join(' ')}`);
+          if (!window.isDestroyed()) send(m.doctorEvent(checks));
+        })
+        .catch((e: unknown) => logger?.error('doctor', e instanceof Error ? e.message : 'failed'));
     }
   });
   if (agentSmoke) void runAgentSmoke(m, agentSmoke);
-  if (process.env['AGENTLOUNGE_CHAT_SMOKE']) void runChatSmoke(m, smokeEvents, (code) => { if (code === 0) app.quit(); else app.exit(code); });
-  else if (process.env['AGENTLOUNGE_TEAM_SMOKE']) void runTeamSmoke(m, smokeEvents, (code) => { if (code === 0) app.quit(); else app.exit(code); });
-  else if (reopenSmoke) void runReopenSmoke(m, (code) => { if (code === 0) app.quit(); else app.exit(code); });
+  if (process.env['AGENTLOUNGE_CHAT_SMOKE'])
+    void runChatSmoke(m, smokeEvents, (code) => {
+      if (code === 0) app.quit();
+      else app.exit(code);
+    });
+  else if (process.env['AGENTLOUNGE_TEAM_SMOKE'])
+    void runTeamSmoke(m, smokeEvents, (code) => {
+      if (code === 0) app.quit();
+      else app.exit(code);
+    });
+  else if (reopenSmoke)
+    void runReopenSmoke(m, (code) => {
+      if (code === 0) app.quit();
+      else app.exit(code);
+    });
 
   if (smoke) {
     window.webContents.once('did-finish-load', () => {
@@ -177,15 +221,23 @@ void app.whenReady().then(async () => {
   });
 });
 
-app.on('before-quit', () => { void manager?.dispose(); store?.close(); });
+app.on('before-quit', () => {
+  void manager?.dispose();
+  store?.close();
+});
 
 function smokeLog(event: { type: string; seq: number; payload: unknown }): void {
   if (event.type === 'terminal.data') {
-    if (!smokeFirstData) { smokeFirstData = true; console.log(`agent-smoke first terminal data at ${Date.now() - smokeT0}ms`); }
+    if (!smokeFirstData) {
+      smokeFirstData = true;
+      console.log(`agent-smoke first terminal data at ${Date.now() - smokeT0}ms`);
+    }
     return;
   }
   const p = event.payload as { status?: string; patch?: { status?: string }; reason?: string; id?: string };
-  console.log(`agent-smoke ${Date.now() - smokeT0}ms seq=${event.seq} ${event.type} ${p.patch?.status ?? p.status ?? p.reason ?? ''}`);
+  console.log(
+    `agent-smoke ${Date.now() - smokeT0}ms seq=${event.seq} ${event.type} ${p.patch?.status ?? p.status ?? p.reason ?? ''}`,
+  );
 }
 const smokeT0 = Date.now();
 let smokeFirstData = false;

@@ -35,34 +35,67 @@ export class TeamGuard {
   constructor(private readonly limits: { [K in keyof typeof LIMITS]: number } = LIMITS) {}
 
   /** The user wrote (or approved a plan): a fresh run. */
-  newRun(): void { this.frozen = false; this.botPosts = 0; this.readDepth.clear(); }
+  newRun(): void {
+    this.frozen = false;
+    this.botPosts = 0;
+    this.readDepth.clear();
+  }
 
-  freeze(): void { this.frozen = true; }
+  freeze(): void {
+    this.frozen = true;
+  }
 
   /** What this agent has read: its next post is one level deeper than the deepest message it saw. */
-  noteRead(sessionId: string, depth: number): void { this.readDepth.set(sessionId, depth); }
+  noteRead(sessionId: string, depth: number): void {
+    this.readDepth.set(sessionId, depth);
+  }
 
   checkPost(sender: string, text: string, recent: StoredMessage[]): PostCheck {
-    if (this.frozen) return { ok: false, kind: 'stopped', text: 'The team was stopped by the user. Do not post until the user writes again.' };
+    if (this.frozen)
+      return {
+        ok: false,
+        kind: 'stopped',
+        text: 'The team was stopped by the user. Do not post until the user writes again.',
+      };
     if (this.botPosts >= this.limits.botMessages) {
-      return { ok: false, kind: 'message_limit', text: `The team reached its limit of ${this.limits.botMessages} agent messages. Stop and wait for the user.` };
+      return {
+        ok: false,
+        kind: 'message_limit',
+        text: `The team reached its limit of ${this.limits.botMessages} agent messages. Stop and wait for the user.`,
+      };
     }
     const depth = (this.readDepth.get(sender) ?? 0) + 1;
     if (depth > this.limits.questionDepth) {
-      return { ok: false, kind: 'question_depth', text: `Agent-to-agent conversation is limited to ${this.limits.questionDepth} levels. Stop and wait for the user or a task update.` };
+      return {
+        ok: false,
+        kind: 'question_depth',
+        text: `Agent-to-agent conversation is limited to ${this.limits.questionDepth} levels. Stop and wait for the user or a task update.`,
+      };
     }
     const last = recent.slice(-this.limits.window);
     const same = last.filter((m) => m.from === sender && norm(m.text) === norm(text)).length;
-    if (same >= this.limits.repeat - 1) return { ok: false, kind: 'loop', text: 'You already posted this same message; repeating it is a loop. Stop and wait.' };
+    if (same >= this.limits.repeat - 1)
+      return {
+        ok: false,
+        kind: 'loop',
+        text: 'You already posted this same message; repeating it is a loop. Stop and wait.',
+      };
     const tail = recent.slice(-this.limits.pingPong);
     if (tail.length === this.limits.pingPong && tail.every((m) => m.from !== 'user')) {
       const [a, b] = [tail[0]!.from, tail[1]!.from];
       const alternating = a !== b && tail.every((m, i) => m.from === (i % 2 === 0 ? a : b));
-      if (alternating && (sender === a || sender === b)) return { ok: false, kind: 'loop', text: 'Two agents have been answering each other in turns without the user or a task change. Stop and wait.' };
+      if (alternating && (sender === a || sender === b))
+        return {
+          ok: false,
+          kind: 'loop',
+          text: 'Two agents have been answering each other in turns without the user or a task change. Stop and wait.',
+        };
     }
     return { ok: true, depth };
   }
 
   /** Call after a post was saved. */
-  recordPost(): void { this.botPosts += 1; }
+  recordPost(): void {
+    this.botPosts += 1;
+  }
 }

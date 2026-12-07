@@ -33,9 +33,9 @@ describe('StopRun and createPosting', () => {
     expect(m1Dup.id).toBe(m1.id);
 
     // slot 2 of 3 is used (alreadySent=1 + m1=1 -> sent=2); non-final post should hit message_limit
-    await expect(
-      posting.postBot({ botId: 'bot-lead', kind: 'chat', text: 'over', key: 'k2' }),
-    ).rejects.toMatchObject({ code: 'message_limit' });
+    await expect(posting.postBot({ botId: 'bot-lead', kind: 'chat', text: 'over', key: 'k2' })).rejects.toMatchObject({
+      code: 'message_limit',
+    });
     expect(controller.signal.aborted).toBe(true);
   });
 
@@ -52,7 +52,13 @@ describe('StopRun and createPosting', () => {
       redact: (t) => t.replace('KEY', '[…]'),
     });
 
-    const summary = await posting.postBot({ botId: 'bot-lead', kind: 'result', text: 'final', key: 'sum', final: true });
+    const summary = await posting.postBot({
+      botId: 'bot-lead',
+      kind: 'result',
+      text: 'final',
+      key: 'sum',
+      final: true,
+    });
     expect(summary.text).toBe('final');
     const sys = await posting.postSystem('bad KEY', 'sys:1', 'task-1');
     expect(sys.authorType).toBe('system');

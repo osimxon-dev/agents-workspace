@@ -21,7 +21,12 @@ const fmtTime = (at: string): string => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' });
 };
 
-export function mountChat(root: HTMLElement, bridge: Bridge, nameOf: (id: string) => string, announce: (msg: string) => void): ChatView {
+export function mountChat(
+  root: HTMLElement,
+  bridge: Bridge,
+  nameOf: (id: string) => string,
+  announce: (msg: string) => void,
+): ChatView {
   const messagesEl = root.querySelector<HTMLOListElement>('[data-messages]')!;
   const emptyEl = root.querySelector<HTMLElement>('[data-messages-empty]')!;
   const form = root.querySelector<HTMLFormElement>('[data-composer]')!;
@@ -33,7 +38,8 @@ export function mountChat(root: HTMLElement, bridge: Bridge, nameOf: (id: string
   let messages: ChatMsg[] = [];
   let sending = false;
 
-  const modeValue = (): ChatMode => (form.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.value === 'command' ? 'command' : 'chat');
+  const modeValue = (): ChatMode =>
+    form.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.value === 'command' ? 'command' : 'chat';
 
   function messageRow(m: ChatMsg): HTMLLIElement {
     const li = document.createElement('li');
@@ -43,7 +49,8 @@ export function mountChat(root: HTMLElement, bridge: Bridge, nameOf: (id: string
     head.className = 'chat-head';
     const who = document.createElement('span');
     who.className = 'chat-who';
-    who.textContent = m.from === 'user' ? t('chat.from.user') : m.from === 'system' ? t('chat.from.system') : nameOf(m.from);
+    who.textContent =
+      m.from === 'user' ? t('chat.from.user') : m.from === 'system' ? t('chat.from.system') : nameOf(m.from);
     const when = document.createElement('time');
     when.className = 'chat-time muted';
     when.dateTime = m.at;
@@ -99,7 +106,8 @@ export function mountChat(root: HTMLElement, bridge: Bridge, nameOf: (id: string
   });
 
   function applyStaticLabels(): void {
-    for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-t]'))) el.textContent = t(el.dataset['t'] ?? '');
+    for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-t]')))
+      el.textContent = t(el.dataset['t'] ?? '');
     textarea.placeholder = t('chat.placeholder');
     emptyEl.textContent = t('chat.empty');
   }
@@ -107,7 +115,10 @@ export function mountChat(root: HTMLElement, bridge: Bridge, nameOf: (id: string
   return {
     async load() {
       const r = await bridge.invoke('chat.history', {});
-      if (!r.ok) { announce(t('chat.error', { msg: errorText(r.error) })); return; }
+      if (!r.ok) {
+        announce(t('chat.error', { msg: errorText(r.error) }));
+        return;
+      }
       messages = mergeMessages(r.data, messages);
       renderMessages();
     },

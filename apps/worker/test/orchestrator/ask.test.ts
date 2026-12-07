@@ -9,11 +9,13 @@ import { room, team } from '../../src/testing/fixtures.js';
 import { createMemoryStore } from '../../src/testing/memoryStore.js';
 import { testConfig } from '../harness.js';
 
-function makeCtx(options: {
-  maxQuestionDepth?: number;
-  maxBotMessages?: number;
-  script?: (call: FakeCall) => FakeReply;
-} = {}) {
+function makeCtx(
+  options: {
+    maxQuestionDepth?: number;
+    maxBotMessages?: number;
+    script?: (call: FakeCall) => FakeReply;
+  } = {},
+) {
   const bots = team();
   const db = createMemoryStore({ room, bots });
   const run = db.addCommand('Need help');
@@ -42,7 +44,14 @@ function makeCtx(options: {
     meta: (botId) => ({ userId: room.ownerId, roomId: room.id, runId: run.id, botId }),
     model: (b) => b.model,
     waiting: new Map(),
-    ...createPosting({ store: db.store, run, maxBotMessages: cfg.limits.maxBotMessages, alreadySent: 0, controller, redact: (s) => s }),
+    ...createPosting({
+      store: db.store,
+      run,
+      maxBotMessages: cfg.limits.maxBotMessages,
+      alreadySent: 0,
+      controller,
+      redact: (s) => s,
+    }),
   };
   return { db, ctx, bots, llm };
 }

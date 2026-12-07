@@ -47,7 +47,9 @@ export function buildParams(request: LlmRequest): Params {
       effort: request.effort,
       // Schema only: with the helper's parser attached the stream throws on bad JSON,
       // and the orchestrator would lose the chance to ask for a repair.
-      ...(request.schema ? { format: { type: 'json_schema' as const, schema: zodOutputFormat(request.schema).schema } } : {}),
+      ...(request.schema
+        ? { format: { type: 'json_schema' as const, schema: zodOutputFormat(request.schema).schema } }
+        : {}),
     },
     ...(FALLBACK_MODELS.has(request.model)
       ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }
@@ -59,7 +61,8 @@ export function buildParams(request: LlmRequest): Params {
 function toUsage(u: Beta['usage'] | undefined): Usage {
   const attempts = (u?.iterations ?? []).filter((i) => i.type === 'message' || i.type === 'fallback_message');
   if (u && attempts.some((i) => i.type === 'fallback_message')) {
-    const sum = (read: (i: (typeof attempts)[number]) => number | null) => attempts.reduce((n, i) => n + (read(i) ?? 0), 0);
+    const sum = (read: (i: (typeof attempts)[number]) => number | null) =>
+      attempts.reduce((n, i) => n + (read(i) ?? 0), 0);
     return {
       inputTokens: sum((i) => i.input_tokens),
       outputTokens: sum((i) => i.output_tokens),

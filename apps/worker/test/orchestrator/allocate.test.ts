@@ -29,7 +29,10 @@ describe('allocate', () => {
       ],
       ['b1', 'b2', 'lead'],
       'lead',
-      new Map([['b1', 2], ['b2', 0]]),
+      new Map([
+        ['b1', 2],
+        ['b2', 0],
+      ]),
     );
     expect(result.get('t1')).toBe('b2');
     expect(result.get('t2')).toBe('b2');

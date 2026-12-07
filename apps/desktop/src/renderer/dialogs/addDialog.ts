@@ -8,19 +8,29 @@ import { t } from '../i18n';
 export const ROLES = ['coordinator', 'frontend', 'backend', 'tests', 'reviewer', 'docs'] as const;
 const LAST_FOLDER = 'agentlounge.lastFolder';
 
-export interface AddDialog { open(): void; relabel(): void }
+export interface AddDialog {
+  open(): void;
+  relabel(): void;
+}
 
 /**
  * "Choose folder": opens the system folder dialog in main (`projects.pick`). The chosen folder replaces the field;
  * cancel (`null`) leaves the field as it was; a failure leaves it too and comes back as a sentence to show.
  */
-export async function pickFolder(bridge: Pick<Bridge, 'invoke'>, current: string): Promise<{ value: string; error?: string }> {
+export async function pickFolder(
+  bridge: Pick<Bridge, 'invoke'>,
+  current: string,
+): Promise<{ value: string; error?: string }> {
   const r = await bridge.invoke('projects.pick', {});
   if (!r.ok) return { value: current, error: errorText(r.error) };
   return { value: r.data ?? current };
 }
 
-export function createAddDialog(dialog: HTMLDialogElement, bridge: Bridge, onAdded: (a: AgentSession) => void): AddDialog {
+export function createAddDialog(
+  dialog: HTMLDialogElement,
+  bridge: Bridge,
+  onAdded: (a: AgentSession) => void,
+): AddDialog {
   const $ = <T extends HTMLElement>(sel: string): T => dialog.querySelector<T>(sel)!;
   const form = $<HTMLFormElement>('form');
   const folder = $<HTMLInputElement>('[name=folder]');
@@ -48,26 +58,39 @@ export function createAddDialog(dialog: HTMLDialogElement, bridge: Bridge, onAdd
     const cur = role.value;
     role.replaceChildren(...ROLES.map((r) => new Option(t(`role.${r}`), r)));
     if (cur) role.value = cur;
-    sprites.replaceChildren(...SPRITE_KEYS.map((k) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'sprite-choice';
-      b.dataset['sprite'] = k;
-      b.textContent = t(`sprite.${k}`);
-      b.setAttribute('aria-pressed', String(k === sprite));
-      b.addEventListener('click', () => { sprite = k; for (const c of Array.from(sprites.children)) c.setAttribute('aria-pressed', String((c as HTMLElement).dataset['sprite'] === k)); });
-      return b;
-    }));
+    sprites.replaceChildren(
+      ...SPRITE_KEYS.map((k) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sprite-choice';
+        b.dataset['sprite'] = k;
+        b.textContent = t(`sprite.${k}`);
+        b.setAttribute('aria-pressed', String(k === sprite));
+        b.addEventListener('click', () => {
+          sprite = k;
+          for (const c of Array.from(sprites.children))
+            c.setAttribute('aria-pressed', String((c as HTMLElement).dataset['sprite'] === k));
+        });
+        return b;
+      }),
+    );
   };
 
-  recent.addEventListener('change', () => { if (recent.value) folder.value = recent.value; });
+  recent.addEventListener('change', () => {
+    if (recent.value) folder.value = recent.value;
+  });
   cancel.addEventListener('click', () => dialog.close());
   pick.addEventListener('click', () => {
     pick.disabled = true;
     void pickFolder(bridge, folder.value).then((r) => {
       pick.disabled = false;
-      if (r.error) { error.hidden = false; error.textContent = t('add.pickError', { msg: r.error }); }
-      else if (r.value !== folder.value) { folder.value = r.value; error.hidden = true; }
+      if (r.error) {
+        error.hidden = false;
+        error.textContent = t('add.pickError', { msg: r.error });
+      } else if (r.value !== folder.value) {
+        folder.value = r.value;
+        error.hidden = true;
+      }
       folder.focus();
     });
   });
@@ -75,18 +98,36 @@ export function createAddDialog(dialog: HTMLDialogElement, bridge: Bridge, onAdd
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
     const path = folder.value.trim();
-    if (!path) { error.hidden = false; error.textContent = t('add.errorFolder'); folder.focus(); return; }
+    if (!path) {
+      error.hidden = false;
+      error.textContent = t('add.errorFolder');
+      folder.focus();
+      return;
+    }
     error.hidden = true;
     submit.disabled = true;
     submit.textContent = t('add.busy');
     const label = name.value.trim();
     void (async () => {
-      const r = await bridge.invoke('agent.spawn', { projectPath: path, role: role.value, spriteKey: sprite, ...(label ? { name: label } : {}) });
+      const r = await bridge.invoke('agent.spawn', {
+        projectPath: path,
+        role: role.value,
+        spriteKey: sprite,
+        ...(label ? { name: label } : {}),
+      });
       submit.disabled = false;
       submit.textContent = t('add.submit');
-      if (!r.ok) { error.hidden = false; error.textContent = t('add.errorSpawn', { msg: errorText(r.error) }); return; }
+      if (!r.ok) {
+        error.hidden = false;
+        error.textContent = t('add.errorSpawn', { msg: errorText(r.error) });
+        return;
+      }
       void bridge.invoke('projects.add', { path }); // best effort; may not exist yet
-      try { localStorage.setItem(LAST_FOLDER, path); } catch { /* storage unavailable */ }
+      try {
+        localStorage.setItem(LAST_FOLDER, path);
+      } catch {
+        /* storage unavailable */
+      }
       dialog.close();
       onAdded(r.data);
     })();
@@ -105,7 +146,11 @@ export function createAddDialog(dialog: HTMLDialogElement, bridge: Bridge, onAdd
     open() {
       error.hidden = true;
       let last = '';
-      try { last = localStorage.getItem(LAST_FOLDER) ?? ''; } catch { /* storage unavailable */ }
+      try {
+        last = localStorage.getItem(LAST_FOLDER) ?? '';
+      } catch {
+        /* storage unavailable */
+      }
       if (!folder.value) folder.value = last;
       void loadRecent();
       dialog.showModal();

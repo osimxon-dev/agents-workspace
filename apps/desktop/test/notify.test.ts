@@ -1,6 +1,12 @@
 import type { Locale } from '@agentlounge/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { createNotifier, formatNotification, type NotificationContent, type NotificationLike, type NotifyKind } from '../src/main/notify.js';
+import {
+  createNotifier,
+  formatNotification,
+  type NotificationContent,
+  type NotificationLike,
+  type NotifyKind,
+} from '../src/main/notify.js';
 import { SqliteStore } from '../src/main/store.js';
 
 const KINDS: NotifyKind[] = ['permission_requested', 'not_started', 'plan_proposed', 'task_failed'];
@@ -11,8 +17,12 @@ function makeMockNotificationFactory() {
   const createNotification = (opts: NotificationContent): NotificationLike => {
     const record: NotificationContent & { click?: () => void } = { ...opts };
     return {
-      on(event, listener) { if (event === 'click') record.click = listener; },
-      show() { shown.push(record); },
+      on(event, listener) {
+        if (event === 'click') record.click = listener;
+      },
+      show() {
+        shown.push(record);
+      },
     };
   };
   return { shown, createNotification };

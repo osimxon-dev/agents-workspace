@@ -1,8 +1,14 @@
 /* Minimal black layout: chat/team left, one pixel office right. One accent; red only for Stop and errors.
    Text sizes: xs, sm, md, lg (tokens). No inline styles in our own code: they belong here. (The CSP
    allows 'unsafe-inline' styles only because xterm's DOM renderer needs them for terminal colours.) */
-* { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
 body {
   background: var(--color-bg);
   color: var(--color-text);
@@ -10,7 +16,12 @@ body {
   font-size: var(--text-sm);
   overflow: hidden;
 }
-button, input, select { font: inherit; color: inherit; }
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
 button {
   min-height: 36px;
   padding: 0 var(--space-3);
@@ -19,13 +30,40 @@ button {
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
-button:hover { background: var(--color-surface-2); }
-button.primary { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
-button.primary:hover { background: var(--color-text-muted); }
-button.danger { color: var(--color-danger); border-color: var(--color-danger); }
-button:disabled { opacity: 0.5; cursor: default; }
-:focus-visible { outline: var(--size-focus-width) solid var(--color-focus); outline-offset: 2px; }
-.muted { color: var(--color-text-muted); }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-[hidden] { display: none !important; }
-
+button:hover {
+  background: var(--color-surface-2);
+}
+button.primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: var(--color-accent);
+}
+button.primary:hover {
+  background: var(--color-text-muted);
+}
+button.danger {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:focus-visible {
+  outline: var(--size-focus-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+.muted {
+  color: var(--color-text-muted);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[hidden] {
+  display: none !important;
+}

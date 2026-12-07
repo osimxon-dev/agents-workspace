@@ -4,21 +4,36 @@ import { getLocale, setLocale, t } from '../src/renderer/i18n';
 import { shouldShowWelcome, welcomeSteps } from '../src/renderer/dialogs/welcome';
 
 type Id = 'claude_installed' | 'claude_logged_in' | 'pnpm_installed' | 'hooks_work' | 'node_pty' | 'global_hooks';
-const checks = (fail: Id[]) => (['claude_installed', 'claude_logged_in', 'pnpm_installed', 'hooks_work', 'node_pty', 'global_hooks'] as Id[])
-  .map((id) => ({ id, ok: !fail.includes(id), detail: '' }));
+const checks = (fail: Id[]) =>
+  (['claude_installed', 'claude_logged_in', 'pnpm_installed', 'hooks_work', 'node_pty', 'global_hooks'] as Id[]).map(
+    (id) => ({ id, ok: !fail.includes(id), detail: '' }),
+  );
 
 describe('welcome steps', () => {
   it('before the check runs, everything waits and adding is off', () => {
     expect(welcomeSteps(null)).toEqual({ installed: 'wait', loggedIn: 'wait', ready: false, otherProblems: false });
   });
   it('Claude missing: step 1 fails, step 2 waits (it cannot be logged in)', () => {
-    expect(welcomeSteps(checks(['claude_installed', 'claude_logged_in']))).toMatchObject({ installed: 'fail', loggedIn: 'wait', ready: false });
+    expect(welcomeSteps(checks(['claude_installed', 'claude_logged_in']))).toMatchObject({
+      installed: 'fail',
+      loggedIn: 'wait',
+      ready: false,
+    });
   });
   it('installed but not signed in: step 2 fails', () => {
-    expect(welcomeSteps(checks(['claude_logged_in']))).toMatchObject({ installed: 'ok', loggedIn: 'fail', ready: false });
+    expect(welcomeSteps(checks(['claude_logged_in']))).toMatchObject({
+      installed: 'ok',
+      loggedIn: 'fail',
+      ready: false,
+    });
   });
   it('both ok: ready; global hooks and pnpm do not block or warn here', () => {
-    expect(welcomeSteps(checks(['global_hooks', 'pnpm_installed']))).toEqual({ installed: 'ok', loggedIn: 'ok', ready: true, otherProblems: false });
+    expect(welcomeSteps(checks(['global_hooks', 'pnpm_installed']))).toEqual({
+      installed: 'ok',
+      loggedIn: 'ok',
+      ready: true,
+      otherProblems: false,
+    });
   });
   it('hooks or pty broken: still ready, but points at the Check panel', () => {
     expect(welcomeSteps(checks(['node_pty']))).toMatchObject({ ready: true, otherProblems: true });
@@ -43,9 +58,32 @@ describe('when the welcome shows', () => {
 });
 
 describe('texts', () => {
-  const keys = ['welcome.title', 'welcome.intro', 'welcome.install', 'welcome.installHelp', 'welcome.login', 'welcome.loginHelp', 'welcome.folder',
-    'welcome.folderHelp', 'welcome.other', 'welcome.recheck', 'welcome.later', 'welcome.copy', 'welcome.copied', 'welcome.state.ok', 'welcome.state.fail', 'welcome.state.wait',
-    'menu.about', 'about.title', 'about.privacy', 'about.local', 'about.claude', 'about.creds', 'about.data', 'tab.terminal'];
+  const keys = [
+    'welcome.title',
+    'welcome.intro',
+    'welcome.install',
+    'welcome.installHelp',
+    'welcome.login',
+    'welcome.loginHelp',
+    'welcome.folder',
+    'welcome.folderHelp',
+    'welcome.other',
+    'welcome.recheck',
+    'welcome.later',
+    'welcome.copy',
+    'welcome.copied',
+    'welcome.state.ok',
+    'welcome.state.fail',
+    'welcome.state.wait',
+    'menu.about',
+    'about.title',
+    'about.privacy',
+    'about.local',
+    'about.claude',
+    'about.creds',
+    'about.data',
+    'tab.terminal',
+  ];
   it('exist in uz, en and ru; the install help names the address, privacy names Anthropic', () => {
     const before = getLocale();
     try {
@@ -55,7 +93,9 @@ describe('texts', () => {
         expect(t('welcome.installHelp')).toContain('claude.com/claude-code');
         expect(t('about.claude')).toContain('Anthropic');
       }
-    } finally { setLocale(before); }
+    } finally {
+      setLocale(before);
+    }
   });
   it('the collapse toggle strings are gone (the terminal is a full tab now)', () => {
     expect(t('term.collapse')).toBe('term.collapse');

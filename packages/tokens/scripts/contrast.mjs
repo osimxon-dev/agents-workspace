@@ -15,8 +15,19 @@ const ratio = (a, b) => {
 
 const surfaces = ['bg', 'surface', 'surface2'];
 const textOnSurfaces = [
-  'text', 'textMuted', 'accent', 'danger', 'warning', 'success', 'info',
-  'statusIdle', 'statusThinking', 'statusTalking', 'statusWorking', 'statusReviewing', 'statusBlocked',
+  'text',
+  'textMuted',
+  'accent',
+  'danger',
+  'warning',
+  'success',
+  'info',
+  'statusIdle',
+  'statusThinking',
+  'statusTalking',
+  'statusWorking',
+  'statusReviewing',
+  'statusBlocked',
 ];
 const pairs = [
   ...textOnSurfaces.flatMap((fg) => surfaces.map((bg) => [fg, bg, 4.5])),
@@ -30,7 +41,10 @@ const pairs = [
   ['onAccent', 'accent', 4.5],
   ['onDanger', 'danger', 4.5],
   // Non-text contrast: control borders and the focus ring.
-  ...surfaces.flatMap((bg) => [['borderStrong', bg, 3], ['focus', bg, 3]]),
+  ...surfaces.flatMap((bg) => [
+    ['borderStrong', bg, 3],
+    ['focus', bg, 3],
+  ]),
 ];
 
 let failed = 0;
@@ -44,7 +58,9 @@ for (const [name, theme] of Object.entries({ light, dark })) {
     }
     if (need === 4.5 && value < min.value) min = { value, fg, bg };
   }
-  console.log(`${name}: ${pairs.length} pairs checked, lowest text ratio ${min.value.toFixed(2)} (${min.fg} on ${min.bg})`);
+  console.log(
+    `${name}: ${pairs.length} pairs checked, lowest text ratio ${min.value.toFixed(2)} (${min.fg} on ${min.bg})`,
+  );
 }
 console.log(failed ? `${failed} failing pairs` : 'all pairs pass WCAG AA');
 process.exit(failed ? 1 : 0);

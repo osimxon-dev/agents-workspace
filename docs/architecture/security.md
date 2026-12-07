@@ -15,6 +15,7 @@ AgentLounge mahalliy ish stoli ilovasi sifatida hujum yuzasini minimallashtirish
 Manba: `apps/desktop/src/renderer/index.html` va `apps/desktop/electron.vite.config.ts`.
 
 Production CSP:
+
 ```text
 default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'
 ```
@@ -51,6 +52,6 @@ Renderer uchun `setPermissionRequestHandler` bildirishnoma ruxsatini rad etishda
   2. ishchi hali ishga tushmay terminalda savol kutayotganda (`not_started`);
   3. koordinator reja taklif qilganda (`plan.status === 'proposed'`);
   4. vazifa bajarilmaganda (`task.status === 'failed'`).
-  Bir xil hodisa bitta ishchi uchun 30 soniyada bir martadan ko'p ko'rsatilmaydi; bildirishnoma bosilganda oyna ochiladi va fokusga chiqariladi.
+     Bir xil hodisa bitta ishchi uchun 30 soniyada bir martadan ko'p ko'rsatilmaydi; bildirishnoma bosilganda oyna ochiladi va fokusga chiqariladi.
 - **Qanday o'chiriladi:** yuqori o'ngdagi `⋯` menyusidagi «Bildirishnomalar» belgilash katakchasi orqali (`settings.set` → SQLite `settings` jadvalidagi `notifications` qiymati `false` ga saqlanadi).
 - **Ichida qanday ma'lumot bo'lmaydi:** matnda faqat ishchi nomi va qisqa sabab ko'rsatiladi (`uz` / `en` / `ru`). Buyruq matni, fayl yo'li, ruxsat tafsilotlari, chat xabari yoki tizim yo'llari bildirishnomaga kiritilmaydi.

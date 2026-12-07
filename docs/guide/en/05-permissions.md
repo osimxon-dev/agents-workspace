@@ -9,11 +9,12 @@ AgentLounge always starts workers in the safe **`default`** permission mode, so 
    - the worker name and action type (e.g., `Write`, `Bash`),
    - a short summary of the file or command,
    - **Allow** and **Deny** buttons.
-3. If a request says *"This request cannot be answered here. Answer it in the agent's terminal"*, switch to that worker's **Terminal** tab and respond there.
+3. If a request says _"This request cannot be answered here. Answer it in the agent's terminal"_, switch to that worker's **Terminal** tab and respond there.
 
 ## Timeout (240 Seconds)
 
 If nobody answers within **240 seconds**, AgentLounge stops holding the hook:
+
 - a system line is posted to the chat,
 - Claude displays its own prompt in the worker's terminal so you can still answer there.
 

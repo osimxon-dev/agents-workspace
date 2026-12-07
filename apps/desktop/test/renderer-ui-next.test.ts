@@ -7,10 +7,22 @@ import { getBridge } from '../src/renderer/ipc/bridge';
 
 const ts = '2026-12-03T10:00:00.000Z';
 const sid = DEMO_AGENTS[1]!.id;
-const ask = (n: number, session = sid) => ({ requestId: `req${n}`, sessionId: session, tool: 'Bash', summary: 'Bash: ls', answerable: true, requestedAt: `2026-12-03T10:00:0${n}.000Z` });
+const ask = (n: number, session = sid) => ({
+  requestId: `req${n}`,
+  sessionId: session,
+  tool: 'Bash',
+  summary: 'Bash: ls',
+  answerable: true,
+  requestedAt: `2026-12-03T10:00:0${n}.000Z`,
+});
 let seq = 0;
-const ev = (type: string, payload: unknown): AgentEvent => ({ v: 1, seq: ++seq, ts, type, payload } as AgentEvent);
-const store = (): AgentStore => { seq = 0; const s = new AgentStore(); s.apply(ev('agents.snapshot', { agents: DEMO_AGENTS })); return s; };
+const ev = (type: string, payload: unknown): AgentEvent => ({ v: 1, seq: ++seq, ts, type, payload }) as AgentEvent;
+const store = (): AgentStore => {
+  seq = 0;
+  const s = new AgentStore();
+  s.apply(ev('agents.snapshot', { agents: DEMO_AGENTS }));
+  return s;
+};
 
 describe('permissions in the store', () => {
   it('requested adds, resolved removes; ordered oldest first', () => {
@@ -55,7 +67,9 @@ describe('diff helpers', () => {
     expect(lines.some((l) => l.text.startsWith('--- '))).toBe(false);
     expect(lines.filter((l) => l.kind === 'hunk')).toHaveLength(1);
   });
-  it('counts added and removed lines', () => { expect(diffStats(d)).toEqual({ add: 2, del: 1 }); });
+  it('counts added and removed lines', () => {
+    expect(diffStats(d)).toEqual({ add: 2, del: 1 });
+  });
   it('shortens long paths', () => {
     expect(shortPath('/a/b/c/d/e.ts')).toBe('…/c/d/e.ts');
     expect(shortPath('/a/b.ts')).toBe('/a/b.ts');

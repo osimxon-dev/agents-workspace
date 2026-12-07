@@ -122,11 +122,15 @@ export function createOrchestrator(deps: Deps) {
         const run = await store.getRun(runId);
         const room = run && (await store.getRoom(run.roomId));
         const stop: StopCode | undefined =
-          run?.status === 'cancelled' ? 'cancelled'
-          : run?.status === 'failed' ? 'stopped_elsewhere'
-          : room?.isPaused ? 'room_paused'
-          : total >= config.limits.maxActiveMs ? 'time_limit'
-          : undefined;
+          run?.status === 'cancelled'
+            ? 'cancelled'
+            : run?.status === 'failed'
+              ? 'stopped_elsewhere'
+              : room?.isPaused
+                ? 'room_paused'
+                : total >= config.limits.maxActiveMs
+                  ? 'time_limit'
+                  : undefined;
         // A run that finished normally is also terminal; only the cases above interrupt.
         if (stop) controller.abort(new StopRun(stop));
       } catch (error) {

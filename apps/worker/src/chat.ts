@@ -42,7 +42,14 @@ export function createChatReplier(deps: {
     const userId = message.authorId;
     const t = translator(await store.getUserLocale(userId));
     const system = (text: string, key: string) =>
-      store.createMessage({ roomId: room.id, authorType: 'system', kind: 'system', text, replyToId: message.id, clientMsgId: key });
+      store.createMessage({
+        roomId: room.id,
+        authorType: 'system',
+        kind: 'system',
+        text,
+        replyToId: message.id,
+        clientMsgId: key,
+      });
     if (room.isPaused) {
       await system(t('roomPaused'), `reply:${message.id}:paused`);
       return;
@@ -66,7 +73,12 @@ export function createChatReplier(deps: {
               {
                 model: bot.model || (bot.isCoordinator ? config.coordinatorModel : config.workerModel),
                 system: systemPrompt(bot, 'chat', ...(voice ? (['speech'] as const) : [])),
-                messages: [{ role: 'user', text: `Recent chat:\n${data('history', history)}\n\nReply to:\n${data('message', message.text)}` }],
+                messages: [
+                  {
+                    role: 'user',
+                    text: `Recent chat:\n${data('history', history)}\n\nReply to:\n${data('message', message.text)}`,
+                  },
+                ],
                 maxTokens: 8000,
                 effort: 'low',
               },
@@ -88,10 +100,14 @@ export function createChatReplier(deps: {
             clientMsgId: key,
           });
         } catch (error) {
-          const reason = error instanceof BudgetExceeded ? 'budget'
-            : error instanceof LlmError ? error.kind
-            : signal.aborted ? 'time_limit'
-            : 'internal';
+          const reason =
+            error instanceof BudgetExceeded
+              ? 'budget'
+              : error instanceof LlmError
+                ? error.kind
+                : signal.aborted
+                  ? 'time_limit'
+                  : 'internal';
           logger.error('chat reply failed', { botId: bot.id, reason, error: String(error) });
           await system(t('runFailed', { reason: t(`reason.${reason}`) }), `${key}:failed`);
         }

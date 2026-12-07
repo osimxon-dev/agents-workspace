@@ -40,13 +40,15 @@ describe('isGone, monitorOn, and summarize', () => {
 
   it('summarizes empty lists and mixed teams accurately', () => {
     expect(summarize([])).toEqual({ total: 0, working: 0, waiting: 0 });
-    expect(summarize([
-      { status: 'starting' },
-      { status: 'typing' },
-      { status: 'reading' },
-      { status: 'waiting_input' },
-      { status: 'error' },
-      { status: 'exited' },
-    ])).toEqual({ total: 5, working: 2, waiting: 2 });
+    expect(
+      summarize([
+        { status: 'starting' },
+        { status: 'typing' },
+        { status: 'reading' },
+        { status: 'waiting_input' },
+        { status: 'error' },
+        { status: 'exited' },
+      ]),
+    ).toEqual({ total: 5, working: 2, waiting: 2 });
   });
 });

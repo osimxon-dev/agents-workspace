@@ -20,7 +20,10 @@ export function startQueueWorkers(deps: Parameters<typeof createWorker>[0], conn
       [QUEUES.chat, 8],
     ] as const
   ).map(([queue, concurrency]) => {
-    const consumer = new Worker(queue, (job) => worker.handle(job.name as JobName, job.data), { connection, concurrency });
+    const consumer = new Worker(queue, (job) => worker.handle(job.name as JobName, job.data), {
+      connection,
+      concurrency,
+    });
     consumer.on('failed', (job, error) => deps.logger.error('job failed', { name: job?.name, error: error.message }));
     consumer.on('error', (error) => deps.logger.error('queue error', { error: error.message }));
     return consumer;

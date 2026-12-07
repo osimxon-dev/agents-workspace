@@ -56,11 +56,15 @@ describe('toolInputs schemas', () => {
     expect(MAX_FILE_BYTES).toBe(1_000_000);
     expect(toolInputs.write_file.safeParse({ path: 'a.txt', content: '' }).success).toBe(true);
     expect(toolInputs.write_file.safeParse({ path: 'a.txt', content: 'x'.repeat(MAX_FILE_BYTES) }).success).toBe(true);
-    expect(toolInputs.write_file.safeParse({ path: 'a.txt', content: 'x'.repeat(MAX_FILE_BYTES + 1) }).success).toBe(false);
+    expect(toolInputs.write_file.safeParse({ path: 'a.txt', content: 'x'.repeat(MAX_FILE_BYTES + 1) }).success).toBe(
+      false,
+    );
 
     expect(toolInputs.edit_file.safeParse({ path: 'a.txt', oldText: '', newText: 'b' }).success).toBe(false);
     expect(toolInputs.edit_file.safeParse({ path: 'a.txt', oldText: 'a', newText: '' }).success).toBe(true);
-    expect(toolInputs.edit_file.safeParse({ path: 'a.txt', oldText: 'a', newText: 'x'.repeat(MAX_FILE_BYTES + 1) }).success).toBe(false);
+    expect(
+      toolInputs.edit_file.safeParse({ path: 'a.txt', oldText: 'a', newText: 'x'.repeat(MAX_FILE_BYTES + 1) }).success,
+    ).toBe(false);
   });
 
   it('enforces run_command command length and timeoutMs bounds', () => {
@@ -78,7 +82,17 @@ describe('toolInputs schemas', () => {
 describe('toolResult schema', () => {
   it('accepts ok and error variants and rejects unknown error codes', () => {
     expect(toolResult.safeParse({ ok: true, content: 'done' }).success).toBe(true);
-    for (const err of ['invalid_input', 'outside_project', 'not_found', 'too_large', 'secret_file', 'locked', 'denied', 'timeout', 'failed']) {
+    for (const err of [
+      'invalid_input',
+      'outside_project',
+      'not_found',
+      'too_large',
+      'secret_file',
+      'locked',
+      'denied',
+      'timeout',
+      'failed',
+    ]) {
       expect(toolResult.safeParse({ ok: false, content: 'err', error: err }).success, err).toBe(true);
     }
     expect(toolResult.safeParse({ ok: false, content: 'err', error: 'unknown_err' }).success).toBe(false);

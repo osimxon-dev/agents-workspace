@@ -37,7 +37,9 @@ describe('createSandboxRunner', () => {
   it('throws on non-OK HTTP responses and malformed JSON payloads', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('bad', { status: 502 }));
     const runner = createSandboxRunner({ SANDBOX_URL: 'http://sandbox.local' })!;
-    await expect(runner.run({ language: 'javascript', code: '1' }, new AbortController().signal)).rejects.toThrow('sandbox HTTP 502');
+    await expect(runner.run({ language: 'javascript', code: '1' }, new AbortController().signal)).rejects.toThrow(
+      'sandbox HTTP 502',
+    );
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({ stdout: 123 }), { status: 200 }));
     await expect(runner.run({ language: 'javascript', code: '1' }, new AbortController().signal)).rejects.toThrow();

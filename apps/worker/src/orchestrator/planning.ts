@@ -62,7 +62,10 @@ export async function announcePlan(ctx: RunContext): Promise<void> {
   const tasks = (await ctx.store.listTasks(ctx.run.id)).filter((t) => t.status !== 'cancelled');
   const titles = new Map(tasks.map((t) => [t.id, t.title]));
   const lines = tasks.map((t, i) => {
-    const after = t.dependsOn.map((d) => titles.get(d)).filter(Boolean).join(', ');
+    const after = t.dependsOn
+      .map((d) => titles.get(d))
+      .filter(Boolean)
+      .join(', ');
     return `${i + 1}. ${t.title}${after ? ` (${ctx.t('after', { titles: after })})` : ''}`;
   });
   await ctx.postBot({

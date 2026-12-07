@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanInfo } from '@agentlounge/shared';
-import { mergeMessages, planCanApprove, sendPayload, formatChatMessageText, type ChatMsg } from '../src/renderer/chat/chatModel';
+import {
+  mergeMessages,
+  planCanApprove,
+  sendPayload,
+  formatChatMessageText,
+  type ChatMsg,
+} from '../src/renderer/chat/chatModel';
 import { getLocale, setLocale, t } from '../src/renderer/i18n';
 import { getBridge } from '../src/renderer/ipc/bridge';
 
@@ -27,9 +33,13 @@ describe('chat messages', () => {
     const prev = getLocale();
     try {
       const m: ChatMsg = {
-        id: 'sys-1', from: 'system', to: 'all', at: '2026-12-03T10:00:00.000Z',
+        id: 'sys-1',
+        from: 'system',
+        to: 'all',
+        at: '2026-12-03T10:00:00.000Z',
         text: 'Ada has not started yet: fallback',
-        key: 'chat.system.notStarted', params: { name: 'Ada' },
+        key: 'chat.system.notStarted',
+        params: { name: 'Ada' },
       };
       setLocale('uz');
       expect(formatChatMessageText(m, t)).toContain('Ada hali ishga tushmadi');
@@ -43,19 +53,38 @@ describe('chat messages', () => {
   });
 
   it('formatChatMessageText falls back to text when key is absent or unknown', () => {
-    const legacy: ChatMsg = { id: 'sys-old', from: 'system', to: 'all', text: 'Old plain text', at: '2026-12-03T10:00:00.000Z' };
+    const legacy: ChatMsg = {
+      id: 'sys-old',
+      from: 'system',
+      to: 'all',
+      text: 'Old plain text',
+      at: '2026-12-03T10:00:00.000Z',
+    };
     expect(formatChatMessageText(legacy, t)).toBe('Old plain text');
-    const unknown: ChatMsg = { id: 'sys-unk', from: 'system', to: 'all', text: 'Fallback text', at: '2026-12-03T10:00:00.000Z', key: 'chat.system.nonexistent' };
+    const unknown: ChatMsg = {
+      id: 'sys-unk',
+      from: 'system',
+      to: 'all',
+      text: 'Fallback text',
+      at: '2026-12-03T10:00:00.000Z',
+      key: 'chat.system.nonexistent',
+    };
     expect(formatChatMessageText(unknown, t)).toBe('Fallback text');
   });
 });
 
 describe('plan card', () => {
-  const plan = (status: PlanInfo['status']): PlanInfo => ({ id: 'p1', status, tasks: [], at: '2026-12-03T10:00:00.000Z' });
+  const plan = (status: PlanInfo['status']): PlanInfo => ({
+    id: 'p1',
+    status,
+    tasks: [],
+    at: '2026-12-03T10:00:00.000Z',
+  });
 
   it('only a proposed plan can be approved', () => {
     expect(planCanApprove(plan('proposed'))).toBe(true);
-    for (const s of ['draft', 'approved', 'done', 'stopped', 'cancelled'] as const) expect(planCanApprove(plan(s))).toBe(false);
+    for (const s of ['draft', 'approved', 'done', 'stopped', 'cancelled'] as const)
+      expect(planCanApprove(plan(s))).toBe(false);
   });
 });
 

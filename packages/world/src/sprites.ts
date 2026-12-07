@@ -11,32 +11,36 @@ export const DIR_COL: Record<Dir, number> = { S: 0, E: 6, N: 12, W: 18 };
 
 type Img = CanvasImageSource;
 export interface AssetPack {
-  body: Img;          // Character Model.png: 6 skin rows x 24 frames
-  outfits: Img[];     // Outfit1..6: 1 row x 24 frames
-  hairs: Img;         // Hairs.png: 8 styles x 24 frames
-  hairs2?: Img;       // MetroCity 2.0 Hair.png: 5 rows (row 1 is an accessory strip, skipped)
+  body: Img; // Character Model.png: 6 skin rows x 24 frames
+  outfits: Img[]; // Outfit1..6: 1 row x 24 frames
+  hairs: Img; // Hairs.png: 8 styles x 24 frames
+  hairs2?: Img; // MetroCity 2.0 Hair.png: 5 rows (row 1 is an accessory strip, skipped)
   shadow?: Img;
-  props?: Img;        // office-tilemap.png, 160x160
+  props?: Img; // office-tilemap.png, 160x160
   loaded: number;
   total: number;
 }
 
 export interface Appearance {
-  skin: number;       // body row 0..5
+  skin: number; // body row 0..5
   hair: { sheet: 'a' | 'b'; row: number };
-  outfit: number;     // index into the pack outfits
-  pants: string;      // CSS colour painted over the legs when the outfit has none
+  outfit: number; // index into the pack outfits
+  pants: string; // CSS colour painted over the legs when the outfit has none
   /** Stable key for caching. */
   key: string;
 }
 
-const OUTFITS = [1, 3, 4, 5];                // Outfit1 is plain white (ghostly on pale skin), Outfit3 is nearly bare skin
+const OUTFITS = [1, 3, 4, 5]; // Outfit1 is plain white (ghostly on pale skin), Outfit3 is nearly bare skin
 const HAIR_ROWS_B = [0, 2, 3, 4];
 const PANTS = ['#26324a', '#3a3a44', '#4d3a2a', '#33473a', '#52334a'];
-const HAS_LEGS = new Set([4, 5]);            // outfits that already include trousers
+const HAS_LEGS = new Set([4, 5]); // outfits that already include trousers
 
 function mix(h: number): number {
-  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
   return h >>> 0;
 }
 
@@ -46,7 +50,8 @@ export function appearanceFor(id: string, role = ''): Appearance {
   const h2 = mix(h ^ 0x9e3779b9);
   const skin = h % 6;
   const hairIdx = h2 % (8 + HAIR_ROWS_B.length);
-  const hair = hairIdx < 8 ? { sheet: 'a' as const, row: hairIdx } : { sheet: 'b' as const, row: HAIR_ROWS_B[hairIdx - 8]! };
+  const hair =
+    hairIdx < 8 ? { sheet: 'a' as const, row: hairIdx } : { sheet: 'b' as const, row: HAIR_ROWS_B[hairIdx - 8]! };
   const outfit = OUTFITS[(h >>> 8) % OUTFITS.length]!;
   const pants = PANTS[(h2 >>> 9) % PANTS.length]!;
   void role; // the coordinator is marked by the pointer stick (desk.ts), not by a different body
@@ -55,7 +60,11 @@ export function appearanceFor(id: string, role = ''): Appearance {
 
 /** How many of skin, hair and outfit differ between two looks. */
 export function lookDistance(a: Appearance, b: Appearance): number {
-  return Number(a.skin !== b.skin) + Number(a.hair.sheet !== b.hair.sheet || a.hair.row !== b.hair.row) + Number(a.outfit !== b.outfit);
+  return (
+    Number(a.skin !== b.skin) +
+    Number(a.hair.sheet !== b.hair.sheet || a.hair.row !== b.hair.row) +
+    Number(a.outfit !== b.outfit)
+  );
 }
 
 /**
@@ -81,21 +90,33 @@ export class Wardrobe {
 export interface Character {
   sheet: HTMLCanvasElement;
   /** Average colours sampled from the layers, used for hands and legs drawn by code. */
-  skin: string; sleeve: string; pants: string;
+  skin: string;
+  sleeve: string;
+  pants: string;
 }
 
 const cache = new WeakMap<AssetPack, Map<string, Character>>();
 
 function avg(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): string {
   const d = c.getImageData(x, y, w, h).data;
-  let r = 0, g = 0, b = 0, n = 0;
-  for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 200) { r += d[i]!; g += d[i + 1]!; b += d[i + 2]!; n++; }
+  let r = 0,
+    g = 0,
+    b = 0,
+    n = 0;
+  for (let i = 0; i < d.length; i += 4)
+    if (d[i + 3]! > 200) {
+      r += d[i]!;
+      g += d[i + 1]!;
+      b += d[i + 2]!;
+      n++;
+    }
   return n ? `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})` : '#888';
 }
 
 function avgOutfit(img: Img): string {
   const t = document.createElement('canvas');
-  t.width = 32; t.height = 32;
+  t.width = 32;
+  t.height = 32;
   const c = t.getContext('2d', { willReadFrequently: true })!;
   c.drawImage(img, 0, 0, 32, 32, 0, 0, 32, 32); // front, first frame
   return avg(c, 0, 0, 32, 32);
@@ -104,12 +125,16 @@ function avgOutfit(img: Img): string {
 /** Builds (once per look) the full 24-frame sheet for one character. */
 export function characterFor(pack: AssetPack, a: Appearance): Character {
   let m = cache.get(pack);
-  if (!m) { m = new Map(); cache.set(pack, m); }
+  if (!m) {
+    m = new Map();
+    cache.set(pack, m);
+  }
   const hit = m.get(a.key);
   if (hit) return hit;
   const w = FRAME * 24;
   const sheet = document.createElement('canvas');
-  sheet.width = w; sheet.height = FRAME;
+  sheet.width = w;
+  sheet.height = FRAME;
   const c = sheet.getContext('2d', { willReadFrequently: true })!;
   c.imageSmoothingEnabled = false;
   c.drawImage(pack.body, 0, a.skin * FRAME, w, FRAME, 0, 0, w, FRAME);
@@ -134,13 +159,30 @@ export function characterFor(pack: AssetPack, a: Appearance): Character {
 }
 
 /** Draws rows [sy, sy+sh) of one frame with the frame's top-left at (x, y). */
-export function drawFrame(c: CanvasRenderingContext2D, ch: Character, dir: Dir, frame: number, x: number, y: number, sy = 0, sh = FRAME): void {
+export function drawFrame(
+  c: CanvasRenderingContext2D,
+  ch: Character,
+  dir: Dir,
+  frame: number,
+  x: number,
+  y: number,
+  sy = 0,
+  sh = FRAME,
+): void {
   const sx = (DIR_COL[dir] + (((frame % GROUP) + GROUP) % GROUP)) * FRAME;
   c.drawImage(ch.sheet, sx, sy, FRAME, sh, Math.round(x), Math.round(y + sy), FRAME, sh);
 }
 
 /** Walking character: feet at (fx, fy) in logical pixels. */
-export function drawSpriteWalker(c: CanvasRenderingContext2D, pack: AssetPack, a: Appearance, fx: number, fy: number, dir: Dir, frame: number): void {
+export function drawSpriteWalker(
+  c: CanvasRenderingContext2D,
+  pack: AssetPack,
+  a: Appearance,
+  fx: number,
+  fy: number,
+  dir: Dir,
+  frame: number,
+): void {
   const ch = characterFor(pack, a);
   if (pack.shadow) c.drawImage(pack.shadow, Math.round(fx - 16), Math.round(fy - 27));
   drawFrame(c, ch, dir, frame, fx - 16, fy - 31);

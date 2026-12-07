@@ -6,8 +6,8 @@ Har bir ishchi — siz tanlagan loyiha papkasida ishlaydigan alohida `claude` se
 
 1. Yuqori paneldagi **Ishchi qo‘shish** tugmasini bosing.
 2. **Papka:** loyiha papkasining to'liq yo'lini kiriting yoki **Papka tanlash** tugmasini bosing. Agar oldin ishlatilgan papkalar bo'lsa, **Oxirgi papkalar** ro'yxati ham ko'rinadi.
-   - *Ehtiyot bo'ling:* butun uy papkangizni (`~`) emas, aniq bitta loyiha papkasini tanlang.
-   - *Sinalmagan:* **Papka tanlash** tugmasini bosib tizim (GTK) oynasidan papka tanlash AppImage sinovlarida qo'lda bosib ko'rilmagan (tugma va backend unit testlarda tekshirilgan).
+   - _Ehtiyot bo'ling:_ butun uy papkangizni (`~`) emas, aniq bitta loyiha papkasini tanlang.
+   - _Sinalmagan:_ **Papka tanlash** tugmasini bosib tizim (GTK) oynasidan papka tanlash AppImage sinovlarida qo'lda bosib ko'rilmagan (tugma va backend unit testlarda tekshirilgan).
 3. **Rol** ni tanlang:
    - **Koordinator** — guruh chatida **Reja tuzish** so'rovlari uchun mas'ul; reja tuzish huquqi (`team_task_create`) faqat unda bor.
    - **Frontend**, **Backend**, **Testlar**, **Tekshiruvchi**, **Hujjatlar** — ijrochi rollar.

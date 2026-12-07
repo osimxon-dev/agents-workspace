@@ -55,11 +55,19 @@ describe('OfficeRenderer', () => {
       translate() {},
       setTransform() {},
       clearRect() {},
-      fillRect() { fills.push(this.fillStyle); },
+      fillRect() {
+        fills.push(this.fillStyle);
+      },
       drawImage() {},
-      fillText(text: string, x: number, y: number) { texts.push({ text, x, y }); },
-      measureText(t: string) { return { width: t.length * 10 }; },
-      createRadialGradient() { return { addColorStop() {} }; },
+      fillText(text: string, x: number, y: number) {
+        texts.push({ text, x, y });
+      },
+      measureText(t: string) {
+        return { width: t.length * 10 };
+      },
+      createRadialGradient() {
+        return { addColorStop() {} };
+      },
     });
     const origDoc = (globalThis as { document?: unknown }).document;
     (globalThis as { document?: unknown }).document = {
@@ -68,7 +76,10 @@ describe('OfficeRenderer', () => {
     try {
       const renderer = new OfficeRenderer();
       const sc = new Scene();
-      const a1 = { ...mkAgent(1, 'waiting_permission'), activity: { tool: 'Bash', target: 'very/long/path/that/must/truncate/cleanly.ts' } };
+      const a1 = {
+        ...mkAgent(1, 'waiting_permission'),
+        activity: { tool: 'Bash', target: 'very/long/path/that/must/truncate/cleanly.ts' },
+      };
       const a2 = mkAgent(2, 'starting');
       sc.setAgents([a1], 0, true);
       sc.setAgents([a1, a2], 100);

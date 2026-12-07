@@ -50,13 +50,13 @@ Ma'lum muammolar:
 
 Ilova ochilganda tekshiruv ekrani (doctor) quyidagilarni ko'rsatadi:
 
-| Tekshiruv | Nima anglatadi | Yetishmasa |
-|---|---|---|
-| Claude o'rnatilgan | `claude --version` ishlaydi | Claude Code ni o'rnating |
-| Claude akkauntga kirgan | `claude auth status` → `loggedIn` | Terminalda `claude` orqali kiring |
-| AgentLounge hooklari ishlayapti | ichki hook sinovi | Ilovani qayta oching |
-| Terminal moduli (node-pty) | pty jarayon ishga tushadi | Paket buzilgan bo'lishi mumkin: qayta yuklang |
-| Umumiy hooklar | `~/.claude/settings.json` da hooklar bormi | Ogohlantirish: ishchilar ularni ham ishga tushiradi |
+| Tekshiruv                       | Nima anglatadi                             | Yetishmasa                                          |
+| ------------------------------- | ------------------------------------------ | --------------------------------------------------- |
+| Claude o'rnatilgan              | `claude --version` ishlaydi                | Claude Code ni o'rnating                            |
+| Claude akkauntga kirgan         | `claude auth status` → `loggedIn`          | Terminalda `claude` orqali kiring                   |
+| AgentLounge hooklari ishlayapti | ichki hook sinovi                          | Ilovani qayta oching                                |
+| Terminal moduli (node-pty)      | pty jarayon ishga tushadi                  | Paket buzilgan bo'lishi mumkin: qayta yuklang       |
+| Umumiy hooklar                  | `~/.claude/settings.json` da hooklar bormi | Ogohlantirish: ishchilar ularni ham ishga tushiradi |
 
 Sinov natijasi (2026-12-04):
 

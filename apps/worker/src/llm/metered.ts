@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import type { Config } from '../config.js';
 import { costMicros, totalTokens } from '../pricing.js';
-import { LlmError, type BudgetScope, type LlmProvider, type LlmRequest, type LlmResponse, type Store, type Usage } from '../ports.js';
+import {
+  LlmError,
+  type BudgetScope,
+  type LlmProvider,
+  type LlmRequest,
+  type LlmResponse,
+  type Store,
+  type Usage,
+} from '../ports.js';
 
 export class BudgetExceeded extends Error {
   constructor() {
@@ -21,7 +29,8 @@ export const MAX_OUTPUT_TOKENS = 32_000;
 // Search results arrive as input inside the same call: up to 5 searches, a guess per search.
 const WEB_SEARCH_ALLOWANCE = 5 * 8_000;
 
-const inputTokens = (r: LlmRequest): number => Math.ceil(JSON.stringify([r.system, r.messages, r.tools ?? []]).length / 3);
+const inputTokens = (r: LlmRequest): number =>
+  Math.ceil(JSON.stringify([r.system, r.messages, r.tools ?? []]).length / 3);
 
 /** Deliberately pessimistic: about 3 characters per token, plus everything the call may add. */
 export const estimateTokens = (r: LlmRequest): number =>
@@ -119,7 +128,8 @@ export function createMeteredLlm(options: {
         return response;
       } catch (error) {
         signal.throwIfAborted();
-        if (!(error instanceof LlmError) || !error.options.retryable || attempt >= config.limits.maxRetries) throw error;
+        if (!(error instanceof LlmError) || !error.options.retryable || attempt >= config.limits.maxRetries)
+          throw error;
         const backoff = config.retryBaseMs * 2 ** attempt;
         await sleep(Math.min(error.options.retryAfterMs ?? backoff, 60_000), signal);
       }

@@ -39,8 +39,10 @@ export interface NewArtifact {
   createdByBotId: string;
 }
 
-export type RoomEventInput =
-  | { type: 'bot.status'; payload: { botId: string; status: BotStatus; taskId?: string; targetBotId?: string } };
+export type RoomEventInput = {
+  type: 'bot.status';
+  payload: { botId: string; status: BotStatus; taskId?: string; targetBotId?: string };
+};
 
 /**
  * State changes append their own RoomEvent in the same transaction (CONTRACT §6);
@@ -66,7 +68,10 @@ export interface Store {
   listTasks(runId: string): Promise<Task[]>;
   /** All or nothing. Tasks start as `proposed`, attempt 1. */
   createTasks(tasks: NewTask[]): Promise<void>;
-  updateTask(taskId: string, patch: Partial<Pick<Task, 'title' | 'brief' | 'acceptance' | 'dependsOn' | 'reviewerBotId'>>): Promise<void>;
+  updateTask(
+    taskId: string,
+    patch: Partial<Pick<Task, 'title' | 'brief' | 'acceptance' | 'dependsOn' | 'reviewerBotId'>>,
+  ): Promise<void>;
   /** Atomic `proposed -> claimed`. False means another bot already has it. */
   claimTask(taskId: string, botId: string): Promise<boolean>;
   /** `claimed -> proposed -> claimed` in one transaction. */

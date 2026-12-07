@@ -20,14 +20,14 @@ pnpm install --frozen-lockfile
 
 ## Asosiy `pnpm` buyruqlari
 
-| Buyruq | Vazifasi |
-|---|---|
-| `pnpm dev` | Electron desktop ilovasini dev rejimida ishga tushirish (`pnpm --filter @agentlounge/desktop run dev`) |
-| `pnpm typecheck` | Barcha paketlarda TypeScript tekshiruvi (`pnpm -r --workspace-concurrency=1 run typecheck`) |
-| `pnpm test` | Barcha paketlarda unit testlar (`pnpm -r --workspace-concurrency=1 run test`) |
-| `pnpm build` | Barcha paketlarni yig'ish (`pnpm -r --workspace-concurrency=1 run build`) |
-| `pnpm --filter @agentlounge/desktop run rebuild:pty` | `node-pty` ni Electron ABI'si uchun qat'iy qayta yig'ish |
-| `pnpm --filter @agentlounge/desktop run dist:linux` | `electron-vite build` + Linux AppImage yig'ish (`apps/desktop/dist/`) |
+| Buyruq                                               | Vazifasi                                                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                                           | Electron desktop ilovasini dev rejimida ishga tushirish (`pnpm --filter @agentlounge/desktop run dev`) |
+| `pnpm typecheck`                                     | Barcha paketlarda TypeScript tekshiruvi (`pnpm -r --workspace-concurrency=1 run typecheck`)            |
+| `pnpm test`                                          | Barcha paketlarda unit testlar (`pnpm -r --workspace-concurrency=1 run test`)                          |
+| `pnpm build`                                         | Barcha paketlarni yig'ish (`pnpm -r --workspace-concurrency=1 run build`)                              |
+| `pnpm --filter @agentlounge/desktop run rebuild:pty` | `node-pty` ni Electron ABI'si uchun qat'iy qayta yig'ish                                               |
+| `pnpm --filter @agentlounge/desktop run dist:linux`  | `electron-vite build` + Linux AppImage yig'ish (`apps/desktop/dist/`)                                  |
 
 ## Muhim eslatmalar
 

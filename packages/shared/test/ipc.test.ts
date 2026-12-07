@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
-  EVENT_CHANNEL, channels, ephemeralEvent, errorCode, ipcError, ipcResult, providerSettings, roomEvent,
+  EVENT_CHANNEL,
+  channels,
+  ephemeralEvent,
+  errorCode,
+  ipcError,
+  ipcResult,
+  providerSettings,
+  roomEvent,
 } from '../src/ipc.js';
 
 const UUID_V7 = '01936b8c-1234-7abc-8def-0123456789ab';
@@ -27,7 +34,9 @@ describe('ipcResult and providerSettings', () => {
     expect(providerSettings.safeParse(base).success).toBe(true);
     expect(providerSettings.safeParse({ ...base, anthropic: { configured: false } }).success).toBe(true);
     expect(providerSettings.safeParse({ ...base, anthropic: { configured: true, last4: '123' } }).success).toBe(false);
-    expect(providerSettings.safeParse({ ...base, anthropic: { configured: true, last4: '12345' } }).success).toBe(false);
+    expect(providerSettings.safeParse({ ...base, anthropic: { configured: true, last4: '12345' } }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -66,21 +75,25 @@ describe('channels inputs and boundaries', () => {
     expect(channels['settings.set'].input.safeParse({ locale: 'de' }).success).toBe(false);
     expect(channels['project.update'].input.safeParse({ roomId: UUID_V7, name: '' }).success).toBe(false);
     expect(channels['project.update'].input.safeParse({ roomId: UUID_V7, approvalMode: 'auto' }).success).toBe(true);
-    expect(channels['bot.save'].input.safeParse({
-      roomId: UUID_V7,
-      name: 'Planner',
-      role: 'Lead',
-      instructions: 'Plan',
-      model: 'claude',
-      spriteKey: 'lead',
-      tools: [],
-      isCoordinator: true,
-      isEnabled: true,
-    }).success).toBe(true);
-    expect(channels['run.approve'].input.safeParse({
-      runId: UUID_V7,
-      tasks: [{ id: UUID_V7_2, title: 'T1', assigneeBotId: UUID_V7, dependsOn: [] }],
-    }).success).toBe(true);
+    expect(
+      channels['bot.save'].input.safeParse({
+        roomId: UUID_V7,
+        name: 'Planner',
+        role: 'Lead',
+        instructions: 'Plan',
+        model: 'claude',
+        spriteKey: 'lead',
+        tools: [],
+        isCoordinator: true,
+        isEnabled: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      channels['run.approve'].input.safeParse({
+        runId: UUID_V7,
+        tasks: [{ id: UUID_V7_2, title: 'T1', assigneeBotId: UUID_V7, dependsOn: [] }],
+      }).success,
+    ).toBe(true);
     expect(channels['change.undo'].input.safeParse({ runId: UUID_V7, force: false }).success).toBe(true);
     expect(channels['permission.decide'].input.safeParse({ requestId: UUID_V7, allow: true }).success).toBe(true);
   });
@@ -99,31 +112,37 @@ describe('roomEvent and ephemeralEvent', () => {
     expect(roomEvent.safeParse(valid).success).toBe(true);
     expect(roomEvent.safeParse({ ...valid, seq: 0 }).success).toBe(false);
     expect(roomEvent.safeParse({ ...valid, v: 2 }).success).toBe(false);
-    expect(roomEvent.safeParse({
-      v: 1,
-      type: 'file.reverted',
-      roomId: UUID_V7,
-      seq: 2,
-      ts: TS,
-      payload: { runId: UUID_V7, changeIds: [UUID_V7_2] },
-    }).success).toBe(true);
+    expect(
+      roomEvent.safeParse({
+        v: 1,
+        type: 'file.reverted',
+        roomId: UUID_V7,
+        seq: 2,
+        ts: TS,
+        payload: { runId: UUID_V7, changeIds: [UUID_V7_2] },
+      }).success,
+    ).toBe(true);
   });
 
   it('validates ephemeral events and EVENT_CHANNEL constant', () => {
     expect(EVENT_CHANNEL).toBe('agentlounge:event');
-    expect(ephemeralEvent.safeParse({
-      v: 1,
-      type: 'message.delta',
-      roomId: UUID_V7,
-      ts: TS,
-      payload: { messageId: UUID_V7, botId: UUID_V7_2, text: 'chunk' },
-    }).success).toBe(true);
-    expect(ephemeralEvent.safeParse({
-      v: 1,
-      type: 'error',
-      roomId: UUID_V7,
-      ts: TS,
-      payload: { code: 'internal', message: 'boom' },
-    }).success).toBe(true);
+    expect(
+      ephemeralEvent.safeParse({
+        v: 1,
+        type: 'message.delta',
+        roomId: UUID_V7,
+        ts: TS,
+        payload: { messageId: UUID_V7, botId: UUID_V7_2, text: 'chunk' },
+      }).success,
+    ).toBe(true);
+    expect(
+      ephemeralEvent.safeParse({
+        v: 1,
+        type: 'error',
+        roomId: UUID_V7,
+        ts: TS,
+        payload: { code: 'internal', message: 'boom' },
+      }).success,
+    ).toBe(true);
   });
 });

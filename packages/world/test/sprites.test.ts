@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DIR_COL, FRAME, GROUP, Wardrobe, appearanceFor, drawFrame, lookDistance, type Character,
+  DIR_COL,
+  FRAME,
+  GROUP,
+  Wardrobe,
+  appearanceFor,
+  drawFrame,
+  lookDistance,
+  type Character,
 } from '../src/sprites.js';
 
 describe('sprites constants and appearanceFor', () => {
@@ -54,7 +61,9 @@ describe('lookDistance and Wardrobe', () => {
   it('drawFrame wraps negative and overflow frames modulo GROUP into the direction slice', () => {
     const calls: number[][] = [];
     const ctx = {
-      drawImage: (_img: unknown, ...args: number[]) => { calls.push(args); },
+      drawImage: (_img: unknown, ...args: number[]) => {
+        calls.push(args);
+      },
     } as unknown as CanvasRenderingContext2D;
     const ch = { sheet: {} as HTMLCanvasElement, skin: '#aaa', sleeve: '#bbb', pants: '#ccc' } satisfies Character;
 

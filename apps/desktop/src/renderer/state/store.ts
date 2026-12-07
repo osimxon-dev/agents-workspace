@@ -10,9 +10,16 @@ export interface PendingPermission {
   requestedAt: string;
 }
 /** Latest usage seen. `limitLeftPct` stays undefined while the source does not report it: unknown is shown, never a guess. */
-export interface UsageState { inputTokens: number; outputTokens: number; limitLeftPct?: number }
+export interface UsageState {
+  inputTokens: number;
+  outputTokens: number;
+  limitLeftPct?: number;
+}
 /** The 5-hour and weekly windows as Claude last reported them (account-wide). A window not reported is absent. */
-export interface LimitWindows { fiveHour?: LimitWindow; weekly?: LimitWindow }
+export interface LimitWindows {
+  fiveHour?: LimitWindow;
+  weekly?: LimitWindow;
+}
 
 export type Listener = () => void;
 
@@ -28,24 +35,55 @@ export class AgentStore {
   /** True once a gap in `seq` was seen: the list may be out of date until the next snapshot. */
   stale = false;
 
-  list(): AgentSession[] { return [...this.map.values()]; }
-  get(id: string): AgentSession | undefined { return this.map.get(id); }
-  tasks(): { id: string; title: string; status: string }[] { return [...this.taskMap.values()]; }
+  list(): AgentSession[] {
+    return [...this.map.values()];
+  }
+  get(id: string): AgentSession | undefined {
+    return this.map.get(id);
+  }
+  tasks(): { id: string; title: string; status: string }[] {
+    return [...this.taskMap.values()];
+  }
   /** Open permission requests, oldest first. */
-  permissions(): PendingPermission[] { return [...this.permMap.values()].sort((a, b) => a.requestedAt.localeCompare(b.requestedAt)); }
+  permissions(): PendingPermission[] {
+    return [...this.permMap.values()].sort((a, b) => a.requestedAt.localeCompare(b.requestedAt));
+  }
   /** Latest limit left (account-wide; any session carries it). Undefined = unknown. */
   limitLeftPct(): number | undefined {
     let best: { pct: number } | undefined;
-    for (const u of this.usageBySession.values()) if (u.limitLeftPct !== undefined && (!best || u.limitLeftPct < best.pct)) best = { pct: u.limitLeftPct };
+    for (const u of this.usageBySession.values())
+      if (u.limitLeftPct !== undefined && (!best || u.limitLeftPct < best.pct)) best = { pct: u.limitLeftPct };
     return best?.pct;
   }
   /** The latest per-window limits any session reported, or undefined while unknown. */
-  limits(): LimitWindows | undefined { return this.lastLimits; }
-  usage(): UsageState { let i = 0, o = 0; for (const u of this.usageBySession.values()) { i += u.inputTokens; o += u.outputTokens; } const pct = this.limitLeftPct(); return pct === undefined ? { inputTokens: i, outputTokens: o } : { inputTokens: i, outputTokens: o, limitLeftPct: pct }; }
+  limits(): LimitWindows | undefined {
+    return this.lastLimits;
+  }
+  usage(): UsageState {
+    let i = 0,
+      o = 0;
+    for (const u of this.usageBySession.values()) {
+      i += u.inputTokens;
+      o += u.outputTokens;
+    }
+    const pct = this.limitLeftPct();
+    return pct === undefined
+      ? { inputTokens: i, outputTokens: o }
+      : { inputTokens: i, outputTokens: o, limitLeftPct: pct };
+  }
   /** Grows with every file.changed / conflict.detected, so panels know to reload their list. */
-  changeVersion(): number { return this.changeBump; }
-  subscribe(l: Listener): () => void { this.listeners.add(l); return () => { this.listeners.delete(l); }; }
-  private emit(): void { for (const l of this.listeners) l(); }
+  changeVersion(): number {
+    return this.changeBump;
+  }
+  subscribe(l: Listener): () => void {
+    this.listeners.add(l);
+    return () => {
+      this.listeners.delete(l);
+    };
+  }
+  private emit(): void {
+    for (const l of this.listeners) l();
+  }
 
   /** Applies one event. Terminal and other non-agent events are ignored here. */
   apply(e: AgentEvent): void {
@@ -66,7 +104,10 @@ export class AgentStore {
         break;
       case 'agent.updated': {
         const cur = this.map.get(e.payload.id);
-        if (!cur) { this.stale = true; return; }
+        if (!cur) {
+          this.stale = true;
+          return;
+        }
         const next: AgentSession = { ...cur };
         for (const [k, v] of Object.entries(e.payload.patch)) {
           // main sends `activity: undefined` to clear it.
@@ -108,5 +149,8 @@ export class AgentStore {
   }
 
   /** Used by the UI after a successful agent.spawn so the character does not wait for the event. */
-  upsert(a: AgentSession): void { this.map.set(a.id, a); this.emit(); }
+  upsert(a: AgentSession): void {
+    this.map.set(a.id, a);
+    this.emit();
+  }
 }

@@ -27,7 +27,12 @@ function makeCtx(options: { singleBot?: boolean; script?: (call: FakeCall) => Fa
   const ctx: RunContext = {
     store: db.store,
     config: cfg,
-    logger: { warn(m) { warns.push(m); }, error() {} },
+    logger: {
+      warn(m) {
+        warns.push(m);
+      },
+      error() {},
+    },
     sandbox: undefined,
     llm: createMeteredLlm({ store: db.store, provider: llm.provider, config: cfg, scope: { runId: run.id } }),
     status: createStatusTracker(db.store, { warn() {}, error() {} }),

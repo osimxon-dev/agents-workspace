@@ -33,15 +33,17 @@ AgentLounge Claude hisobi yoki API kalit bermaydi: ishchilar sizning kompyuterin
 ## Birinchi ochilish ekrani ("Xush kelibsiz")
 
 Yangi foydalanuvchi ilovani birinchi marta ochganda **Xush kelibsiz** oynasi chiqadi va tizimni tekshiradi:
+
 1. **Claude Code o'rnatilgan** — topilmasa, `claude.com/claude-code` manzili va **Manzilni nusxalash** tugmasi ko'rinadi (ilova oynasida tashqi havolalar ochilmaydi; eslatma: nusxalash tugmasi yig'ilgan ilovada qo'lda bosib sinalmagan).
 2. **Claude Code ga kirilgan** — kirilmagan bo'lsa, terminalda `claude` ni ishga tushirib kirish so'raladi.
 3. **Loyiha papkasini tanlash** — **Ishchi qo‘shish** tugmasi faqat 1- va 2-qadamlar tayyor bo'lganda yoqiladi.
 
-Qolgan tekshiruvlarda (`hooks`, `node-pty`) muammo bo'lsa, **Tekshiruvni ochish** havolasi chiqadi. Oyna yopilsa (**Keyinroq**, `Escape` yoki **Ishchi qo‘shish**), belgi saqlanadi va oyna qayta chiqmaydi. *(Eslatma: AppImage'da "kirilmagan" va "tayyor" holatlari demo va unit testlarda tekshirilgan, haqiqiy `claude` bilan alohida sinalmagan.)*
+Qolgan tekshiruvlarda (`hooks`, `node-pty`) muammo bo'lsa, **Tekshiruvni ochish** havolasi chiqadi. Oyna yopilsa (**Keyinroq**, `Escape` yoki **Ishchi qo‘shish**), belgi saqlanadi va oyna qayta chiqmaydi. _(Eslatma: AppImage'da "kirilmagan" va "tayyor" holatlari demo va unit testlarda tekshirilgan, haqiqiy `claude` bilan alohida sinalmagan.)_
 
 ## Maxfiylik va ma'lumot joylashuvi
 
 Menyu (**⋯**) → **Maʼlumot** bo'limida qisqa eslatma bor:
+
 - AgentLounge o'zi hech qayerga ma'lumot yubormaydi (telemetriya, avto-yangilanish va imlo lug'ati yuklash o'chirilgan).
 - Ishchilar rasmiy Claude Code orqali ishlagani uchun so'rovlar, chat va o'qilgan fayllar Anthropic'ga boradi.
 - Baza va jurnallar faqat shu kompyuterda saqlanadi: `~/.config/@agentlounge/desktop/` (`agentlounge.db`, `logs/agentlounge.log`).

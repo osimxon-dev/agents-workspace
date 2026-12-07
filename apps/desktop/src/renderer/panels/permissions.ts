@@ -27,14 +27,24 @@ export function createPermissionsView(ctx: PanelContext): { render(): void } {
         const actions = el('div', 'row-actions');
         const answer = (allow: boolean): void => {
           void bridge.invoke('permission.answer', { requestId: r.requestId, allow }).then((res) => {
-            if (!res.ok) { permError.set(r.requestId, res.error); render(); }
+            if (!res.ok) {
+              permError.set(r.requestId, res.error);
+              render();
+            }
           });
         };
-        actions.append(button(t('perm.allow'), 'primary', () => answer(true)), button(t('perm.deny'), 'danger', () => answer(false)));
+        actions.append(
+          button(t('perm.allow'), 'primary', () => answer(true)),
+          button(t('perm.deny'), 'danger', () => answer(false)),
+        );
         li.append(actions);
       } else li.append(el('p', 'muted', t('perm.terminalOnly')));
       const err = permError.get(r.requestId);
-      if (err) { const p = el('p', 'form-error', t('perm.error', { msg: errorText(err) })); p.setAttribute('role', 'alert'); li.append(p); }
+      if (err) {
+        const p = el('p', 'form-error', t('perm.error', { msg: errorText(err) }));
+        p.setAttribute('role', 'alert');
+        li.append(p);
+      }
       ul.append(li);
     }
     wrap.append(ul);

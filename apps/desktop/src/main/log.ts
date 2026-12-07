@@ -24,7 +24,10 @@ export function redact(input: string): string {
   return s
     .replace(/\bsk-[A-Za-z0-9_-]{8,}/g, '[key]')
     .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, '$1 [token]')
-    .replace(/\b(api[_-]?key|token|secret|password|passwd|authorization|x-agentlounge-token)(["']?\s*[:=]\s*["']?)[^\s"',;]+/gi, '$1$2[hidden]')
+    .replace(
+      /\b(api[_-]?key|token|secret|password|passwd|authorization|x-agentlounge-token)(["']?\s*[:=]\s*["']?)[^\s"',;]+/gi,
+      '$1$2[hidden]',
+    )
     .replace(/\b[A-Fa-f0-9]{32,}\b/g, '[hex]')
     .replace(/\b[A-Za-z0-9_-]{40,}\b/g, '[long]')
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]')
@@ -32,12 +35,31 @@ export function redact(input: string): string {
 }
 
 export function createLogger(file: string, now: () => string = () => new Date().toISOString()): Logger {
-  try { mkdirSync(dirname(file), { recursive: true }); } catch { /* logging must never break the app */ }
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+  } catch {
+    /* logging must never break the app */
+  }
   const write = (level: Level, area: string, msg: string): void => {
     try {
-      try { if (statSync(file).size > MAX_FILE) renameSync(file, `${file}.1`); } catch { /* no file yet */ }
-      appendFileSync(file, `${JSON.stringify({ ts: now(), level, area: redact(area).slice(0, 40), msg: redact(msg) })}\n`, { mode: 0o600 });
-    } catch { /* ignore */ }
+      try {
+        if (statSync(file).size > MAX_FILE) renameSync(file, `${file}.1`);
+      } catch {
+        /* no file yet */
+      }
+      appendFileSync(
+        file,
+        `${JSON.stringify({ ts: now(), level, area: redact(area).slice(0, 40), msg: redact(msg) })}\n`,
+        { mode: 0o600 },
+      );
+    } catch {
+      /* ignore */
+    }
   };
-  return { file, info: (a, m) => write('info', a, m), warn: (a, m) => write('warn', a, m), error: (a, m) => write('error', a, m) };
+  return {
+    file,
+    info: (a, m) => write('info', a, m),
+    warn: (a, m) => write('warn', a, m),
+    error: (a, m) => write('error', a, m),
+  };
 }

@@ -83,7 +83,10 @@ export function mountPlanCard(root: HTMLElement, bridge: Bridge, announce: (msg:
   });
 
   return {
-    set(p) { plan = p; renderPlan(); },
+    set(p) {
+      plan = p;
+      renderPlan();
+    },
     render: renderPlan,
   };
 }

@@ -2,7 +2,10 @@ import { dismissWelcome, savedSettings, storageGet } from '../helpers/app';
 import { chooseLanguage, tr } from '../helpers/i18n';
 import { expect, test } from '../helpers/test';
 
-test('the chosen language is saved and comes back after the app is closed and opened again', async ({ launch, close }) => {
+test('the chosen language is saved and comes back after the app is closed and opened again', async ({
+  launch,
+  close,
+}) => {
   const first = await launch();
   await dismissWelcome(first.page);
   await chooseLanguage(first.page, 'ru');

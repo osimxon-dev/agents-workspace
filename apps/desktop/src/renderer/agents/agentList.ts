@@ -16,7 +16,10 @@ export function mountAgentList(root: HTMLElement, onSelect: (id: string) => void
   let open = true;
   let last: { agents: readonly AgentSession[]; selected: string | null } = { agents: [], selected: null };
 
-  toggle.addEventListener('click', () => { open = !open; apply(); });
+  toggle.addEventListener('click', () => {
+    open = !open;
+    apply();
+  });
 
   function apply(): void {
     toggle.setAttribute('aria-expanded', String(open));
@@ -28,7 +31,11 @@ export function mountAgentList(root: HTMLElement, onSelect: (id: string) => void
     render(agents, selectedId) {
       last = { agents, selected: selectedId };
       const s = summarize(agents);
-      toggle.querySelector<HTMLElement>('[data-summary-text]')!.textContent = summaryText(getLocale(), s.total, s.working);
+      toggle.querySelector<HTMLElement>('[data-summary-text]')!.textContent = summaryText(
+        getLocale(),
+        s.total,
+        s.working,
+      );
       toggle.setAttribute('aria-label', `${summaryText(getLocale(), s.total, s.working)}. ${t('summary.toggle')}`);
       waiting.hidden = s.waiting === 0;
       waiting.textContent = s.waiting ? t('summary.waiting', { n: s.waiting }) : '';
@@ -41,12 +48,24 @@ export function mountAgentList(root: HTMLElement, onSelect: (id: string) => void
         b.dataset['status'] = a.status;
         b.setAttribute('aria-pressed', String(a.id === selectedId));
         b.setAttribute('aria-label', t('list.select', { name: a.name }));
-        const nm = document.createElement('span'); nm.className = 'agent-name'; nm.textContent = a.name;
-        const role = document.createElement('span'); role.className = 'agent-role'; role.textContent = t(`role.${a.role}`) === `role.${a.role}` ? a.role : t(`role.${a.role}`);
-        const st = document.createElement('span'); st.className = 'agent-status'; st.textContent = statusLabel(a.status);
+        const nm = document.createElement('span');
+        nm.className = 'agent-name';
+        nm.textContent = a.name;
+        const role = document.createElement('span');
+        role.className = 'agent-role';
+        role.textContent = t(`role.${a.role}`) === `role.${a.role}` ? a.role : t(`role.${a.role}`);
+        const st = document.createElement('span');
+        st.className = 'agent-status';
+        st.textContent = statusLabel(a.status);
         b.append(nm, role, st);
-        const act = a.activity?.tool === STARTUP_PROMPT_TOOL ? t('activity.startup') : a.activity?.target ?? a.activity?.tool;
-        if (act) { const d = document.createElement('span'); d.className = 'agent-activity'; d.textContent = act; b.append(d); }
+        const act =
+          a.activity?.tool === STARTUP_PROMPT_TOOL ? t('activity.startup') : (a.activity?.target ?? a.activity?.tool);
+        if (act) {
+          const d = document.createElement('span');
+          d.className = 'agent-activity';
+          d.textContent = act;
+          b.append(d);
+        }
         b.addEventListener('click', () => onSelect(a.id));
         li.append(b);
         return li;

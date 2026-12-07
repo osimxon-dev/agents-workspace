@@ -45,7 +45,8 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
     const key = `${currentId}:${term.cols}x${term.rows}`;
     if (key === lastSize) return;
     lastSize = key;
-    if (term.cols >= 10 && term.rows >= 2) void bridge.invoke('terminal.resize', { id: currentId, cols: term.cols, rows: term.rows });
+    if (term.cols >= 10 && term.rows >= 2)
+      void bridge.invoke('terminal.resize', { id: currentId, cols: term.cols, rows: term.rows });
   };
 
   const ro = new ResizeObserver(() => syncSize());
@@ -56,21 +57,29 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
     hintEl.textContent = t('term.startupHint');
   };
 
-  closeBtn.addEventListener('click', () => { panel.open(null); onSelectNone(); });
+  closeBtn.addEventListener('click', () => {
+    panel.open(null);
+    onSelectNone();
+  });
   let onSelectNone = (): void => {};
 
   function ensureTerm(): Terminal {
     if (term) return term;
     term = new Terminal({
       fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--font-mono').trim() || 'monospace',
-      fontSize: 13, cursorBlink: true, scrollback: 5000, theme: colors(),
+      fontSize: 13,
+      cursorBlink: true,
+      scrollback: 5000,
+      theme: colors(),
       // Screen readers get the live text through xterm's accessibility tree.
       screenReaderMode: false,
     });
     fit = new FitAddon();
     term.loadAddon(fit);
     term.open(host);
-    term.onData((data) => { if (currentId) void bridge.invoke('terminal.input', { id: currentId, data }); });
+    term.onData((data) => {
+      if (currentId) void bridge.invoke('terminal.input', { id: currentId, data });
+    });
     return term;
   }
 
@@ -80,7 +89,12 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
       lastSize = '';
       errEl.hidden = true;
       hintEl.hidden = true;
-      if (!id) { root.hidden = true; pending = null; onLayoutChange(); return; }
+      if (!id) {
+        root.hidden = true;
+        pending = null;
+        onLayoutChange();
+        return;
+      }
       root.hidden = false;
       titleEl.textContent = `${t('term.title')} · ${title ?? ''}`;
       refreshButtons();
@@ -95,21 +109,32 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
           const queued = pending ?? [];
           pending = null;
           if (r.ok) x.write(r.data.data);
-          else { errEl.hidden = false; errEl.textContent = t('term.failed', { msg: errorText(r.error) }); }
+          else {
+            errEl.hidden = false;
+            errEl.textContent = t('term.failed', { msg: errorText(r.error) });
+          }
           for (const d of queued) x.write(d);
           x.focus();
         });
       });
     },
-    setTitle(title) { if (currentId) titleEl.textContent = `${t('term.title')} · ${title}`; },
-    setStartupHint(show) { hintEl.hidden = !show || !currentId; },
-    relabel() { refreshButtons(); },
+    setTitle(title) {
+      if (currentId) titleEl.textContent = `${t('term.title')} · ${title}`;
+    },
+    setStartupHint(show) {
+      hintEl.hidden = !show || !currentId;
+    },
+    relabel() {
+      refreshButtons();
+    },
     handleEvent(e) {
       if (e.type !== 'terminal.data' || e.payload.id !== currentId || !term) return;
       if (pending) pending.push(e.payload.data);
       else term.write(e.payload.data);
     },
-    onClose(cb) { onSelectNone = cb; },
+    onClose(cb) {
+      onSelectNone = cb;
+    },
   };
   return panel;
 }
