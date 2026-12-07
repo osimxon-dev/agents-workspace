@@ -55,3 +55,15 @@ Renderer uchun `setPermissionRequestHandler` bildirishnoma ruxsatini rad etishda
      Bir xil hodisa bitta ishchi uchun 30 soniyada bir martadan ko'p ko'rsatilmaydi; bildirishnoma bosilganda oyna ochiladi va fokusga chiqariladi.
 - **Qanday o'chiriladi:** yuqori o'ngdagi `⋯` menyusidagi «Bildirishnomalar» belgilash katakchasi orqali (`settings.set` → SQLite `settings` jadvalidagi `notifications` qiymati `false` ga saqlanadi).
 - **Ichida qanday ma'lumot bo'lmaydi:** matnda faqat ishchi nomi va qisqa sabab ko'rsatiladi (`uz` / `en` / `ru`). Buyruq matni, fayl yo'li, ruxsat tafsilotlari, chat xabari yoki tizim yo'llari bildirishnomaga kiritilmaydi.
+
+## Tashqi (terminal) sessiyalar (`apps/desktop/src/main/external/`)
+
+Terminalda ochilgan `claude` sessiyalari ofisda "tashqi" mehmon bo'lib ko'rinadi. Bu faqat ko'rsatish: AgentLounge ularni boshqarmaydi.
+
+- **Faqat o'qish.** `~/.claude/projects` (yoki `$CLAUDE_CONFIG_DIR/projects`) ichidagi `<uuid>.jsonl` fayllarining nomi va `mtime` vaqti o'qiladi. U yerga hech narsa yozilmaydi va hech narsa o'chirilmaydi.
+- **Mazmundan faqat `cwd`.** Har transkriptdan faqat yuqori darajadagi `cwd` maydoni olinadi. Uning uchun fayl boshidan, topilmasa oxiridan 64 KB gacha o'qiladi. Xabar matni, asbob natijasi va `summary`/sarlavha saqlanmaydi, hech qayerga uzatilmaydi (sarlavhani Claude suhbatdan yasaydi).
+- **Renderer faqat metadata oladi.** `guests.updated` hodisasida har mehmon uchun faqat `{ id, name, projectPath, lastActiveAt }` keladi. `guestSession` sxemasi `z.strictObject`: ortiqcha maydon qo'shilsa kontrakt testi yiqiladi.
+- **Tashqariga chiqmaydi.** Mehmonlar `AgentManager.list()`, `agents.snapshot`, jamoa chati va `team-mcp` ro'yxatiga kirmaydi. Shuning uchun ularning nomi va yo'li hech bir ishchi orqali Claude'ga (va Anthropic serverlariga) bormaydi. Bildirishnoma, jurnal yozuvi va tarmoq so'rovi ham yo'q.
+- **Boshqaruv yo'q.** Mehmon bosilganda faqat ma'lumot oynasi ochiladi: terminal, "To'xtatish", ruxsat yoki chat yo'q. Main'da mehmon id'si bilan ishlaydigan IPC buyruq ham yo'q.
+- **Dublikat yo'q.** AgentLounge o'zi ishga tushirgan sessiyalar `AgentManager.owns()` bilan chiqarib tashlanadi, ularning fayli ochilmaydi ham. Bunga jonli, bazada saqlangan va tugagan sessiyalar kiradi. Ishchi `/clear` qilganda hook xabar qilgan yangi `session_id` ham kiradi.
+- **Yangilanish.** Skan har 10 soniyada bir marta ishlaydi. Ildiz papka o'zgarsa (rekursiv bo'lmagan `fs.watch`), 1 soniyadan keyin bitta qo'shimcha skan bo'ladi. Ikki skan bir vaqtda ishlamaydi. Hodisa faqat ro'yxat o'zgarganda yuboriladi.

@@ -74,6 +74,7 @@ import {
   agentActivity,
   chatMessage,
   conflict,
+  guestSession,
   limitWindow,
   permissionAsk,
   planTask,
@@ -189,5 +190,23 @@ describe('agents schemas boundaries', () => {
     expect(agentCommands['chat.send'].input.safeParse({ text: '', mode: 'chat' }).success).toBe(false);
     expect(agentCommands['chat.history'].input.safeParse({ limit: 500 }).success).toBe(true);
     expect(agentCommands['chat.history'].input.safeParse({ limit: 501 }).success).toBe(false);
+  });
+});
+
+describe('guestSession (terminal sessions shown in the office)', () => {
+  const guest = { id: UUID_V4, name: 'site', projectPath: '/home/demo/site', lastActiveAt: TS };
+  it('holds metadata only: an extra field such as text or title is refused', () => {
+    expect(guestSession.safeParse(guest).success).toBe(true);
+    expect(Object.keys(guestSession.shape).sort()).toEqual(['id', 'lastActiveAt', 'name', 'projectPath']);
+    expect(guestSession.safeParse({ ...guest, text: 'hello' }).success).toBe(false);
+    expect(guestSession.safeParse({ ...guest, title: 'chat title' }).success).toBe(false);
+    expect(guestSession.safeParse({ ...guest, id: 'agent-1' }).success).toBe(false);
+    expect(guestSession.safeParse({ ...guest, name: '' }).success).toBe(false);
+  });
+  it('travels as one full list in guests.updated', () => {
+    const ev = { v: 1, seq: 3, ts: TS, type: 'guests.updated', payload: { guests: [guest] } };
+    expect(agentEvent.safeParse(ev).success).toBe(true);
+    expect(agentEvent.safeParse({ ...ev, payload: { guests: [] } }).success).toBe(true);
+    expect(agentEvent.safeParse({ ...ev, payload: { guests: [{ ...guest, lines: ['x'] }] } }).success).toBe(false);
   });
 });

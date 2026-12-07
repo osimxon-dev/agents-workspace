@@ -20,6 +20,22 @@ export interface DrawOptions {
   assets?: AssetPack | null;
   /** Darkness and light pools. On by default. */
   atmosphere?: boolean;
+  /** Ids of guests: terminal sessions AgentLounge only shows. Drawn see-through, with an "external" mark. */
+  guests?: ReadonlySet<string>;
+  /** The word under a guest's name ("external" in the user's language). */
+  guestLabel?: string;
+}
+
+/** How opaque a guest is (the desk stays solid; only the person is see-through). */
+export const GUEST_ALPHA = 0.5;
+
+/** The "external" mark: a 9x9 orange tag with an arrow pointing out (↗), drawn above the dark so it always shows. */
+function drawGuestMark(c: Ctx, x: number, y: number): void {
+  px(c, 'ink', x, y, 9, 9);
+  px(c, 'orange', x + 1, y + 1, 7, 7);
+  for (let i = 0; i < 4; i++) px(c, 'ink', x + 2 + i, y + 6 - i); // shaft
+  px(c, 'ink', x + 4, y + 2, 3, 1); // head
+  px(c, 'ink', x + 6, y + 2, 1, 3);
 }
 
 export function layoutFor(scene: Scene, width: number, height: number, dpr = 1): Layout {
@@ -189,6 +205,7 @@ export class OfficeRenderer {
     const byslot = new Map(scene.list().map((p) => [p.slot, p] as const));
     const bubbles: { kind: Bubble; x: number; y: number; frame: number }[] = [];
     const walkers: { p: Presence; x: number; y: number; dir: 'N' | 'S' | 'E' | 'W'; frame: number }[] = [];
+    const marks: { x: number; y: number }[] = [];
 
     for (const s of L.slots) {
       const p = byslot.get(s.index);
@@ -197,6 +214,11 @@ export class OfficeRenderer {
       c.save();
       c.translate(s.ox, s.oy);
       const look = p ? lookFor(p.agent.id) : undefined;
+      const guest = !!p && !!o.guests?.has(p.agent.id);
+      if (guest) {
+        drawDesk(c, { seated: false, now, still }); // the empty desk, solid
+        c.globalAlpha = GUEST_ALPHA; // then the guest over it: the desk lands on itself, the person shows through
+      }
       drawDesk(c, {
         ...(p ? { agent: p.agent, mark: roleMark(p.agent.role) } : {}),
         ...(look ? { look } : {}),
@@ -205,7 +227,9 @@ export class OfficeRenderer {
         now,
         still,
       });
+      c.globalAlpha = 1;
       c.restore();
+      if (guest && seated) marks.push({ x: s.ox, y: s.oy });
       if (p && seated) {
         const b = behaviorFor(p.agent.status);
         if (b.bubble)
@@ -226,11 +250,14 @@ export class OfficeRenderer {
     this.walkGlows = walkers.map((w) => ({ x: w.x, y: w.y - 14, r: 24, a: 0.85 }));
     for (const w of walkers) {
       const frame = still ? 0 : w.frame;
+      c.globalAlpha = o.guests?.has(w.p.agent.id) ? GUEST_ALPHA : 1;
       if (pack) drawSpriteWalker(c, pack, this.wardrobe.get(w.p.agent.id, w.p.agent.role), w.x, w.y, w.dir, frame);
       else drawWalker(c, lookFor(w.p.agent.id), roleMark(w.p.agent.role), w.x, w.y, w.dir, frame % 4);
     }
+    c.globalAlpha = 1;
     for (const b of bubbles) drawBubble(c, b.kind, b.x, b.y, b.frame);
     if (o.atmosphere !== false) this.atmosphere(c, L, scene, now, still);
+    for (const m of marks) drawGuestMark(c, m.x, m.y);
 
     // Scale up with whole pixels; the floor covers the whole canvas.
     main.save();
@@ -250,13 +277,14 @@ export class OfficeRenderer {
       if (!p || p.leavingAt !== undefined || scene.progress(p, now) < 1) continue;
       const lx = (s.ox + 24) * L.k;
       const ly = (s.oy + 42) * L.k;
+      const guest = !!o.guests?.has(p.agent.id);
       main.fillStyle = PAL.ink;
       main.fillText(p.agent.name, lx + 1, ly + 1);
-      main.fillStyle = PAL.white;
+      main.fillStyle = guest ? PAL.paper : PAL.white;
       main.fillText(p.agent.name, lx, ly);
-      const act = p.agent.activity?.target ?? p.agent.activity?.tool;
+      const act = guest ? o.guestLabel : (p.agent.activity?.target ?? p.agent.activity?.tool);
       if (act) {
-        main.fillStyle = PAL.paper;
+        main.fillStyle = guest ? PAL.orange : PAL.paper;
         let txt = act;
         const maxW = (s.w - 2) * L.k;
         while (txt.length > 3 && main.measureText(txt).width > maxW) txt = `…${txt.slice(-(txt.length - 2))}`;

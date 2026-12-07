@@ -1,6 +1,6 @@
 // Demo data for running the UI without Electron or a real claude (browser, screenshots, tests).
 // Shape follows docs/roadmap/00-yagona-reja.md §6. Used only when `window.agentlounge` is absent.
-import type { AgentSession, AgentStatus, PlanInfo } from '@agentlounge/shared';
+import type { AgentSession, AgentStatus, GuestSession, PlanInfo } from '@agentlounge/shared';
 import type { ChatMsg } from '../chat/chatModel';
 
 const at = '2026-12-02T10:00:00.000Z';
@@ -16,6 +16,11 @@ export const DEMO_AGENTS: AgentSession[] = [
   mk(54, 'Sara', 'backend', 'worker-3', 'reading', { activity: { tool: 'Read', target: 'server/db.ts' } }),
   mk(55, 'Dilya', 'reviewer', 'worker-4', 'idle'),
   mk(56, 'Omon', 'docs', 'worker-5', 'running', { activity: { tool: 'Bash', target: 'pnpm build' } }),
+];
+
+/** Terminal sessions seen by the demo office (`?guests=none` hides them). Times are relative, so "N min ago" reads right. */
+export const demoGuests = (now: number): GuestSession[] => [
+  { id: '7c2e9b14-5a3d-4f60-8e21-9d0c4b7a1e90', name: 'site', projectPath: '/home/demo/site', lastActiveAt: new Date(now - 2 * 60_000).toISOString() },
 ];
 
 type Step = { after: number; id: string; patch: Partial<AgentSession> };

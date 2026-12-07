@@ -1,6 +1,7 @@
 // Main process shell (CONTRACT §5). IPC handlers, storage and tools are added by 04.
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { AgentEvent } from '@agentlounge/shared';
 import { app, BrowserWindow, dialog, ipcMain, Notification, session, shell } from 'electron';
@@ -13,6 +14,8 @@ import { realExec, realReadGlobalSettings, runDoctor } from './doctor.js';
 import { recordSmokeEvent, recordSmokeHook, runChatSmoke, runReopenSmoke, runTeamSmoke } from './reopenSmoke.js';
 import { nodePtySpawn } from './agents/pty.js';
 import { LEGACY_USER_DATA_NAMES, applyLegacyEnv, migrateUserData } from './legacy.js';
+import { ExternalSessions } from './external/watch.js';
+import { claudeProjectsDir } from './external/scan.js';
 
 /** Old OLAM_* variables still work for one more version (AGENTLOUNGE_* wins). Must run before any variable is read. */
 applyLegacyEnv(process.env);
@@ -42,6 +45,7 @@ const migrated = (() => {
 })();
 
 let manager: AgentManager | null = null;
+let external: ExternalSessions | null = null;
 let store: SqliteStore | null = null;
 let logger: Logger | null = null;
 
@@ -164,11 +168,24 @@ void app.whenReady().then(async () => {
       return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
     },
   });
+  // Sessions started in a terminal, shown as guests. Read-only; the smoke tests that count events run without them.
+  if (!agentSmoke && !reopenSmoke) {
+    external = new ExternalSessions({
+      root: claudeProjectsDir(process.env, homedir()),
+      isOwn: (id) => m.owns(id),
+      onChange: (guests) => {
+        const event = m.guestsEvent(guests);
+        for (const w of BrowserWindow.getAllWindows()) broadcast(w.webContents)(event);
+      },
+    });
+    void external.start();
+  }
   const window = createWindow();
   // Every load (first start and every reload) gets the full list: live workers and the ones saved by the last run.
   window.webContents.on('did-finish-load', () => {
     const send = broadcast(window.webContents);
     send(m.snapshot());
+    if (external) send(m.guestsEvent(external.current()));
     const plan = m.currentPlan();
     if (plan) send(m.planEvent(plan));
     for (const e of m.pendingPermissionEvents()) send(e); // requests still waiting for an answer (page reload)
@@ -222,6 +239,7 @@ void app.whenReady().then(async () => {
 });
 
 app.on('before-quit', () => {
+  external?.dispose();
   void manager?.dispose();
   store?.close();
 });

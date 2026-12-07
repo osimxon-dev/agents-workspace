@@ -1,5 +1,5 @@
 // Agent list kept in step with main's events. Pure: no DOM, so it is unit tested.
-import type { AgentEvent, AgentSession, LimitWindow } from '@agentlounge/shared';
+import type { AgentEvent, AgentSession, GuestSession, LimitWindow } from '@agentlounge/shared';
 
 export interface PendingPermission {
   requestId: string;
@@ -25,6 +25,8 @@ export type Listener = () => void;
 
 export class AgentStore {
   private map = new Map<string, AgentSession>();
+  /** Terminal sessions (not started here): shown, never controlled. Kept apart so no worker action can reach them. */
+  private guestMap = new Map<string, GuestSession>();
   private taskMap = new Map<string, { id: string; title: string; status: string }>();
   private permMap = new Map<string, PendingPermission>();
   private usageBySession = new Map<string, UsageState>();
@@ -40,6 +42,12 @@ export class AgentStore {
   }
   get(id: string): AgentSession | undefined {
     return this.map.get(id);
+  }
+  guests(): GuestSession[] {
+    return [...this.guestMap.values()];
+  }
+  guest(id: string): GuestSession | undefined {
+    return this.guestMap.get(id);
   }
   tasks(): { id: string; title: string; status: string }[] {
     return [...this.taskMap.values()];
@@ -138,6 +146,9 @@ export class AgentStore {
       case 'file.changed':
       case 'conflict.detected':
         this.changeBump++;
+        break;
+      case 'guests.updated':
+        this.guestMap = new Map(e.payload.guests.filter((g) => !this.map.has(g.id)).map((g) => [g.id, g]));
         break;
       case 'task.updated':
         this.taskMap.set(e.payload.id, { id: e.payload.id, title: e.payload.title, status: e.payload.status });

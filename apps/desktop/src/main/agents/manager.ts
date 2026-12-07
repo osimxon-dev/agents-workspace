@@ -12,6 +12,7 @@ import {
   type AgentEvent,
   type AgentSession,
   type AgentStatus,
+  type GuestSession,
   type LimitWindow,
   type WorkerPermissionMode,
 } from '@agentlounge/shared';
@@ -196,6 +197,11 @@ export class AgentManager {
   private readonly pending = new Map<string, PendingPermission>();
   private changes: ChangeTracker | null = null;
   private readonly lastUsageKey = new Map<string, string>();
+  /**
+   * Other session ids our workers' hooks reported (a worker that ran `/clear` writes a new transcript under a new id,
+   * while its hooks still come to its own URL). Owned too, so such a transcript is never shown as a guest.
+   */
+  private readonly aliases = new Set<string>();
 
   private readonly t: typeof DEFAULT_TIMING;
   constructor(private readonly opts: ManagerOptions) {
@@ -317,6 +323,18 @@ export class AgentManager {
   /** Event for a plan the renderer may have missed (page reload). */
   planEvent(plan: NonNullable<ReturnType<TaskBoard['current']>>): AgentEvent {
     return this.build('plan.updated', plan);
+  }
+
+  /** Terminal sessions for the office (`guests.updated`). Never part of `list()`: the team tools and chat must not see them. */
+  guestsEvent(guests: GuestSession[]): AgentEvent {
+    return this.build('guests.updated', { guests });
+  }
+
+  /** True for every session AgentLounge started: live, saved, and ended ones still in the database. */
+  owns(sessionId: string): boolean {
+    return (
+      this.live.has(sessionId) || this.aliases.has(sessionId) || this.opts.store?.getSession(sessionId) !== undefined
+    );
   }
 
   doctorEvent(checks: { id: string; ok: boolean; detail: string }[]): AgentEvent {
@@ -735,6 +753,8 @@ export class AgentManager {
     this.opts.onHookRaw?.(sessionId, event, payload);
     const entry = this.live.get(sessionId);
     if (!entry || entry.removed) return {};
+    const reported = payload['session_id'];
+    if (typeof reported === 'string' && reported !== sessionId && reported.length <= 100) this.aliases.add(reported);
     if (event === 'StatusLine') {
       this.onStatusLine(entry, payload);
       return {};

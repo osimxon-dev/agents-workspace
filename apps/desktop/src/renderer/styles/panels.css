@@ -137,6 +137,20 @@ details > summary {
   padding: var(--space-2) var(--space-3);
   border-left: 2px solid var(--color-accent);
 }
+/* Guest view: facts only, long folder paths wrap. */
+.guest-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+.guest-facts dt {
+  color: var(--color-text-muted);
+}
+.guest-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 900px) {
   #panel {
     width: 100vw;
