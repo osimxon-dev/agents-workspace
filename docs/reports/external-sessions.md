@@ -53,7 +53,8 @@ Demak tashqi sessiyani ko'rsatadigan kod umuman yo'q edi: skaner yo'q, IPC hodis
   - `cwd` keshi faqat joriy mehmonlarni saqlaydi.
   - `dispose()` taymer va kuzatuvchini to'xtatadi.
 - **`manager.ts`.**
-  - `owns(id)`: jonli ishchi yoki bazadagi istalgan sessiya (`active = 0`, ya'ni tugaganlari ham).
+  - `owns(id)`: jonli ishchi, bazadagi istalgan sessiya (`active = 0`, ya'ni tugaganlari ham) yoki ishchi hook'i xabar qilgan boshqa `session_id` (taxallus).
+  - Taxallus nima uchun kerak: ishchi o'z terminalida `/clear` qilsa, Claude yangi `session_id` bilan yangi transkript ochadi, hook'lar esa ishchining eski URL'iga keladi (ichida yangi `session_id`). Hook payload'idagi `session_id` URL'dagidan farq qilsa, u xotirada "o'zimizniki" deb belgilanadi. Aks holda o'sha ishchi ofisda yana bir marta mehmon bo'lib chiqardi.
   - `guestsEvent(guests)`: hodisani yasaydi.
   - Mehmonlar `list()`ga qo'shilmaydi. `list()` ni jamoa chati va `team-mcp` ham o'qiydi; mehmonlar unga tushsa, nomlari Claude'ga borib qolardi.
 - **`index.ts`.** `ExternalSessions` ishga tushiriladi va `onChange` hamma oynalarga hodisa yuboradi. `did-finish-load` da snapshot'dan keyin joriy ro'yxat yuboriladi. `before-quit` da `dispose()` chaqiriladi. Haqiqiy `claude` ishlatadigan smoke rejimlarida (`AGENT_SMOKE`, `REOPEN/CHAT/TEAM_SMOKE`) mehmonlar o'chiq, chunki ular hodisalar sonini tekshiradi.
@@ -97,28 +98,29 @@ Demak tashqi sessiyani ko'rsatadigan kod umuman yo'q edi: skaner yo'q, IPC hodis
 
 ## Testlar
 
-Yangi: **18 ta unit test va 1 ta e2e test**. Hammasi vaqtinchalik papkada ishlaydi, haqiqiy `~/.claude` ga tegmaydi, `claude` ishga tushmaydi.
+Yangi: **19 ta unit test va 1 ta e2e test**. Hammasi vaqtinchalik papkada ishlaydi, haqiqiy `~/.claude` ga tegmaydi, `claude` ishga tushmaydi.
 
-`apps/desktop/test/external-sessions.test.ts`, 15 ta test:
+`apps/desktop/test/external-sessions.test.ts`, 16 ta test:
 
-| Talab                      | Test                                                                                                                                                                                                                            |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Faol va eskini ajratish    | `mtime` 1, 9 va 11 daqiqa (`utimes`, `now` qat'iy). 10 daqiqalik oynada 2 ta qoladi, 15 daqiqalikda 3 ta. Eng yangisi birinchi, `max` ishlaydi                                                                                  |
-| Dublikat filtri            | Haqiqiy `AgentManager` va SQLite bilan: jonli ishchi (`agent.spawn`, soxta pty), bazada tugagan ishchi (`active = 0`) va bitta terminal sessiyasi. Natijada faqat terminal sessiyasi qoladi                                     |
-| Mazmun qaytmasligi         | Transkriptda `summary`, foydalanuvchi xabari va `tool_result` ichida maxfiy belgi bor. Natija kalitlari aniq 4 ta, `guestSession` dan o'tadi. Na natijada, na `guestsEvent` hodisasida maxfiy belgi bor. `manager.list()` bo'sh |
-| Buzilgan `.jsonl`          | Bular sinaldi: JSON bo'lmagan satr, kesilgan satr, bo'sh fayl, ikkilik baytlar, `cwd` son yoki nisbiy yo'l, boshqaruv belgili `cwd`, massiv satr, 128 KB birinchi satr (`cwd` oxiridan topiladi). Hech biri xato tashlamaydi    |
-| Buzilgan `.jsonl` (davomi) | `<uuid>.jsonl` nomli papka, `agent-*.jsonl`, ildizdagi begona fayl o'tkazib yuboriladi                                                                                                                                          |
-| O'qib bo'lmaydigan fayl    | `chmod 000` bilan: xato tashlanmaydi, papka nomi bilan ko'rsatiladi (root uchun ikkala natija ham qabul)                                                                                                                        |
-| Papka yo'q                 | Natija `[]`                                                                                                                                                                                                                     |
-| `cwd` keshi                | Fayl bir marta ochiladi                                                                                                                                                                                                         |
-| `cwdFromLines`             | Faqat yuqori darajadagi absolyut `cwd` olinadi                                                                                                                                                                                  |
-| `claudeProjectsDir`        | `CLAUDE_CONFIG_DIR` faqat absolyut bo'lsa olinadi                                                                                                                                                                               |
-| Yangilanish (soxta taymer) | 9 999 ms da skan yo'q, 10 000 ms da bor. Ro'yxat o'zgarmasa hodisa yo'q. Oxirgi mehmon ketsa `[]` yuboriladi. `dispose` dan keyin 60 s da skan yo'q                                                                             |
-| Papka o'zgarishi           | Uchta o'zgarish 1 s ichida bitta skanga aylanadi. Papka yo'q paytida kuzatuvchi keyingi skanda ulanadi                                                                                                                          |
-| Bir vaqtda ikki skan yo'q  | Uch chaqiruv: bitta skan va keyin bitta qo'shimcha                                                                                                                                                                              |
-| Boshidan oxirigacha (main) | Vaqtinchalik papka, `ExternalSessions`, `guestsEvent`: hodisa kontraktdan o'tadi va maxfiy belgi yo'q                                                                                                                           |
-| Renderer store             | Mehmonlar `list()`/`get()` da yo'q, snapshot ularni o'chirmaydi, yangi ro'yxat eskisining o'rnini oladi, `stale` yo'q                                                                                                           |
-| Renderer matni             | "hozirgina", "3 daqiqa oldin", "3 min ago", "2 h ago", "3 мин назад", noto'g'ri sana uchun bo'sh satr, `HH:MM`                                                                                                                  |
+| Talab                         | Test                                                                                                                                                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Faol va eskini ajratish       | `mtime` 1, 9 va 11 daqiqa (`utimes`, `now` qat'iy). 10 daqiqalik oynada 2 ta qoladi, 15 daqiqalikda 3 ta. Eng yangisi birinchi, `max` ishlaydi                                                                                  |
+| Dublikat filtri               | Haqiqiy `AgentManager` va SQLite bilan: jonli ishchi (`agent.spawn`, soxta pty), bazada tugagan ishchi (`active = 0`) va bitta terminal sessiyasi. Natijada faqat terminal sessiyasi qoladi                                     |
+| `/clear` dan keyingi yangi id | Ishchiga `SessionStart` hook'i boshqa `session_id` bilan keladi (`source: clear`). Shundan keyin `owns(yangi id)` rost bo'ladi va skan o'sha transkriptni mehmon qilmaydi                                                       |
+| Mazmun qaytmasligi            | Transkriptda `summary`, foydalanuvchi xabari va `tool_result` ichida maxfiy belgi bor. Natija kalitlari aniq 4 ta, `guestSession` dan o'tadi. Na natijada, na `guestsEvent` hodisasida maxfiy belgi bor. `manager.list()` bo'sh |
+| Buzilgan `.jsonl`             | Bular sinaldi: JSON bo'lmagan satr, kesilgan satr, bo'sh fayl, ikkilik baytlar, `cwd` son yoki nisbiy yo'l, boshqaruv belgili `cwd`, massiv satr, 128 KB birinchi satr (`cwd` oxiridan topiladi). Hech biri xato tashlamaydi    |
+| Buzilgan `.jsonl` (davomi)    | `<uuid>.jsonl` nomli papka, `agent-*.jsonl`, ildizdagi begona fayl o'tkazib yuboriladi                                                                                                                                          |
+| O'qib bo'lmaydigan fayl       | `chmod 000` bilan: xato tashlanmaydi, papka nomi bilan ko'rsatiladi (root uchun ikkala natija ham qabul)                                                                                                                        |
+| Papka yo'q                    | Natija `[]`                                                                                                                                                                                                                     |
+| `cwd` keshi                   | Fayl bir marta ochiladi                                                                                                                                                                                                         |
+| `cwdFromLines`                | Faqat yuqori darajadagi absolyut `cwd` olinadi                                                                                                                                                                                  |
+| `claudeProjectsDir`           | `CLAUDE_CONFIG_DIR` faqat absolyut bo'lsa olinadi                                                                                                                                                                               |
+| Yangilanish (soxta taymer)    | 9 999 ms da skan yo'q, 10 000 ms da bor. Ro'yxat o'zgarmasa hodisa yo'q. Oxirgi mehmon ketsa `[]` yuboriladi. `dispose` dan keyin 60 s da skan yo'q                                                                             |
+| Papka o'zgarishi              | Uchta o'zgarish 1 s ichida bitta skanga aylanadi. Papka yo'q paytida kuzatuvchi keyingi skanda ulanadi                                                                                                                          |
+| Bir vaqtda ikki skan yo'q     | Uch chaqiruv: bitta skan va keyin bitta qo'shimcha                                                                                                                                                                              |
+| Boshidan oxirigacha (main)    | Vaqtinchalik papka, `ExternalSessions`, `guestsEvent`: hodisa kontraktdan o'tadi va maxfiy belgi yo'q                                                                                                                           |
+| Renderer store                | Mehmonlar `list()`/`get()` da yo'q, snapshot ularni o'chirmaydi, yangi ro'yxat eskisining o'rnini oladi, `stale` yo'q                                                                                                           |
+| Renderer matni                | "hozirgina", "3 daqiqa oldin", "3 min ago", "2 h ago", "3 мин назад", noto'g'ri sana uchun bo'sh satr, `HH:MM`                                                                                                                  |
 
 Boshqa yangi testlar:
 
@@ -141,12 +143,12 @@ Boshqa yangi testlar:
 | `git fetch && git merge origin/main` | `Already up to date.` (`3bfdba5`)                                                                                                                                                       |
 | `pnpm install --frozen-lockfile`     | exit 0                                                                                                                                                                                  |
 | `pnpm typecheck`                     | exit 0 (6 ta paket, `e2e` ham)                                                                                                                                                          |
-| `pnpm test`                          | exit 0. worker 125/125, shared 87/87, tokens 5/5, world 59/59, desktop 231 o'tdi va 2 tasi o'tkazib yuborildi (`real.test.ts`, `AGENTLOUNGE_REAL=1` siz). Jami **507 o'tdi, 0 yiqildi** |
+| `pnpm test`                          | exit 0. worker 125/125, shared 87/87, tokens 5/5, world 59/59, desktop 232 o'tdi va 2 tasi o'tkazib yuborildi (`real.test.ts`, `AGENTLOUNGE_REAL=1` siz). Jami **508 o'tdi, 0 yiqildi** |
 | `pnpm build`                         | exit 0                                                                                                                                                                                  |
 | `pnpm lint`                          | exit 0 (`--max-warnings=0`)                                                                                                                                                             |
 | `pnpm knip`                          | exit 0                                                                                                                                                                                  |
 | `pnpm format:check`                  | exit 0                                                                                                                                                                                  |
-| `pnpm e2e`                           | exit 0, **14/14** (yangi `guests.spec.ts` 12.5 s; Xvfb yo'q edi, oynalar ish stolida qisqa ochilib yopildi)                                                                             |
+| `pnpm e2e`                           | exit 0, **14/14** (yangi `guests.spec.ts` 12.2 s; Xvfb yo'q edi, oynalar ish stolida qisqa ochilib yopildi)                                                                             |
 
 ### Haqiqiy `~/.claude/projects` da faqat o'qib sinash
 
@@ -181,6 +183,7 @@ Skrinshotlar demo rejimda olindi: yig'ilgan renderer, headless Chrome, `?still`,
   - Terminalda ochiq, lekin 10 daqiqa yozilmagan sessiya ofisdan chiqib ketadi.
   - Yopilgan sessiya esa oxirgi yozuvdan keyin 10 daqiqagacha ko'rinib turadi.
   - Jarayon tirikligi tekshirilmaydi: bu `ps` ni o'qishni talab qiladi, u ham boshqa birovning jarayonlariga qarash bo'lardi.
+- **`/clear` taxalluslari faqat xotirada saqlanadi.** Ilova qayta ochilsa, ishchi asl id bilan davom etadi. Lekin `/clear` dan keyingi eski transkript, agar oxirgi 10 daqiqada yozilgan bo'lsa, shu 10 daqiqa ichida mehmon bo'lib ko'rinishi mumkin. Bu haqiqiy `claude` bilan sinalmadi. `session_id` maydoni hook payload'ida borligi oldingi spike'larda yozib olingan (`runtime-open-questions.md`, `runtime-next.md` B7).
 - **Mehmonlar 8 tadan ko'p bo'lsa, eskilari ko'rsatilmaydi.**
 - **Mehmonni o'chirib qo'yadigan sozlama yo'q.** Vazifada so'ralmagan. Kerak bo'lsa, keyingi PR'da "⋯" menyusiga qo'shish mumkin.
 - **Ofisdagi mehmon kanvasda tanlangan holatda belgilanmaydi.** Ma'lumot oynasi modal bo'lgani uchun bu kerak bo'lmadi.

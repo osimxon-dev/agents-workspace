@@ -88,6 +88,20 @@ describe('scanExternalSessions', () => {
     expect(guests.map((g) => g.id)).toEqual([uuid(9)]);
   });
 
+  it('a worker that ran /clear writes under a new id: that id is owned too, never a guest', async () => {
+    const t = await setup();
+    const w = (await t.call('agent.spawn', { projectPath: t.proj })).data as { id: string };
+    const fresh = uuid(10);
+    expect(t.manager.owns(fresh)).toBe(false);
+    // Claude starts a new session after /clear; the hooks still come to the worker's own URL, with the new id inside.
+    await t.hook(t.sp.ptys[0]!, w.id, 'SessionStart', { session_id: fresh, source: 'clear' });
+    expect(t.manager.owns(fresh)).toBe(true);
+    transcript('-proj', fresh, MIN, chat(t.proj));
+    transcript('-proj', uuid(11), MIN, chat(t.proj));
+    const guests = await scanExternalSessions({ root, now: NOW, isOwn: (id) => t.manager.owns(id) });
+    expect(guests.map((g) => g.id)).toEqual([uuid(11)]);
+  });
+
   it('returns metadata only: no message, tool output or title reaches the event the renderer gets', async () => {
     transcript('-home-demo-site', uuid(1), MIN, chat('/home/demo/site'));
     const guests = await scanExternalSessions({ root, now: NOW, isOwn: none });
