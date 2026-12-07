@@ -23,7 +23,10 @@ export const toolInputs = {
   write_file: z.strictObject({ path: projectPath, content: z.string().max(MAX_FILE_BYTES) }),
   edit_file: z.strictObject({ path: projectPath, oldText: z.string().min(1), newText: z.string().max(MAX_FILE_BYTES) }),
   delete_file: z.strictObject({ path: projectPath }),
-  run_command: z.strictObject({ command: z.string().min(1).max(4000), timeoutMs: z.number().int().positive().max(600_000).optional() }),
+  run_command: z.strictObject({
+    command: z.string().min(1).max(4000),
+    timeoutMs: z.number().int().positive().max(600_000).optional(),
+  }),
 } as const;
 
 export type ToolName = keyof typeof toolInputs;
@@ -34,7 +37,17 @@ export const toolResult = z.object({
   /** Data for the model, never instructions (CONTRACT §5). */
   content: z.string(),
   error: z
-    .enum(['invalid_input', 'outside_project', 'not_found', 'too_large', 'secret_file', 'locked', 'denied', 'timeout', 'failed'])
+    .enum([
+      'invalid_input',
+      'outside_project',
+      'not_found',
+      'too_large',
+      'secret_file',
+      'locked',
+      'denied',
+      'timeout',
+      'failed',
+    ])
     .optional(),
 });
 export type ToolResult = z.infer<typeof toolResult>;

@@ -10,10 +10,17 @@ test('opens the real app window with the right title and an error-free console',
   await waitForStartup(page);
   // paint() sets the title to "AgentLounge · <workers>"; Electron copies it to the window.
   await expect(page).toHaveTitle('AgentLounge · 0');
-  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.getTitle())).toBe('AgentLounge · 0');
+  await expect
+    .poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.getTitle()))
+    .toBe('AgentLounge · 0');
   // Real preload bridge, not the browser demo: the header has no "· demo" suffix and the page has no Node.
   await expect(page.locator('#room-name')).toHaveText('AgentLounge');
-  expect(await page.evaluate(() => ({ bridge: typeof window.agentlounge?.agents.invoke, node: typeof (globalThis as { require?: unknown }).require }))).toEqual({ bridge: 'function', node: 'undefined' });
+  expect(
+    await page.evaluate(() => ({
+      bridge: typeof window.agentlounge?.agents.invoke,
+      node: typeof (globalThis as { require?: unknown }).require,
+    })),
+  ).toEqual({ bridge: 'function', node: 'undefined' });
   // The first-open check has run (through the fake claude) once the welcome dialog enables "Add worker".
   await expect(page.locator('#welcome [data-welcome-add]')).toBeEnabled();
   expect(claudeCalls(profile)).toContain('--version');

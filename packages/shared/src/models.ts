@@ -8,13 +8,35 @@ export const locale = z.enum(['uz', 'en', 'ru']);
 export const providerKind = z.enum(['ollama', 'anthropic']);
 export const botStatus = z.enum(['idle', 'thinking', 'talking', 'working', 'reviewing', 'blocked']);
 export const messageKind = z.enum([
-  'chat', 'command', 'plan', 'claim', 'question', 'result', 'review', 'voice_transcript', 'system',
+  'chat',
+  'command',
+  'plan',
+  'claim',
+  'question',
+  'result',
+  'review',
+  'voice_transcript',
+  'system',
 ]);
 export const runStatus = z.enum([
-  'planning', 'awaiting_approval', 'running', 'summarizing', 'done', 'paused', 'failed', 'cancelled',
+  'planning',
+  'awaiting_approval',
+  'running',
+  'summarizing',
+  'done',
+  'paused',
+  'failed',
+  'cancelled',
 ]);
 export const taskStatus = z.enum([
-  'proposed', 'claimed', 'running', 'review', 'done', 'failed', 'blocked', 'cancelled',
+  'proposed',
+  'claimed',
+  'running',
+  'review',
+  'done',
+  'failed',
+  'blocked',
+  'cancelled',
 ]);
 
 export const room = z.object({

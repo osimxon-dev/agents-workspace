@@ -6,20 +6,20 @@ If workers fail to start or behave unexpectedly, open **System check** and check
 
 Open Menu (**⋯**) → **Check**. Six checks are run:
 
-| Check | What it verifies | If it fails |
-|---|---|---|
-| **Claude installed** | `claude --version` | Install from `claude.com/claude-code` and check `PATH` |
-| **Claude signed in** | `claude auth status` (`loggedIn`) | Run `claude` in a regular terminal and sign in |
-| **pnpm installed** | `pnpm --version` | Only needed for building from source; a failure is normal for end users |
-| **AgentLounge hooks work** | Local `127.0.0.1` hook probe | Restart the app |
-| **Terminal module (node-pty)** | Spawns a tiny PTY process | Package may be corrupted: re-download the AppImage |
-| **Global hooks** | Counts hook types in `~/.claude/settings.json` | Click **What is this?** — blocking global hooks can slow workers down; AgentLounge never modifies them |
+| Check                          | What it verifies                               | If it fails                                                                                            |
+| ------------------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Claude installed**           | `claude --version`                             | Install from `claude.com/claude-code` and check `PATH`                                                 |
+| **Claude signed in**           | `claude auth status` (`loggedIn`)              | Run `claude` in a regular terminal and sign in                                                         |
+| **pnpm installed**             | `pnpm --version`                               | Only needed for building from source; a failure is normal for end users                                |
+| **AgentLounge hooks work**     | Local `127.0.0.1` hook probe                   | Restart the app                                                                                        |
+| **Terminal module (node-pty)** | Spawns a tiny PTY process                      | Package may be corrupted: re-download the AppImage                                                     |
+| **Global hooks**               | Counts hook types in `~/.claude/settings.json` | Click **What is this?** — blocking global hooks can slow workers down; AgentLounge never modifies them |
 
 Expand **Technical detail** under any check to inspect raw diagnostic output.
 
 ## Error Log
 
-- Click **Open log** inside the Check panel to reveal `~/.config/@agentlounge/desktop/logs/agentlounge.log` in your file manager. *(Note: opening the external file manager via this button was not automated in tests.)*
+- Click **Open log** inside the Check panel to reveal `~/.config/@agentlounge/desktop/logs/agentlounge.log` in your file manager. _(Note: opening the external file manager via this button was not automated in tests.)_
 - Logs contain short JSON lines with sensitive values masked (`redact`); chat text, file contents, tokens, and emails are never written.
 
 ## Common Errors

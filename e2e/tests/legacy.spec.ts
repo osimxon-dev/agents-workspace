@@ -7,10 +7,17 @@ import type { Page } from '@playwright/test';
 
 /** Leaves only the given keys in the page's browser storage, as an install from before the rename would have them. */
 async function seedStorage(page: Page, keys: Record<string, string>): Promise<void> {
-  await page.evaluate((k) => { localStorage.clear(); for (const [key, v] of Object.entries(k)) localStorage.setItem(key, v); }, keys);
+  await page.evaluate((k) => {
+    localStorage.clear();
+    for (const [key, v] of Object.entries(k)) localStorage.setItem(key, v);
+  }, keys);
 }
 
-test('olam.* settings in browser storage are copied to agentlounge.* and used on the next start', async ({ launch, close, profile }) => {
+test('olam.* settings in browser storage are copied to agentlounge.* and used on the next start', async ({
+  launch,
+  close,
+  profile,
+}) => {
   const project = join(profile.root, 'old-project');
   mkdirSync(project);
   const first = await launch();
@@ -35,7 +42,10 @@ test('olam.* settings in browser storage are copied to agentlounge.* and used on
   await expect(page.locator('#add-folder')).toHaveValue(project);
 });
 
-test('an agentlounge.* value that already exists is not overwritten by the old olam.* one', async ({ launch, close }) => {
+test('an agentlounge.* value that already exists is not overwritten by the old olam.* one', async ({
+  launch,
+  close,
+}) => {
   const first = await launch();
   await expect(first.page.locator('#welcome')).toHaveAttribute('open', '');
   await seedStorage(first.page, { 'olam.locale': 'en', 'agentlounge.locale': 'ru', 'olam.welcomed': '1' });

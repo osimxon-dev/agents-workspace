@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { runStatus, taskStatus } from '../src/models.js';
 import {
-  RUN_MOVES, TASK_MOVES, TERMINAL_RUN, TERMINAL_TASK, canTransitionRun, canTransitionTask,
+  RUN_MOVES,
+  TASK_MOVES,
+  TERMINAL_RUN,
+  TERMINAL_TASK,
+  canTransitionRun,
+  canTransitionTask,
 } from '../src/state.js';
 
 describe('run state machine', () => {

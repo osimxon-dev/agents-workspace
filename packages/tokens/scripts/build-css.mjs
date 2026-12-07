@@ -5,8 +5,7 @@ import * as t from '../src/index.ts';
 const out = new URL('../src/tokens.css', import.meta.url);
 
 // Space keys are plain numbers: `--space-1`, so only names are kebab-cased.
-const decl = (prefix, obj) =>
-  Object.entries(obj).map(([k, v]) => `  --${prefix}-${t.kebab(k)}: ${v};`);
+const decl = (prefix, obj) => Object.entries(obj).map(([k, v]) => `  --${prefix}-${t.kebab(k)}: ${v};`);
 
 const block = (selector, lines) => `${selector} {\n${lines.join('\n')}\n}\n`;
 const colors = (theme, scheme) => [`  color-scheme: ${scheme};`, ...decl('color', theme)];

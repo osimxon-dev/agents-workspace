@@ -17,6 +17,7 @@ Har bir ishchi haqiqiy interaktiv `claude` terminalida (PTY) ishlaydi.
 ## Boshlang'ich savol izohi (papkaga ishonch)
 
 Claude yangi papkani birinchi marta ochganda ishga tushishdan oldin **"Do you trust this folder?"** (yoki toza profilda mavzu/kirish) savolini beradi. Bu paytda Claude hech qanday hook yubormaydi.
+
 - Agar 8 soniya ichida sessiya boshlanmasa, AgentLounge terminal tepasida sariq/ogohlantirish izohi chiqaradi: terminalni bosing, **`↑`/`↓`** bilan tanlang va **`Enter`** bosing.
 - **Muhim:** papkaga ishonch oynasida sukut bo'yicha **"No, exit"** tanlangan bo'ladi — shunchaki `Enter` bossangiz ishchi yopilib ketadi. Avval **`↓`** (Pastga) tugmasini bosib **"Yes, I trust this folder"** ni tanlang, keyin `Enter` bosing.
-- *(Eslatma: papkaga ishonch dialogi haqiqiy AppImage'da tekshirilgan; toza HOME dagi birinchi-ishga-tushirish mavzu ekrani esa faqat unit/release sinovida ko'rilgan.)*
+- _(Eslatma: papkaga ishonch dialogi haqiqiy AppImage'da tekshirilgan; toza HOME dagi birinchi-ishga-tushirish mavzu ekrani esa faqat unit/release sinovida ko'rilgan.)_

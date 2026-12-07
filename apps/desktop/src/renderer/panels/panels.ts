@@ -20,7 +20,12 @@ export interface Panels {
   current(): PanelKind | null;
 }
 
-export function createPanels(dlg: HTMLDialogElement, bridge: Bridge, store: AgentStore, nameOf: (id: string) => string): Panels {
+export function createPanels(
+  dlg: HTMLDialogElement,
+  bridge: Bridge,
+  store: AgentStore,
+  nameOf: (id: string) => string,
+): Panels {
   const title = dlg.querySelector<HTMLElement>('[data-panel-title]')!;
   const body = dlg.querySelector<HTMLElement>('[data-panel-body]')!;
   const closeBtn = dlg.querySelector<HTMLButtonElement>('[data-panel-close]')!;
@@ -31,8 +36,12 @@ export function createPanels(dlg: HTMLDialogElement, bridge: Bridge, store: Agen
   const doctor = createDoctorView(ctx);
 
   closeBtn.addEventListener('click', () => api.close());
-  dlg.addEventListener('close', () => { kind = null; });
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) api.close(); });
+  dlg.addEventListener('close', () => {
+    kind = null;
+  });
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) api.close();
+  });
 
   function render(): void {
     closeBtn.setAttribute('aria-label', t('panel.close'));
@@ -51,12 +60,17 @@ export function createPanels(dlg: HTMLDialogElement, bridge: Bridge, store: Agen
       if (k === 'doctor') doctor.open();
       render();
     },
-    close() { if (dlg.open) dlg.close(); kind = null; },
+    close() {
+      if (dlg.open) dlg.close();
+      kind = null;
+    },
     refresh() {
       if (kind === 'permissions') render();
       if (kind === 'changes') changes.refresh();
     },
-    relabel() { if (kind) render(); },
+    relabel() {
+      if (kind) render();
+    },
     current: () => kind,
   };
   return api;

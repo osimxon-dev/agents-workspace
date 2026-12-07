@@ -20,4 +20,4 @@ AgentLounge ishchilar loyiha fayllariga kiritgan tahrirlarni kuzatib boradi va x
 - Tasdiq oynasida aniq nima bo'lishi yoziladi: yangi yaratilgan fayl o'chiriladi, tahrirlangan faylda esa nechta qator o'chib nechta qator qaytishi ko'rsatiladi.
 - Agar ishchining oxirgi tahriridan keyin siz yoki boshqa ishchi faylni o'zgartirgan bo'lsangiz, fayl **Keyin kimdir oʻzgartirgan** belgisi bilan himoyalanadi va qaytarilmaydi — faqat tasdiq oynasida **Majburan qaytarish** katagini belgilasangizgina ustidan yoziladi.
 
-*(Eslatma: hisobotlarda `Write` bilan yaratilgan faylni qaytarish `real.test.ts` da sinalgan; `Edit` va GUI oynasi orqali qaytarish demo/unit testlarda tekshirilgan.)*
+_(Eslatma: hisobotlarda `Write` bilan yaratilgan faylni qaytarish `real.test.ts` da sinalgan; `Edit` va GUI oynasi orqali qaytarish demo/unit testlarda tekshirilgan.)_

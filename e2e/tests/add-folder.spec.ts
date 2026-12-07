@@ -18,7 +18,10 @@ test('an empty folder field shows "enter a folder" and adds nothing', async ({ l
   await expect(dlg).toHaveAttribute('open', '');
 });
 
-test('a folder that does not exist, or a file, shows the "folder not found" error with its path', async ({ launch, profile }) => {
+test('a folder that does not exist, or a file, shows the "folder not found" error with its path', async ({
+  launch,
+  profile,
+}) => {
   const { page } = await launch();
   await dismissWelcome(page);
   await page.locator('#btn-add').click();
@@ -32,7 +35,9 @@ test('a folder that does not exist, or a file, shows the "folder not found" erro
     await page.locator('#add-folder').fill(path);
     await dlg.locator('button[type=submit]').click();
     // main answers folder_not_found with the full path; the form shows it in the user's language.
-    await expect(error).toHaveText(tr('uz', 'add.errorSpawn', { msg: tr('uz', 'err.folder_not_found', { detail: path }) }));
+    await expect(error).toHaveText(
+      tr('uz', 'add.errorSpawn', { msg: tr('uz', 'err.folder_not_found', { detail: path }) }),
+    );
     await expect(error).toBeVisible();
     await expect(dlg).toHaveAttribute('open', '');
     // The submit button is usable again for a corrected path.

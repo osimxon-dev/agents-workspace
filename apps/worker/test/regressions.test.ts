@@ -79,7 +79,10 @@ describe('cut-off replies', () => {
     const t = setup({
       script: (c) =>
         c.stage === 'task' && c.request.messages.length === 1
-          ? { ...tools(call('write_artifact', { name: 'a.html', mime: 'text/html', content: '<h1>' })), stopReason: 'max_tokens' as const }
+          ? {
+              ...tools(call('write_artifact', { name: 'a.html', mime: 'text/html', content: '<h1>' })),
+              stopReason: 'max_tokens' as const,
+            }
           : undefined,
     });
     await t.run();
@@ -98,8 +101,16 @@ describe('accounting', () => {
   it('counts the declined attempt when a fallback model answered', () => {
     const tokens = { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
     const message = {
-      content: [], model: 'claude-opus-4-8', stop_reason: 'end_turn',
-      usage: { ...tokens, iterations: [{ type: 'message', ...tokens }, { type: 'fallback_message', ...tokens }] },
+      content: [],
+      model: 'claude-opus-4-8',
+      stop_reason: 'end_turn',
+      usage: {
+        ...tokens,
+        iterations: [
+          { type: 'message', ...tokens },
+          { type: 'fallback_message', ...tokens },
+        ],
+      },
     };
     expect(toResponse(message as never).usage).toMatchObject({ inputTokens: 20, outputTokens: 10 });
   });
@@ -107,10 +118,12 @@ describe('accounting', () => {
 
 describe('cancel written by another worker', () => {
   it('lets no further call start, even before the watchdog ticks', async () => {
-    let cancel: () => Promise<void>;
-    const t = setup({ watchdogMs: 60_000, script: async (c) => (c.stage === 'plan' ? (await cancel(), undefined) : undefined) });
+    const t = setup({
+      watchdogMs: 60_000,
+      script: async (c) => (c.stage === 'plan' ? (await cancel(), undefined) : undefined),
+    });
     const run = t.db.addCommand('x');
-    cancel = () => t.worker().handle('run.cancel', { runId: run.id });
+    const cancel: () => Promise<void> = () => t.worker().handle('run.cancel', { runId: run.id });
     await t.main.handle('run.start', { runId: run.id });
     expect(t.llm.calls.map((c) => c.stage)).toEqual(['plan']);
     expect(t.db.runs.get(run.id)!.status).toBe('cancelled');
@@ -137,7 +150,15 @@ const reply = (text: string) =>
   sse([
     {
       type: 'message_start',
-      message: { id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-sonnet-5-5', content: [], stop_reason: null, usage: { input_tokens: 11, output_tokens: 0 } },
+      message: {
+        id: 'msg_1',
+        type: 'message',
+        role: 'assistant',
+        model: 'claude-sonnet-5-5',
+        content: [],
+        stop_reason: null,
+        usage: { input_tokens: 11, output_tokens: 0 },
+      },
     },
     { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
     { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } },
@@ -149,8 +170,12 @@ const reply = (text: string) =>
 /** The real SDK against canned HTTP. No network. */
 describe('adapter over the SDK', () => {
   const request = {
-    model: 'claude-sonnet-5-5', system: ['s'], messages: [{ role: 'user' as const, text: 'x' }],
-    maxTokens: 100, effort: 'low' as const, schema: z.object({ a: z.number() }),
+    model: 'claude-sonnet-5-5',
+    system: ['s'],
+    messages: [{ role: 'user' as const, text: 'x' }],
+    maxTokens: 100,
+    effort: 'low' as const,
+    schema: z.object({ a: z.number() }),
   };
   const provider = (fetch: typeof globalThis.fetch) => createAnthropicProvider('test-key', { fetch });
 

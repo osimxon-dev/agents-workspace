@@ -47,15 +47,15 @@ flowchart LR
 
 ## Bo'limlar ro'yxati
 
-| Hujjat | Mazmuni |
-|---|---|
-| [processes.md](processes.md) | Electron main, preload, renderer, `node-pty` va `ptyhost` tarixi, `claude` CLI va `team-mcp.cjs` jarayonlari |
-| [ipc.md](ipc.md) | Main ↔ renderer hodisalari, buyruqlari, `zod` sxemalari va `packages/shared` shartnomasi |
-| [hooks.md](hooks.md) | Claude Code hook'lari → agent holatlari jadvali, `127.0.0.1` server, token, `StatusLine` va `PermissionRequest` |
-| [team-chat.md](team-chat.md) | MCP `team` serveri, reja va vazifa holatlari, botdan botga chegaralar va ma'lumot/ko'rsatma chegarasi |
-| [storage.md](storage.md) | `node:sqlite` jadvallari, `<userData>` fayllari, jurnal va eski "Olam" profilini ko'chirish |
-| [security.md](security.md) | CSP, sandbox/preload chegarasi, `default` ruxsat rejimi, tarmoq va imlo tekshiruvi, maxfiylik |
-| [packaging.md](packaging.md) | Linux AppImage, `asarUnpack`, `node-pty` qayta yig'ish va GitHub Actions reliz jarayoni |
+| Hujjat                       | Mazmuni                                                                                                         |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [processes.md](processes.md) | Electron main, preload, renderer, `node-pty` va `ptyhost` tarixi, `claude` CLI va `team-mcp.cjs` jarayonlari    |
+| [ipc.md](ipc.md)             | Main ↔ renderer hodisalari, buyruqlari, `zod` sxemalari va `packages/shared` shartnomasi                        |
+| [hooks.md](hooks.md)         | Claude Code hook'lari → agent holatlari jadvali, `127.0.0.1` server, token, `StatusLine` va `PermissionRequest` |
+| [team-chat.md](team-chat.md) | MCP `team` serveri, reja va vazifa holatlari, botdan botga chegaralar va ma'lumot/ko'rsatma chegarasi           |
+| [storage.md](storage.md)     | `node:sqlite` jadvallari, `<userData>` fayllari, jurnal va eski "Olam" profilini ko'chirish                     |
+| [security.md](security.md)   | CSP, sandbox/preload chegarasi, `default` ruxsat rejimi, tarmoq va imlo tekshiruvi, maxfiylik                   |
+| [packaging.md](packaging.md) | Linux AppImage, `asarUnpack`, `node-pty` qayta yig'ish va GitHub Actions reliz jarayoni                         |
 
 ## Asosiy paketlar va papkalar
 

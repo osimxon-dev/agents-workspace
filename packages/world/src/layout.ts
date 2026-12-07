@@ -11,26 +11,43 @@ export const DESK_W = 40;
 
 export interface Slot {
   index: number;
-  row: number; col: number;
+  row: number;
+  col: number;
   /** Cell rectangle in logical pixels. */
-  x: number; y: number; w: number; h: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
   /** Where the 40x40 desk art starts. */
-  ox: number; oy: number;
+  ox: number;
+  oy: number;
   /** Seated feet position and the row corridor used to walk in, in logical pixels. */
-  seatX: number; seatY: number; corridorY: number;
+  seatX: number;
+  seatY: number;
+  corridorY: number;
   /** Centre of the cell in CSS px (for hit testing). */
-  cx: number; cy: number;
+  cx: number;
+  cy: number;
 }
 
-export interface Zone { x: number; y: number; w: number; h: number }
+export interface Zone {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 export interface Layout {
   /** CSS size of the canvas. */
-  width: number; height: number; dpr: number;
+  width: number;
+  height: number;
+  dpr: number;
   /** Device pixels per logical pixel (integer). */
   k: number;
-  lw: number; lh: number;
-  cols: number; rows: number;
+  lw: number;
+  lh: number;
+  cols: number;
+  rows: number;
   slots: Slot[];
   /** Right-hand common zone (meeting table, coffee, lounge), without the corridor. */
   zone: Zone;
@@ -41,7 +58,9 @@ export interface Layout {
   door: { x: number; y: number };
 }
 
-function zoneWidth(lw: number): number { return lw >= 300 ? 96 : lw >= 220 ? 82 : 66; }
+function zoneWidth(lw: number): number {
+  return lw >= 300 ? 96 : lw >= 220 ? 82 : 66;
+}
 
 function fits(lw: number, lh: number, n: number): { cols: number; rows: number } | null {
   const cols = Math.floor((lw - zoneWidth(lw) - 2 * MARGIN) / CELL_W);
@@ -58,7 +77,11 @@ export function computeLayout(width: number, height: number, slotCount: number, 
   let grid = { cols: 1, rows: Math.max(MIN_ROWS, n) };
   for (let c = 8; c >= 1; c--) {
     const f = fits(Math.ceil(devW / c), Math.ceil(devH / c), n);
-    if (f) { k = c; grid = f; break; }
+    if (f) {
+      k = c;
+      grid = f;
+      break;
+    }
   }
   const lw = Math.ceil(devW / k);
   const lh = Math.ceil(devH / k);
@@ -77,16 +100,36 @@ export function computeLayout(width: number, height: number, slotCount: number, 
     const ox = x + (row % 2 === 1 ? slack : Math.floor(slack / 4));
     const oy = y + 2;
     slots.push({
-      index: i, row, col, x, y, w: cellW, h: cellH, ox, oy,
-      seatX: ox + 9, seatY: oy + 37, corridorY: oy + 41,
-      cx: ((x + cellW / 2) * k) / dpr, cy: ((y + cellH / 2) * k) / dpr,
+      index: i,
+      row,
+      col,
+      x,
+      y,
+      w: cellW,
+      h: cellH,
+      ox,
+      oy,
+      seatX: ox + 9,
+      seatY: oy + 37,
+      corridorY: oy + 41,
+      cx: ((x + cellW / 2) * k) / dpr,
+      cy: ((y + cellH / 2) * k) / dpr,
     });
   }
   const zx = lw - zw;
   const bandY = WALL_H + 2 + grid.rows * cellH + 2;
   const band = lh - bandY >= 44 ? { x: MARGIN, y: bandY, w: zx - 2 * MARGIN, h: lh - bandY } : null;
   return {
-    width, height, dpr, k, lw, lh, cols: grid.cols, rows: grid.rows, slots, band,
+    width,
+    height,
+    dpr,
+    k,
+    lw,
+    lh,
+    cols: grid.cols,
+    rows: grid.rows,
+    slots,
+    band,
     zone: { x: zx + 14, y: WALL_H + 2, w: zw - 14 - MARGIN, h: lh - WALL_H - 2 },
     lane: zx + 6,
     door: { x: zx + 6, y: lh - 3 },
@@ -99,7 +142,10 @@ export function assignSlots(previous: ReadonlyMap<string, number>, ids: readonly
   const used = new Set<number>();
   for (const id of ids) {
     const slot = previous.get(id);
-    if (slot !== undefined && !used.has(slot)) { next.set(id, slot); used.add(slot); }
+    if (slot !== undefined && !used.has(slot)) {
+      next.set(id, slot);
+      used.add(slot);
+    }
   }
   let free = 0;
   for (const id of ids) {
@@ -111,17 +157,15 @@ export function assignSlots(previous: ReadonlyMap<string, number>, ids: readonly
   return next;
 }
 
-export interface Pt { x: number; y: number }
+export interface Pt {
+  x: number;
+  y: number;
+}
 export type Dir = 'N' | 'S' | 'E' | 'W';
 
 /** Walking route from the door to a seat: up the corridor to the row, along the row corridor, then onto the seat. */
 export function routeTo(L: Layout, s: Slot): Pt[] {
-  return [
-    L.door,
-    { x: L.lane, y: s.corridorY },
-    { x: s.seatX, y: s.corridorY },
-    { x: s.seatX, y: s.seatY },
-  ];
+  return [L.door, { x: L.lane, y: s.corridorY }, { x: s.seatX, y: s.corridorY }, { x: s.seatX, y: s.seatY }];
 }
 
 export function routeLength(r: readonly Pt[]): number {
@@ -135,7 +179,8 @@ export function walkAlong(r: readonly Pt[], dist: number): { x: number; y: numbe
   let left = Math.max(0, dist);
   let dir: Dir = 'N';
   for (let i = 1; i < r.length; i++) {
-    const a = r[i - 1]!, b = r[i]!;
+    const a = r[i - 1]!,
+      b = r[i]!;
     const len = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
     if (len === 0) continue;
     dir = b.x > a.x ? 'E' : b.x < a.x ? 'W' : b.y > a.y ? 'S' : 'N';

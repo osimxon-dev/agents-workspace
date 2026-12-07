@@ -15,7 +15,10 @@ const KEY_PATTERNS = [
 export function createRedactor(secrets: string[], systemTexts: string[]): (text: string) => string {
   const literals = [
     ...secrets.filter((s) => s.length >= 8),
-    ...systemTexts.flatMap((t) => t.split('\n')).map((l) => l.trim()).filter((l) => l.length >= 40),
+    ...systemTexts
+      .flatMap((t) => t.split('\n'))
+      .map((l) => l.trim())
+      .filter((l) => l.length >= 40),
   ];
   return (text) => {
     let out = text;
@@ -40,5 +43,4 @@ export function toSpeech(text: string): string {
   return sentences.slice(0, 2).join('').trim().slice(0, 300);
 }
 
-export const clip = (text: string, max: number): string =>
-  text.length <= max ? text : `${text.slice(0, max - 1)}…`;
+export const clip = (text: string, max: number): string => (text.length <= max ? text : `${text.slice(0, max - 1)}…`);

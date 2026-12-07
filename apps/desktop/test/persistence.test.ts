@@ -11,27 +11,49 @@ import { fakeSpawner } from './fakes.js';
 const own = { senderFrame: { url: 'file:///app/index.html' } };
 type Res = { ok: boolean; data?: unknown; error?: { code: string; message: string } };
 const cleanups: (() => Promise<void> | void)[] = [];
-afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c(); });
+afterEach(async () => {
+  for (const c of cleanups.splice(0).reverse()) await c();
+});
 
 /** One "app run": a manager over a shared database file, with a fake pty. Call it twice on one db to simulate a restart. */
-async function appRun(dbFile: string, dataDir: string, opts: { transcript?: boolean; pick?: () => Promise<string | null> } = {}) {
+async function appRun(
+  dbFile: string,
+  dataDir: string,
+  opts: { transcript?: boolean; pick?: () => Promise<string | null> } = {},
+) {
   const store = new SqliteStore(dbFile);
   const sp = fakeSpawner();
   const events: AgentEvent[] = [];
   const manager = new AgentManager({
-    dataDir, spawnPty: sp.spawn, store, emit: (e) => events.push(e), env: { PATH: '/bin' },
+    dataDir,
+    spawnPty: sp.spawn,
+    store,
+    emit: (e) => events.push(e),
+    env: { PATH: '/bin' },
     transcriptExists: async () => opts.transcript ?? true,
   });
   await manager.start();
   const handlers = new Map<string, (e: unknown, i: unknown) => Promise<Res>>();
-  registerAgentIpc({ handle: (c, l) => { handlers.set(c, l as never); } }, manager, { store, ...(opts.pick ? { pickFolder: opts.pick } : {}) });
+  registerAgentIpc(
+    {
+      handle: (c, l) => {
+        handlers.set(c, l as never);
+      },
+    },
+    manager,
+    { store, ...(opts.pick ? { pickFolder: opts.pick } : {}) },
+  );
   const call = (c: string, i: unknown = {}): Promise<Res> => handlers.get(`agentlounge:${c}`)!(own, i);
-  const close = async (): Promise<void> => { await manager.dispose(); store.close(); };
+  const close = async (): Promise<void> => {
+    await manager.dispose();
+    store.close();
+  };
   return { store, sp, events, manager, call, close };
 }
 async function dirs() {
   const root = await mkdtemp(join(tmpdir(), 'agentlounge-p-'));
-  const proj = join(root, 'proj'); await mkdir(proj);
+  const proj = join(root, 'proj');
+  await mkdir(proj);
   return { root, proj, db: join(root, 'agentlounge.db'), data: join(root, 'sessions') };
 }
 
@@ -79,7 +101,9 @@ describe('stage C: saved workers and snapshot', () => {
     const w = await a.manager.spawn({ projectPath: d.proj });
     // no dispose(): the process "dies"
     const b = await appRun(d.db, d.data);
-    cleanups.push(b.close, async () => { await a.close(); });
+    cleanups.push(b.close, async () => {
+      await a.close();
+    });
     expect(b.manager.list().map((x) => [x.id, x.status])).toEqual([[w.id, 'exited']]);
   });
 
@@ -133,7 +157,8 @@ describe('stage C: agent.resume', () => {
     // a second resume of a running worker is a conflict
     expect((await b.call('agent.resume', { sessionId: w.id })).error?.code).toBe('conflict');
     // and it is saved again, so another restart still lists it
-    await b.close(); cleanups.pop();
+    await b.close();
+    cleanups.pop();
     const c = await appRun(d.db, d.data);
     cleanups.push(c.close);
     expect(c.manager.list().map((x) => x.id)).toEqual([w.id]);
@@ -146,8 +171,13 @@ describe('stage C: agent.resume', () => {
     await a.close();
     const none = await appRun(d.db, d.data, { transcript: false });
     cleanups.push(none.close);
-    expect((await none.call('agent.resume', { sessionId: w.id })).error).toMatchObject({ code: 'not_found', message: expect.stringContaining('no conversation') });
-    expect((await none.call('agent.resume', { sessionId: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51' })).error?.code).toBe('not_found');
+    expect((await none.call('agent.resume', { sessionId: w.id })).error).toMatchObject({
+      code: 'not_found',
+      message: expect.stringContaining('no conversation'),
+    });
+    expect((await none.call('agent.resume', { sessionId: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51' })).error?.code).toBe(
+      'not_found',
+    );
     expect(none.sp.ptys).toHaveLength(0);
     expect(none.manager.list().map((x) => x.status)).toEqual(['exited']);
   });
@@ -186,14 +216,19 @@ describe('stage C: replay seq', () => {
 describe('projects and settings', () => {
   it('projects.add stores the realpath of an existing folder, list is newest-used first, spawn also records the project', async () => {
     const d = await dirs();
-    const link = join(d.root, 'link'); await symlink(d.proj, link);
-    const other = join(d.root, 'other'); await mkdir(other);
+    const link = join(d.root, 'link');
+    await symlink(d.proj, link);
+    const other = join(d.root, 'other');
+    await mkdir(other);
     const a = await appRun(d.db, d.data);
     cleanups.push(a.close);
     expect((await a.call('projects.add', { path: link })).ok).toBe(true);
     expect((await a.call('projects.add', { path: other })).ok).toBe(true);
     let list = (await a.call('projects.list')).data as { path: string; name: string; lastUsedAt?: string }[];
-    expect(list.map((p) => [p.path, p.name])).toEqual([[other, 'other'], [d.proj, 'proj']]);
+    expect(list.map((p) => [p.path, p.name])).toEqual([
+      [other, 'other'],
+      [d.proj, 'proj'],
+    ]);
     await new Promise((r) => setTimeout(r, 5));
     await a.manager.spawn({ projectPath: d.proj });
     list = (await a.call('projects.list')).data as typeof list;
@@ -202,7 +237,8 @@ describe('projects and settings', () => {
   });
   it('projects.add refuses missing paths and files, and the list is empty at first', async () => {
     const d = await dirs();
-    const file = join(d.root, 'f.txt'); await writeFile(file, 'x');
+    const file = join(d.root, 'f.txt');
+    await writeFile(file, 'x');
     const a = await appRun(d.db, d.data);
     cleanups.push(a.close);
     expect((await a.call('projects.list')).data).toEqual([]);
@@ -222,19 +258,39 @@ describe('projects and settings', () => {
   it('settings: defaults, partial set, persistence; skipPermissions can never be turned on', async () => {
     const d = await dirs();
     const a = await appRun(d.db, d.data);
-    expect((await a.call('settings.get')).data).toEqual({ locale: 'uz', skipPermissions: false, permissionMode: 'default', notifications: true });
+    expect((await a.call('settings.get')).data).toEqual({
+      locale: 'uz',
+      skipPermissions: false,
+      permissionMode: 'default',
+      notifications: true,
+    });
     expect((await a.call('settings.set', { locale: 'ru' })).ok).toBe(true);
     expect((await a.call('settings.set', {})).ok).toBe(true);
-    expect((await a.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false, permissionMode: 'default', notifications: true });
+    expect((await a.call('settings.get')).data).toEqual({
+      locale: 'ru',
+      skipPermissions: false,
+      permissionMode: 'default',
+      notifications: true,
+    });
     const bad = await a.call('settings.set', { skipPermissions: true });
     expect(bad.ok).toBe(false);
     expect(bad.error?.code).toBe('validation');
     expect((await a.call('settings.set', { locale: 'xx' })).error?.code).toBe('validation');
-    expect((await a.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false, permissionMode: 'default', notifications: true });
+    expect((await a.call('settings.get')).data).toEqual({
+      locale: 'ru',
+      skipPermissions: false,
+      permissionMode: 'default',
+      notifications: true,
+    });
     await a.close();
     const b = await appRun(d.db, d.data);
     cleanups.push(b.close);
-    expect((await b.call('settings.get')).data).toEqual({ locale: 'ru', skipPermissions: false, permissionMode: 'default', notifications: true });
+    expect((await b.call('settings.get')).data).toEqual({
+      locale: 'ru',
+      skipPermissions: false,
+      permissionMode: 'default',
+      notifications: true,
+    });
   });
   it('even if the database says skipPermissions=true, spawn and resume argv never carry a prompt-skipping flag', async () => {
     const d = await dirs();
@@ -257,7 +313,8 @@ describe('projects and settings', () => {
 describe('projects.pick', () => {
   it('returns the realpath of the chosen folder, null on cancel, and does not add the project', async () => {
     const d = await dirs();
-    const link = join(d.root, 'link'); await symlink(d.proj, link);
+    const link = join(d.root, 'link');
+    await symlink(d.proj, link);
     let answer: string | null = link;
     const a = await appRun(d.db, d.data, { pick: async () => answer });
     cleanups.push(a.close);
@@ -279,8 +336,21 @@ describe('projects.pick', () => {
 describe('store (node:sqlite under Node)', () => {
   it('opens in memory, creates tables and round-trips a session', () => {
     const s = new SqliteStore(':memory:');
-    s.saveSession({ id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51', name: 'n', role: 'r', projectPath: '/p', spriteKey: 'worker-1', status: 'idle', isCoordinator: false, startedAt: '2026-12-03T10:00:00.000Z' });
-    expect(s.getSession('3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51')).toMatchObject({ name: 'n', active: true, projectPath: '/p' });
+    s.saveSession({
+      id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51',
+      name: 'n',
+      role: 'r',
+      projectPath: '/p',
+      spriteKey: 'worker-1',
+      status: 'idle',
+      isCoordinator: false,
+      startedAt: '2026-12-03T10:00:00.000Z',
+    });
+    expect(s.getSession('3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51')).toMatchObject({
+      name: 'n',
+      active: true,
+      projectPath: '/p',
+    });
     s.deactivate('3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51', 'killed');
     expect(s.activeSessions()).toEqual([]);
     expect(s.getSession('3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51')).toMatchObject({ active: false, endReason: 'killed' });

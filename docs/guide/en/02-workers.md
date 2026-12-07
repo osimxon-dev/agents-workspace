@@ -6,8 +6,8 @@ Each worker is an independent `claude` CLI session running inside the project fo
 
 1. Click **Add worker** in the top bar.
 2. **Folder:** type the full path to a project folder or click **Choose folder**. When recent folders exist, a **Recent folders** selector is also shown.
-   - *Caution:* pick a specific project folder, not your entire home directory (`~`).
-   - *Untested:* clicking **Choose folder** to use the native OS/GTK folder dialog has not been tested manually in the packaged AppImage (the button logic and backend `projects.pick` are covered by unit tests).
+   - _Caution:_ pick a specific project folder, not your entire home directory (`~`).
+   - _Untested:_ clicking **Choose folder** to use the native OS/GTK folder dialog has not been tested manually in the packaged AppImage (the button logic and backend `projects.pick` are covered by unit tests).
 3. Choose a **Role**:
    - **Coordinator** — handles **Make a plan** requests in the group chat; only the Coordinator can propose plans (`team_task_create`).
    - **Frontend**, **Backend**, **Tests**, **Reviewer**, **Docs** — worker roles.

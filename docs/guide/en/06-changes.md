@@ -20,4 +20,4 @@ AgentLounge tracks files modified by workers using editing tools and lets you re
 - The confirmation dialog states clearly what will happen: a newly created file will be deleted, or an edited file will lose/restore the exact number of lines shown.
 - If you or another worker edited the file after that worker's last edit, AgentLounge marks it as **Changed since by someone else** and skips it unless you check **Force revert**.
 
-*(Note: reverting a file created with `Write` was verified with real `claude` in `real.test.ts`; `Edit` reverts and GUI confirmation dialogs were verified in unit and demo tests.)*
+_(Note: reverting a file created with `Write` was verified with real `claude` in `real.test.ts`; `Edit` reverts and GUI confirmation dialogs were verified in unit and demo tests.)_

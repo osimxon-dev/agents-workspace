@@ -24,14 +24,17 @@ describe('G1: chat.send and messages', () => {
     expect(h.data.map((m: { text: string }) => m.text)).toEqual(['hello team', 'to one']);
     expect((await t.call('chat.history', { limit: 1 })).data.map((m: { text: string }) => m.text)).toEqual(['to one']);
     // restart on the same db
-    await t.manager.dispose(); t.store.close();
+    await t.manager.dispose();
+    t.store.close();
     const t2 = await setup(join(t.root, 'agentlounge.db'));
     expect((await t2.call('chat.history')).data).toHaveLength(2);
   });
   it('refuses mode command, unknown recipients and empty/oversized text', async () => {
     const t = await setup();
     expect((await t.call('chat.send', { text: 'x', mode: 'command' })).error?.code).toBe('validation');
-    expect((await t.call('chat.send', { text: 'x', mode: 'chat', to: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51' })).error?.code).toBe('not_found');
+    expect(
+      (await t.call('chat.send', { text: 'x', mode: 'chat', to: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51' })).error?.code,
+    ).toBe('not_found');
     expect((await t.call('chat.send', { text: '', mode: 'chat' })).error?.code).toBe('validation');
     expect((await t.call('chat.send', { text: 'x'.repeat(20_001), mode: 'chat' })).error?.code).toBe('validation');
     expect((await t.call('chat.history')).data).toEqual([]);
@@ -44,7 +47,9 @@ describe('G3: how a worker is started', () => {
     const w = await t.manager.spawn({ projectPath: t.proj, name: 'Ada', role: 'frontend' });
     const a = t.sp.ptys[0]!.args;
     expect(a.slice(0, 2)).toEqual(['--session-id', w.id]);
-    expect(a[a.indexOf('--allowedTools') + 1]).toBe('mcp__team__team_read,mcp__team__team_post,mcp__team__team_task_create,mcp__team__team_task_claim,mcp__team__team_task_done');
+    expect(a[a.indexOf('--allowedTools') + 1]).toBe(
+      'mcp__team__team_read,mcp__team__team_post,mcp__team__team_task_create,mcp__team__team_task_claim,mcp__team__team_task_done',
+    );
     expect(a.join(' ')).not.toMatch(/dangerously|skip-permissions|bypass|mcp__team__\*/);
     const prompt = a[a.indexOf('--append-system-prompt') + 1]!;
     expect(prompt).toContain('frontend');
@@ -60,14 +65,19 @@ describe('G3: how a worker is started', () => {
   it('resume carries the same flags and a fresh MCP config', async () => {
     const t = await setup();
     const w = await t.manager.spawn({ projectPath: t.proj, role: 'qa' });
-    await t.manager.dispose(); t.store.close();
+    await t.manager.dispose();
+    t.store.close();
     const t2 = await setup(join(t.root, 'agentlounge.db'));
     await t2.manager.resume(w.id);
     const a = t2.sp.ptys[0]!.args;
     expect(a.slice(0, 2)).toEqual(['--resume', w.id]);
-    expect(a[a.indexOf('--allowedTools') + 1]).toBe('mcp__team__team_read,mcp__team__team_post,mcp__team__team_task_create,mcp__team__team_task_claim,mcp__team__team_task_done');
+    expect(a[a.indexOf('--allowedTools') + 1]).toBe(
+      'mcp__team__team_read,mcp__team__team_post,mcp__team__team_task_create,mcp__team__team_task_claim,mcp__team__team_task_done',
+    );
     expect(a[a.indexOf('--append-system-prompt') + 1]).toContain('qa');
-    expect(JSON.parse(await readFile(a[a.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team.env.AGENTLOUNGE_TEAM_URL).toContain(w.id);
+    expect(
+      JSON.parse(await readFile(a[a.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team.env.AGENTLOUNGE_TEAM_URL,
+    ).toContain(w.id);
   });
 });
 
@@ -165,7 +175,8 @@ describe('G3: delivery to terminals', () => {
     const a = await t.manager.spawn({ projectPath: t.proj });
     const b = await t.manager.spawn({ projectPath: t.proj });
     const [pa, pb] = t.sp.ptys as [FakePty, FakePty];
-    await idle(t, pa, a.id); await idle(t, pb, b.id);
+    await idle(t, pa, a.id);
+    await idle(t, pb, b.id);
     await t.call('chat.send', { text: 'only b', mode: 'chat', to: b.id });
     await wait(100);
     expect(nudges(pa)).toHaveLength(0);
@@ -178,7 +189,8 @@ describe('G3: delivery to terminals', () => {
   it('a message written while the worker was away is announced after resume (once SessionStart arrives)', async () => {
     const t = await setup();
     const w = await t.manager.spawn({ projectPath: t.proj });
-    await t.manager.dispose(); t.store.close();
+    await t.manager.dispose();
+    t.store.close();
     const t2 = await setup(join(t.root, 'agentlounge.db'));
     await t2.call('chat.send', { text: 'while away', mode: 'chat', to: w.id });
     await t2.manager.resume(w.id);
@@ -199,7 +211,12 @@ describe('G3: the team MCP server (real script, fake claude)', () => {
     const init = await c.rpc('initialize', { protocolVersion: '2025-03-26' });
     expect(init.result.serverInfo.name).toBe('team');
     const list = await c.rpc('tools/list');
-    expect(list.result.tools.map((x: { name: string }) => x.name)).toEqual(['team_read', 'team_post', 'team_task_claim', 'team_task_done']);
+    expect(list.result.tools.map((x: { name: string }) => x.name)).toEqual([
+      'team_read',
+      'team_post',
+      'team_task_claim',
+      'team_task_done',
+    ]);
   });
   it('team_post saves a message from that agent and emits chat.message; the user sees it', async () => {
     const t = await setup();
@@ -227,7 +244,10 @@ describe('G3: the team MCP server (real script, fake claude)', () => {
     expect((await c.tool('team_read')).text).toContain('(no new messages)');
     await c.tool('team_post', { text: 'mine' });
     expect((await c.tool('team_read')).text).toContain('(no new messages)');
-    const recent = (await c.tool('team_read', { recent: 5 })).text.split('\n').slice(1).map((l) => JSON.parse(l));
+    const recent = (await c.tool('team_read', { recent: 5 })).text
+      .split('\n')
+      .slice(1)
+      .map((l) => JSON.parse(l));
     expect(recent.map((x: { text: string }) => x.text)).toEqual([m.text, 'mine']);
     expect(w.id).toBeTruthy();
   });
@@ -253,7 +273,14 @@ describe('G3: the team MCP server (real script, fake claude)', () => {
     expect(r.isError).toBe(true);
     // direct HTTP: wrong host header and wrong path are refused
     const url = new URL(cfg.env.AGENTLOUNGE_TEAM_URL);
-    expect((await fetch(`http://127.0.0.1:${url.port}/not-a-uuid/read`, { method: 'POST', headers: { 'x-agentlounge-token': cfg.env.AGENTLOUNGE_TEAM_TOKEN } })).status).toBe(404);
+    expect(
+      (
+        await fetch(`http://127.0.0.1:${url.port}/not-a-uuid/read`, {
+          method: 'POST',
+          headers: { 'x-agentlounge-token': cfg.env.AGENTLOUNGE_TEAM_TOKEN },
+        })
+      ).status,
+    ).toBe(404);
     expect((await fetch(`${cfg.env.AGENTLOUNGE_TEAM_URL}/read`, { method: 'GET' })).status).toBe(404);
     expect(w.id).toBeTruthy();
   });

@@ -2,28 +2,47 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { agentCommands, agentEvent, agentSession, agentStatus, statusForHook } from '../src/index.js';
 
-const fixture = JSON.parse(readFileSync(new URL('../fixtures/agents-demo.json', import.meta.url), 'utf8')) as { agents: unknown[]; events: { seq: number }[] };
+const fixture = JSON.parse(readFileSync(new URL('../fixtures/agents-demo.json', import.meta.url), 'utf8')) as {
+  agents: unknown[];
+  events: { seq: number }[];
+};
 
 describe('agents fixture', () => {
-  it('every agent parses', () => { for (const a of fixture.agents) expect(agentSession.parse(a)).toBeTruthy(); });
+  it('every agent parses', () => {
+    for (const a of fixture.agents) expect(agentSession.parse(a)).toBeTruthy();
+  });
   it('every event parses and seq is strictly increasing', () => {
     let last = 0;
-    for (const e of fixture.events) { expect(agentEvent.safeParse(e).success, JSON.stringify(e).slice(0, 80)).toBe(true); expect(e.seq).toBeGreaterThan(last); last = e.seq; }
+    for (const e of fixture.events) {
+      expect(agentEvent.safeParse(e).success, JSON.stringify(e).slice(0, 80)).toBe(true);
+      expect(e.seq).toBeGreaterThan(last);
+      last = e.seq;
+    }
   });
   it('covers every event type of the contract', () => {
     const types = new Set(fixture.events.map((e) => (e as unknown as { type: string }).type));
     for (const t of agentEvent.options.map((o) => o.shape.type.value)) expect(types.has(t), t).toBe(true);
   });
-  it('uses every status at least once across fixture or table', () => { expect(agentStatus.options).toHaveLength(10); });
+  it('uses every status at least once across fixture or table', () => {
+    expect(agentStatus.options).toHaveLength(10);
+  });
 });
 
 describe('statusForHook (table in 00-yagona-reja.md §6)', () => {
   it.each([
-    ['SessionStart', {}, 'starting'], ['UserPromptSubmit', {}, 'thinking'], ['PostToolUse', { tool_name: 'Bash' }, 'thinking'],
-    ['PreToolUse', { tool_name: 'Write' }, 'typing'], ['PreToolUse', { tool_name: 'Edit' }, 'typing'],
-    ['PreToolUse', { tool_name: 'Read' }, 'reading'], ['PreToolUse', { tool_name: 'Grep' }, 'reading'], ['PreToolUse', { tool_name: 'Glob' }, 'reading'],
-    ['PreToolUse', { tool_name: 'Bash' }, 'running'], ['PermissionRequest', {}, 'waiting_permission'],
-    ['Notification', { notification_type: 'idle_prompt' }, 'waiting_input'], ['Stop', {}, 'idle'], ['SessionEnd', {}, 'exited'],
+    ['SessionStart', {}, 'starting'],
+    ['UserPromptSubmit', {}, 'thinking'],
+    ['PostToolUse', { tool_name: 'Bash' }, 'thinking'],
+    ['PreToolUse', { tool_name: 'Write' }, 'typing'],
+    ['PreToolUse', { tool_name: 'Edit' }, 'typing'],
+    ['PreToolUse', { tool_name: 'Read' }, 'reading'],
+    ['PreToolUse', { tool_name: 'Grep' }, 'reading'],
+    ['PreToolUse', { tool_name: 'Glob' }, 'reading'],
+    ['PreToolUse', { tool_name: 'Bash' }, 'running'],
+    ['PermissionRequest', {}, 'waiting_permission'],
+    ['Notification', { notification_type: 'idle_prompt' }, 'waiting_input'],
+    ['Stop', {}, 'idle'],
+    ['SessionEnd', {}, 'exited'],
   ] as const)('%s %j -> %s', (event, payload, status) => expect(statusForHook(event, payload)).toBe(status));
   it('SubagentStop and permission_prompt notifications change nothing', () => {
     expect(statusForHook('SubagentStop')).toBeNull();
@@ -34,7 +53,10 @@ describe('statusForHook (table in 00-yagona-reja.md §6)', () => {
 describe('commands', () => {
   it('reject unknown keys and bad sizes', () => {
     expect(agentCommands['agent.spawn'].input.safeParse({ projectPath: '/x', evil: 1 }).success).toBe(false);
-    expect(agentCommands['terminal.resize'].input.safeParse({ id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51', cols: 0, rows: 5 }).success).toBe(false);
+    expect(
+      agentCommands['terminal.resize'].input.safeParse({ id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51', cols: 0, rows: 5 })
+        .success,
+    ).toBe(false);
     expect(agentCommands['agent.spawn'].input.safeParse({ projectPath: '/x' }).success).toBe(true);
     // stage C additions
     expect(agentCommands['agents.list'].output.safeParse([]).success).toBe(true);
@@ -47,8 +69,17 @@ describe('commands', () => {
 });
 
 import {
-  AGENT_EVENT_CHANNEL, STARTUP_PROMPT_TOOL, agentActivity, chatMessage, conflict,
-  limitWindow, permissionAsk, planTask, teamNotice, usage, workerPermissionMode,
+  AGENT_EVENT_CHANNEL,
+  STARTUP_PROMPT_TOOL,
+  agentActivity,
+  chatMessage,
+  conflict,
+  limitWindow,
+  permissionAsk,
+  planTask,
+  teamNotice,
+  usage,
+  workerPermissionMode,
 } from '../src/agents.js';
 
 const UUID_V4 = '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e51';
@@ -77,20 +108,55 @@ describe('agents schemas boundaries', () => {
   });
 
   it('checks chatMessage, planTask, permissionAsk, teamNotice, and conflict bounds', () => {
-    expect(chatMessage.safeParse({ id: 'm1', from: 'system', to: 'all', text: 'x'.repeat(20_000), at: TS }).success).toBe(true);
-    expect(chatMessage.safeParse({ id: 'm1', from: 'system', to: 'all', text: 'x'.repeat(20_001), at: TS }).success).toBe(false);
-    expect(planTask.safeParse({
-      id: 't1', key: 'k'.repeat(40), title: 'T', brief: '', acceptance: '', dependsOn: [], status: 'proposed', result: 'r'.repeat(5000),
-    }).success).toBe(true);
-    expect(planTask.safeParse({
-      id: 't1', key: 'k'.repeat(41), title: 'T', brief: '', acceptance: '', dependsOn: [], status: 'proposed',
-    }).success).toBe(false);
-    expect(permissionAsk.safeParse({
-      requestId: 'r1', sessionId: UUID_V4, tool: 'Bash', summary: 's'.repeat(500), answerable: true, requestedAt: TS,
-    }).success).toBe(true);
-    expect(permissionAsk.safeParse({
-      requestId: 'r1', sessionId: UUID_V4, tool: 'Bash', summary: 's'.repeat(501), answerable: true, requestedAt: TS,
-    }).success).toBe(false);
+    expect(
+      chatMessage.safeParse({ id: 'm1', from: 'system', to: 'all', text: 'x'.repeat(20_000), at: TS }).success,
+    ).toBe(true);
+    expect(
+      chatMessage.safeParse({ id: 'm1', from: 'system', to: 'all', text: 'x'.repeat(20_001), at: TS }).success,
+    ).toBe(false);
+    expect(
+      planTask.safeParse({
+        id: 't1',
+        key: 'k'.repeat(40),
+        title: 'T',
+        brief: '',
+        acceptance: '',
+        dependsOn: [],
+        status: 'proposed',
+        result: 'r'.repeat(5000),
+      }).success,
+    ).toBe(true);
+    expect(
+      planTask.safeParse({
+        id: 't1',
+        key: 'k'.repeat(41),
+        title: 'T',
+        brief: '',
+        acceptance: '',
+        dependsOn: [],
+        status: 'proposed',
+      }).success,
+    ).toBe(false);
+    expect(
+      permissionAsk.safeParse({
+        requestId: 'r1',
+        sessionId: UUID_V4,
+        tool: 'Bash',
+        summary: 's'.repeat(500),
+        answerable: true,
+        requestedAt: TS,
+      }).success,
+    ).toBe(true);
+    expect(
+      permissionAsk.safeParse({
+        requestId: 'r1',
+        sessionId: UUID_V4,
+        tool: 'Bash',
+        summary: 's'.repeat(501),
+        answerable: true,
+        requestedAt: TS,
+      }).success,
+    ).toBe(false);
     expect(teamNotice.safeParse({ kind: 'loop', text: 't'.repeat(301), at: TS }).success).toBe(false);
     expect(conflict.safeParse({ path: 'a.ts', sessionIds: [UUID_V4], at: TS }).success).toBe(false);
     expect(conflict.safeParse({ path: 'a.ts', sessionIds: [UUID_V4, UUID_V4], at: TS }).success).toBe(true);
@@ -110,8 +176,12 @@ describe('agents schemas boundaries', () => {
   });
 
   it('checks terminal.input, terminal.resize, chat.send, and chat.history limits', () => {
-    expect(agentCommands['terminal.input'].input.safeParse({ id: UUID_V4, data: 'd'.repeat(100_000) }).success).toBe(true);
-    expect(agentCommands['terminal.input'].input.safeParse({ id: UUID_V4, data: 'd'.repeat(100_001) }).success).toBe(false);
+    expect(agentCommands['terminal.input'].input.safeParse({ id: UUID_V4, data: 'd'.repeat(100_000) }).success).toBe(
+      true,
+    );
+    expect(agentCommands['terminal.input'].input.safeParse({ id: UUID_V4, data: 'd'.repeat(100_001) }).success).toBe(
+      false,
+    );
     expect(agentCommands['terminal.resize'].input.safeParse({ id: UUID_V4, cols: 10, rows: 2 }).success).toBe(true);
     expect(agentCommands['terminal.resize'].input.safeParse({ id: UUID_V4, cols: 500, rows: 200 }).success).toBe(true);
     expect(agentCommands['terminal.resize'].input.safeParse({ id: UUID_V4, cols: 501, rows: 200 }).success).toBe(false);

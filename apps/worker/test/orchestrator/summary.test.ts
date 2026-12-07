@@ -22,9 +22,19 @@ function makeCtx(options: { provider?: LlmProvider; doneTask?: boolean } = {}) {
   const ctx: RunContext = {
     store: db.store,
     config: cfg,
-    logger: { warn(m) { warns.push(m); }, error() {} },
+    logger: {
+      warn(m) {
+        warns.push(m);
+      },
+      error() {},
+    },
     sandbox: undefined,
-    llm: createMeteredLlm({ store: db.store, provider: options.provider ?? fake.provider, config: cfg, scope: { runId: run.id } }),
+    llm: createMeteredLlm({
+      store: db.store,
+      provider: options.provider ?? fake.provider,
+      config: cfg,
+      scope: { runId: run.id },
+    }),
     status: createStatusTracker(db.store, { warn() {}, error() {} }),
     run: db.runs.get(run.id)!,
     room: db.room,
@@ -69,7 +79,9 @@ describe('unfinishedList and summarize', () => {
   it('falls back to template on LlmError and marks run failed when zero tasks succeeded', async () => {
     const { db, ctx, run, warns } = makeCtx({
       provider: {
-        async complete() { throw new LlmError('server', 'down'); },
+        async complete() {
+          throw new LlmError('server', 'down');
+        },
       },
     });
     await db.store.createTasks([{ id: 't1', runId: run.id, title: 'Only', brief: '', acceptance: '', dependsOn: [] }]);
@@ -86,7 +98,9 @@ describe('unfinishedList and summarize', () => {
   it('rethrows BudgetExceeded so the run can pause instead of falling back', async () => {
     const { db, ctx, run } = makeCtx({
       provider: {
-        async complete() { throw new BudgetExceeded(); },
+        async complete() {
+          throw new BudgetExceeded();
+        },
       },
     });
     await db.store.createTasks([{ id: 't1', runId: run.id, title: 'T', brief: '', acceptance: '', dependsOn: [] }]);

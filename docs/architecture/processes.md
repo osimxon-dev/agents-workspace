@@ -4,18 +4,19 @@ AgentLounge bir nechta izolyatsiyalangan jarayondan iborat. Har bir jarayon faqa
 
 ## Jarayonlar xaritasi
 
-| Jarayon | Qayerda ishlaydi | Kim ishga tushiradi | Vazifasi |
-|---|---|---|---|
-| **Electron Main** | Node.js (Electron) | Foydalanuvchi (`agentlounge` / AppImage) | Oyna, `AgentManager`, SQLite, hook/team HTTP serverlari, `node-pty`, doctor |
-| **Renderer** | Chromium (sandbox) | Electron Main (`BrowserWindow`) | UI: ofis (`canvas`), chat, xterm.js, panellar. Node API yo'q |
-| **Preload** | Izolyatsiyalangan preload (CommonJS) | Electron Main (`webPreferences.preload`) | `contextBridge` orqali oq ro'yxatdagi IPC buyruqlari va hodisalarini berish |
-| **`claude` CLI** | PTY ichida alohida OS jarayoni | Main (`AgentManager` → `node-pty`) | Haqiqiy Claude Code sessiyasi (ishchi) |
-| **`team-mcp.cjs`** | Oddiy Node (`ELECTRON_RUN_AS_NODE=1`) | `claude` CLI (`--mcp-config`) | Claude uchun stdio MCP serveri (`127.0.0.1` ga HTTP so'rov yuboradi) |
-| **Hook `curl`** | Qisqa muddatli jarayon | `claude` CLI (`--settings` hook'lari) | Hook va `statusLine` JSON'ini `127.0.0.1` ga POST qilish |
+| Jarayon            | Qayerda ishlaydi                      | Kim ishga tushiradi                      | Vazifasi                                                                    |
+| ------------------ | ------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
+| **Electron Main**  | Node.js (Electron)                    | Foydalanuvchi (`agentlounge` / AppImage) | Oyna, `AgentManager`, SQLite, hook/team HTTP serverlari, `node-pty`, doctor |
+| **Renderer**       | Chromium (sandbox)                    | Electron Main (`BrowserWindow`)          | UI: ofis (`canvas`), chat, xterm.js, panellar. Node API yo'q                |
+| **Preload**        | Izolyatsiyalangan preload (CommonJS)  | Electron Main (`webPreferences.preload`) | `contextBridge` orqali oq ro'yxatdagi IPC buyruqlari va hodisalarini berish |
+| **`claude` CLI**   | PTY ichida alohida OS jarayoni        | Main (`AgentManager` → `node-pty`)       | Haqiqiy Claude Code sessiyasi (ishchi)                                      |
+| **`team-mcp.cjs`** | Oddiy Node (`ELECTRON_RUN_AS_NODE=1`) | `claude` CLI (`--mcp-config`)            | Claude uchun stdio MCP serveri (`127.0.0.1` ga HTTP so'rov yuboradi)        |
+| **Hook `curl`**    | Qisqa muddatli jarayon                | `claude` CLI (`--settings` hook'lari)    | Hook va `statusLine` JSON'ini `127.0.0.1` ga POST qilish                    |
 
 ## 1. Electron Main (`apps/desktop/src/main/index.ts`)
 
 Ilova ishga tushganda:
+
 1. `applyLegacyEnv(process.env)` eski `OLAM_*` muhit o'zgaruvchilarini `AGENTLOUNGE_*` ga ko'chiradi (`AGENTLOUNGE_*` ustun).
 2. `ready` hodisasidan oldin `migrateUserData(...)` eski `@olam/desktop` / `Olam` profil papkasidan ma'lumotlarni yangi `<userData>` papkasiga nusxalaydi (agar yangi baza hali yo'q bo'lsa).
 3. `app.whenReady()` da:
@@ -43,6 +44,7 @@ Ilova ishga tushganda:
 ## 4. `claude` CLI sessiyalari va `team-mcp.cjs`
 
 Har bir ishchi (`AgentManager.launch`) quyidagicha ishga tushiriladi:
+
 1. Muhit `cleanEnv()` (`src/main/agents/env.ts`) orqali tozalanadi: `CLAUDE_CODE_*`, `CLAUDECODE`, `AI_AGENT` olib tashlanadi (aks holda `claude` ichki sessiya sifatida transkript yozmaydi), `TERM=xterm-256color` va `COLORTERM=truecolor` qo'yiladi.
 2. Har sessiya uchun `<userData>/sessions/<uuid>/` papkasida `0600` huquqli `hook-header.txt`, `settings.json` va `mcp.json` yoziladi.
 3. `node-pty` shell'siz `claude` jarayonini ishga tushiradi:

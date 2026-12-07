@@ -72,8 +72,20 @@ describe('toResponse', () => {
         cache_creation_input_tokens: 0,
         server_tool_use: { web_search_requests: 3 },
         iterations: [
-          { type: 'message', input_tokens: 100, output_tokens: 5, cache_read_input_tokens: 20, cache_creation_input_tokens: 10 },
-          { type: 'fallback_message', input_tokens: 10, output_tokens: 20, cache_read_input_tokens: 5, cache_creation_input_tokens: 0 },
+          {
+            type: 'message',
+            input_tokens: 100,
+            output_tokens: 5,
+            cache_read_input_tokens: 20,
+            cache_creation_input_tokens: 10,
+          },
+          {
+            type: 'fallback_message',
+            input_tokens: 10,
+            output_tokens: 20,
+            cache_read_input_tokens: 5,
+            cache_creation_input_tokens: 0,
+          },
         ],
       },
     } as unknown as Parameters<typeof toResponse>[0];
@@ -92,12 +104,13 @@ describe('toResponse', () => {
   });
 
   it('maps pause_turn, refusal, tool_use, and default end stop reasons', () => {
-    const mk = (stop_reason: string | null) => toResponse({
-      content: [],
-      stop_reason,
-      model: 'm',
-      usage: { input_tokens: 1, output_tokens: 2, cache_read_input_tokens: null, cache_creation_input_tokens: null },
-    } as unknown as Parameters<typeof toResponse>[0]);
+    const mk = (stop_reason: string | null) =>
+      toResponse({
+        content: [],
+        stop_reason,
+        model: 'm',
+        usage: { input_tokens: 1, output_tokens: 2, cache_read_input_tokens: null, cache_creation_input_tokens: null },
+      } as unknown as Parameters<typeof toResponse>[0]);
 
     expect(mk('pause_turn').stopReason).toBe('pause');
     expect(mk('refusal').stopReason).toBe('refusal');
@@ -110,7 +123,11 @@ describe('toResponse', () => {
 describe('toLlmError and createAnthropicProvider', () => {
   it('classifies connection, 403, 500, stream-no-status, and unknown errors without leaking details', () => {
     const connErr = new Anthropic.APIConnectionError({ message: 'secret host down' });
-    expect(toLlmError(connErr)).toMatchObject({ kind: 'network', message: 'connection failed', options: { retryable: true } });
+    expect(toLlmError(connErr)).toMatchObject({
+      kind: 'network',
+      message: 'connection failed',
+      options: { retryable: true },
+    });
 
     const forbidden = Anthropic.APIError.generate(403, {}, 'secret key info', new Headers());
     expect(toLlmError(forbidden)).toMatchObject({ kind: 'auth', message: 'HTTP 403' });
@@ -123,23 +140,38 @@ describe('toLlmError and createAnthropicProvider', () => {
     });
 
     const noStatus = new Anthropic.APIError(undefined, {}, 'overloaded', new Headers());
-    expect(toLlmError(noStatus)).toMatchObject({ kind: 'server', message: 'HTTP stream', options: { retryable: true } });
+    expect(toLlmError(noStatus)).toMatchObject({
+      kind: 'server',
+      message: 'HTTP stream',
+      options: { retryable: true },
+    });
 
     const unknown = new Error('raw socket error with token');
-    expect(toLlmError(unknown)).toMatchObject({ kind: 'network', message: 'stream failed', options: { retryable: true } });
+    expect(toLlmError(unknown)).toMatchObject({
+      kind: 'network',
+      message: 'stream failed',
+      options: { retryable: true },
+    });
   });
 
   it('rethrows abort reason when aborted and converts mocked HTTP 401 to LlmError', async () => {
     const provider = createAnthropicProvider('test-key-not-real', {
-      fetch: async () => new Response(JSON.stringify({ error: { type: 'authentication_error', message: 'invalid' } }), {
-        status: 401,
-        headers: { 'content-type': 'application/json' },
-      }),
+      fetch: async () =>
+        new Response(JSON.stringify({ error: { type: 'authentication_error', message: 'invalid' } }), {
+          status: 401,
+          headers: { 'content-type': 'application/json' },
+        }),
     });
 
     await expect(
       provider.complete(
-        { model: 'claude-sonnet-5-5', system: ['s'], messages: [{ role: 'user', text: 'hi' }], maxTokens: 50, effort: 'low' },
+        {
+          model: 'claude-sonnet-5-5',
+          system: ['s'],
+          messages: [{ role: 'user', text: 'hi' }],
+          maxTokens: 50,
+          effort: 'low',
+        },
         new AbortController().signal,
       ),
     ).rejects.toMatchObject({ kind: 'auth' });
@@ -148,7 +180,13 @@ describe('toLlmError and createAnthropicProvider', () => {
     ac.abort(new Error('user cancelled'));
     await expect(
       provider.complete(
-        { model: 'claude-sonnet-5-5', system: ['s'], messages: [{ role: 'user', text: 'hi' }], maxTokens: 50, effort: 'low' },
+        {
+          model: 'claude-sonnet-5-5',
+          system: ['s'],
+          messages: [{ role: 'user', text: 'hi' }],
+          maxTokens: 50,
+          effort: 'low',
+        },
         ac.signal,
       ),
     ).rejects.toThrow('user cancelled');

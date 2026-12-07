@@ -53,7 +53,11 @@ async function work(ctx: RunContext, task: Task, bot: Bot, runtime: BotRuntime):
         : undefined;
 
     const outcome = await ctx.status.during(ctx.room.id, bot.id, { status: 'working', taskId: task.id }, async () => {
-      for await (const event of runtime.execute(task, { run: ctx, bot, dependencies, feedback: previous?.text }, ctx.signal)) {
+      for await (const event of runtime.execute(
+        task,
+        { run: ctx, bot, dependencies, feedback: previous?.text },
+        ctx.signal,
+      )) {
         if (event.type !== 'tool') return event;
       }
       return { type: 'gave_up' as const };
@@ -66,7 +70,13 @@ async function work(ctx: RunContext, task: Task, bot: Bot, runtime: BotRuntime):
       );
       return;
     }
-    await ctx.postBot({ botId: bot.id, kind: 'result', text: clip(outcome.summary, 6000), key: resultKey(task), taskId: task.id });
+    await ctx.postBot({
+      botId: bot.id,
+      kind: 'result',
+      text: clip(outcome.summary, 6000),
+      key: resultKey(task),
+      taskId: task.id,
+    });
   }
   ctx.signal.throwIfAborted();
   await ctx.store.transitionTask(task.id, ['running'], 'review');
@@ -165,7 +175,9 @@ export async function executeTasks(ctx: RunContext, runtime: BotRuntime = new Se
       const byId = new Map(tasks.map((t) => [t.id, t]));
       let blockedSome = false;
       for (const task of tasks) {
-        const dead = task.dependsOn.some((d) => ['failed', 'blocked', 'cancelled'].includes(byId.get(d)?.status ?? 'cancelled'));
+        const dead = task.dependsOn.some((d) =>
+          ['failed', 'blocked', 'cancelled'].includes(byId.get(d)?.status ?? 'cancelled'),
+        );
         if (dead && !TERMINAL_TASK.includes(task.status) && !running.has(task.id)) {
           blockedSome = await ctx.store.transitionTask(task.id, [task.status], 'blocked');
           if (blockedSome) {

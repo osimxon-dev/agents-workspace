@@ -5,7 +5,13 @@ import { DICTS, LOCALES, detectLocale, summaryText } from '../src/renderer/i18n'
 import { DEMO_AGENTS } from '../src/renderer/fixtures/demo';
 
 const ts = '2026-12-02T10:00:00.000Z';
-const snap = (seq: number, agents: AgentSession[]): AgentEvent => ({ v: 1, seq, ts, type: 'agents.snapshot', payload: { agents } });
+const snap = (seq: number, agents: AgentSession[]): AgentEvent => ({
+  v: 1,
+  seq,
+  ts,
+  type: 'agents.snapshot',
+  payload: { agents },
+});
 const a1 = DEMO_AGENTS[0]!;
 const a2 = DEMO_AGENTS[1]!;
 
@@ -25,7 +31,13 @@ describe('AgentStore', () => {
     const s = new AgentStore();
     s.apply(snap(1, [a2]));
     expect(s.get(a2.id)!.activity).toBeDefined();
-    s.apply({ v: 1, seq: 2, ts, type: 'agent.updated', payload: { id: a2.id, patch: { status: 'idle', activity: undefined } } });
+    s.apply({
+      v: 1,
+      seq: 2,
+      ts,
+      type: 'agent.updated',
+      payload: { id: a2.id, patch: { status: 'idle', activity: undefined } },
+    });
     expect(s.get(a2.id)!.activity).toBeUndefined();
     expect('activity' in s.get(a2.id)!).toBe(false);
   });
@@ -72,7 +84,20 @@ describe('i18n', () => {
     }
   });
   it('names every agent status and role in every language', () => {
-    for (const l of LOCALES) for (const s of ['starting', 'thinking', 'typing', 'reading', 'running', 'waiting_permission', 'waiting_input', 'idle', 'exited', 'error']) expect(DICTS[l][`status.${s}`]).toBeTruthy();
+    for (const l of LOCALES)
+      for (const s of [
+        'starting',
+        'thinking',
+        'typing',
+        'reading',
+        'running',
+        'waiting_permission',
+        'waiting_input',
+        'idle',
+        'exited',
+        'error',
+      ])
+        expect(DICTS[l][`status.${s}`]).toBeTruthy();
   });
   it('summary line uses plural forms', () => {
     expect(summaryText('en', 1, 1)).toBe('1 agent · 1 working');

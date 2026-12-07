@@ -5,12 +5,12 @@ Qamrov: faqat `apps/worker` va `docs/reports`. Haqiqiy `claude` yoki LLM chaqiru
 
 ## Nima o'zgardi
 
-| Fayl | O'zgarish |
-|---|---|
-| `apps/worker/src/safety.ts` | `toSpeech` dagi URL regexi `/https?:\/\/\S+/g` → `/https?:\/\/\S*[^\s.,!?;:]/g`. URL oxiridagi `.,!?;:` endi URL'ga kirmaydi, gap tugashi saqlanadi. URL ichidagi tinish belgilari (masalan `?b=1`) URL bilan birga o'chiriladi. |
-| `apps/worker/test/safety.test.ts` | `// KNOWN:` izohi va xatoga moslangan kutilgan qiymat olib tashlandi. Test yana to'g'ri natijani kutadi: `'Heading Check this doc and . Second sentence!'`. Yana 2 ta holat qo'shildi: URL ichidagi `?`, URL ortidan keladigan `,`. |
-| `apps/worker/src/llm/metered.ts` | `once()` ning `finally` blokida tartib o'zgardi: avval `await store.settleBudget(...)`, keyin ichki `finally` da `inFlight--` va kutuvchilarni uyg'otish. `settleBudget` xato otsa ham `inFlight` kamayadi va kutuvchilar uyg'onadi. |
-| `apps/worker/test/llm/metered.test.ts` | Yangi `describe` bloki ("parallel calls near the budget limit"), 3 ta test (pastda). |
+| Fayl                                   | O'zgarish                                                                                                                                                                                                                            |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/worker/src/safety.ts`            | `toSpeech` dagi URL regexi `/https?:\/\/\S+/g` → `/https?:\/\/\S*[^\s.,!?;:]/g`. URL oxiridagi `.,!?;:` endi URL'ga kirmaydi, gap tugashi saqlanadi. URL ichidagi tinish belgilari (masalan `?b=1`) URL bilan birga o'chiriladi.     |
+| `apps/worker/test/safety.test.ts`      | `// KNOWN:` izohi va xatoga moslangan kutilgan qiymat olib tashlandi. Test yana to'g'ri natijani kutadi: `'Heading Check this doc and . Second sentence!'`. Yana 2 ta holat qo'shildi: URL ichidagi `?`, URL ortidan keladigan `,`.  |
+| `apps/worker/src/llm/metered.ts`       | `once()` ning `finally` blokida tartib o'zgardi: avval `await store.settleBudget(...)`, keyin ichki `finally` da `inFlight--` va kutuvchilarni uyg'otish. `settleBudget` xato otsa ham `inFlight` kamayadi va kutuvchilar uyg'onadi. |
+| `apps/worker/test/llm/metered.test.ts` | Yangi `describe` bloki ("parallel calls near the budget limit"), 3 ta test (pastda).                                                                                                                                                 |
 
 ## Avval yiqildi → keyin o'tdi
 
@@ -70,12 +70,12 @@ Ketma-ket 10 marta ishga tushirildi: **10/10 o'tdi** (beqarorlik yo'q).
 
 `pnpm install --frozen-lockfile && pnpm typecheck && pnpm test && pnpm build`: **chiqish kodi 0**.
 
-| Paket | Test fayllari | Testlar |
-|---|---:|---:|
-| `@agentlounge/worker` | `26` | `125` (avval `122`, +3 yangi) |
-| `@agentlounge/shared` | `7` | `85` |
-| `@agentlounge/tokens` | `1` | `5` |
-| `@agentlounge/world` | `10` | `58` |
+| Paket                  |                   Test fayllari |                           Testlar |
+| ---------------------- | ------------------------------: | --------------------------------: |
+| `@agentlounge/worker`  |                            `26` |     `125` (avval `122`, +3 yangi) |
+| `@agentlounge/shared`  |                             `7` |                              `85` |
+| `@agentlounge/tokens`  |                             `1` |                               `5` |
+| `@agentlounge/world`   |                            `10` |                              `58` |
 | `@agentlounge/desktop` | `21` passed, `1` skipped (`22`) | `205` passed, `2` skipped (`207`) |
 
 `typecheck`: 5 ta paketning hammasida `tsc` xatosiz. `build`: hammasi o'tdi (`electron-vite build` ham).

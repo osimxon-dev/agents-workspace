@@ -16,11 +16,13 @@ async function collect(gen: AsyncIterable<RuntimeEvent>): Promise<RuntimeEvent[]
   return out;
 }
 
-function makeCtx(options: {
-  maxToolTurns?: number;
-  sandbox?: SandboxRunner;
-  script?: (call: FakeCall) => FakeReply;
-} = {}) {
+function makeCtx(
+  options: {
+    maxToolTurns?: number;
+    sandbox?: SandboxRunner;
+    script?: (call: FakeCall) => FakeReply;
+  } = {},
+) {
   const bots = team();
   const db = createMemoryStore({ room, bots });
   const run = db.addCommand('Build it');
@@ -31,7 +33,12 @@ function makeCtx(options: {
   const ctx: RunContext = {
     store: db.store,
     config: cfg,
-    logger: { warn() {}, error(m) { errors.push(m); } },
+    logger: {
+      warn() {},
+      error(m) {
+        errors.push(m);
+      },
+    },
     sandbox: options.sandbox,
     llm: createMeteredLlm({ store: db.store, provider: llm.provider, config: cfg, scope: { runId: run.id } }),
     status: createStatusTracker(db.store, { warn() {}, error() {} }),
@@ -63,8 +70,10 @@ describe('ServerBotRuntime', () => {
       },
       script: ({ input }) => {
         step++;
-        if (step === 1) return tools(call('write_artifact', { name: 'app.ts', mime: 'text/x-typescript', content: 'SECRET code' }));
-        if (step === 2) return tools(call('read_artifact', { name: 'app.ts' }), call('read_artifact', { name: 'missing.ts' }));
+        if (step === 1)
+          return tools(call('write_artifact', { name: 'app.ts', mime: 'text/x-typescript', content: 'SECRET code' }));
+        if (step === 2)
+          return tools(call('read_artifact', { name: 'app.ts' }), call('read_artifact', { name: 'missing.ts' }));
         if (step === 3) {
           expect(input).toContain('[…] code');
           expect(input).toContain('No such artifact.');
@@ -76,14 +85,27 @@ describe('ServerBotRuntime', () => {
     });
 
     const coder = { ...bots[1]!, tools: ['run_code', 'web_search'] };
-    const task = { id: 't1', runId: ctx.run.id, title: 'Code', brief: 'do', acceptance: 'ok', dependsOn: [], status: 'running' as const, attempt: 1 };
+    const task = {
+      id: 't1',
+      runId: ctx.run.id,
+      title: 'Code',
+      brief: 'do',
+      acceptance: 'ok',
+      dependsOn: [],
+      status: 'running' as const,
+      attempt: 1,
+    };
     const events = await collect(
-      new ServerBotRuntime().execute(task, {
-        run: ctx,
-        bot: coder,
-        dependencies: [{ title: 'Prev', result: 'ok', artifacts: ['prev.md'] }],
-        feedback: 'Fix formatting',
-      }, ctx.signal),
+      new ServerBotRuntime().execute(
+        task,
+        {
+          run: ctx,
+          bot: coder,
+          dependencies: [{ title: 'Prev', result: 'ok', artifacts: ['prev.md'] }],
+          feedback: 'Fix formatting',
+        },
+        ctx.signal,
+      ),
     );
 
     expect(events.at(-1)).toEqual({ type: 'result', summary: 'Artifact and sandbox verified.' });
@@ -94,7 +116,9 @@ describe('ServerBotRuntime', () => {
     let step = 0;
     const { ctx, bots, errors } = makeCtx({
       sandbox: {
-        async run() { throw new Error('container down'); },
+        async run() {
+          throw new Error('container down');
+        },
       },
       script: ({ input }) => {
         step++;
@@ -104,8 +128,19 @@ describe('ServerBotRuntime', () => {
       },
     });
     const coder = { ...bots[1]!, tools: ['run_code'] };
-    const task = { id: 't1', runId: ctx.run.id, title: 'Code', brief: 'do', acceptance: 'ok', dependsOn: [], status: 'running' as const, attempt: 1 };
-    const events = await collect(new ServerBotRuntime().execute(task, { run: ctx, bot: coder, dependencies: [] }, ctx.signal));
+    const task = {
+      id: 't1',
+      runId: ctx.run.id,
+      title: 'Code',
+      brief: 'do',
+      acceptance: 'ok',
+      dependsOn: [],
+      status: 'running' as const,
+      attempt: 1,
+    };
+    const events = await collect(
+      new ServerBotRuntime().execute(task, { run: ctx, bot: coder, dependencies: [] }, ctx.signal),
+    );
     expect(events.at(-1)).toEqual({ type: 'blocked', reason: 'Cannot run tests' });
     expect(errors).toEqual(['sandbox failed']);
   });
@@ -117,13 +152,28 @@ describe('ServerBotRuntime', () => {
       script: () => {
         step++;
         if (step === 1) return { stopReason: 'pause', text: '' };
-        if (step === 2) return { stopReason: 'max_tokens', toolCalls: [call('write_artifact', { name: 'a.txt', mime: 'text/plain', content: 'x' })] };
+        if (step === 2)
+          return {
+            stopReason: 'max_tokens',
+            toolCalls: [call('write_artifact', { name: 'a.txt', mime: 'text/plain', content: 'x' })],
+          };
         if (step === 3) return { stopReason: 'end', text: 'forgot tool' };
         return { stopReason: 'end', text: 'Plain text final answer' };
       },
     });
-    const task = { id: 't1', runId: ctx.run.id, title: 'Write', brief: 'do', acceptance: 'ok', dependsOn: [], status: 'running' as const, attempt: 1 };
-    const events = await collect(new ServerBotRuntime().execute(task, { run: ctx, bot: bots[1]!, dependencies: [] }, ctx.signal));
+    const task = {
+      id: 't1',
+      runId: ctx.run.id,
+      title: 'Write',
+      brief: 'do',
+      acceptance: 'ok',
+      dependsOn: [],
+      status: 'running' as const,
+      attempt: 1,
+    };
+    const events = await collect(
+      new ServerBotRuntime().execute(task, { run: ctx, bot: bots[1]!, dependencies: [] }, ctx.signal),
+    );
     expect(events).toEqual([{ type: 'result', summary: 'Plain text final answer' }]);
 
     const exhaust = makeCtx({
@@ -131,7 +181,11 @@ describe('ServerBotRuntime', () => {
       script: () => ({ stopReason: 'pause', text: '' }),
     });
     const exhaustEvents = await collect(
-      new ServerBotRuntime().execute(task, { run: exhaust.ctx, bot: exhaust.bots[1]!, dependencies: [] }, exhaust.ctx.signal),
+      new ServerBotRuntime().execute(
+        task,
+        { run: exhaust.ctx, bot: exhaust.bots[1]!, dependencies: [] },
+        exhaust.ctx.signal,
+      ),
     );
     expect(exhaustEvents).toEqual([{ type: 'gave_up' }]);
   });

@@ -1,15 +1,36 @@
 // Renderer <-> main protocol, docs/CONTRACT.md §2. Every message is validated with these.
 import { z } from 'zod';
 import {
-  bot, botStatus, fileChange, id, locale, message, permissionRequest, providerKind, room, run, task, timestamp,
+  bot,
+  botStatus,
+  fileChange,
+  id,
+  locale,
+  message,
+  permissionRequest,
+  providerKind,
+  room,
+  run,
+  task,
+  timestamp,
 } from './models.js';
 
 export const errorCode = z.enum([
-  'validation', 'not_found', 'conflict', 'budget_exceeded', 'provider_error', 'permission_denied', 'outside_project', 'internal',
+  'validation',
+  'not_found',
+  'conflict',
+  'budget_exceeded',
+  'provider_error',
+  'permission_denied',
+  'outside_project',
+  'internal',
 ]);
 export const ipcError = z.object({ code: errorCode, message: z.string() });
 export const ipcResult = <T extends z.ZodType>(data: T) =>
-  z.discriminatedUnion('ok', [z.object({ ok: z.literal(true), data }), z.object({ ok: z.literal(false), error: ipcError })]);
+  z.discriminatedUnion('ok', [
+    z.object({ ok: z.literal(true), data }),
+    z.object({ ok: z.literal(false), error: ipcError }),
+  ]);
 
 const none = z.strictObject({});
 const byRoom = z.strictObject({ roomId: id });
@@ -38,7 +59,12 @@ export const channels = {
   'project.pick': { input: none, output: room.nullable() },
   'project.list': { input: none, output: z.array(room) },
   'project.update': {
-    input: z.strictObject({ roomId: id, name: z.string().min(1).optional(), provider: providerKind.optional(), approvalMode: z.enum(['manual', 'auto']).optional() }),
+    input: z.strictObject({
+      roomId: id,
+      name: z.string().min(1).optional(),
+      provider: providerKind.optional(),
+      approvalMode: z.enum(['manual', 'auto']).optional(),
+    }),
     output: room,
   },
   /** Forgets the project. Never deletes the folder. */
@@ -47,11 +73,23 @@ export const channels = {
   'bot.save': { input: bot.omit({ status: true }).partial({ id: true }), output: bot },
   'bot.remove': { input: z.strictObject({ botId: id }), output: none },
   'message.send': {
-    input: z.strictObject({ roomId: id, clientMsgId: z.string().min(1), mode: z.enum(['chat', 'command']), text: z.string().min(1).max(20_000), mentions: z.array(id) }),
+    input: z.strictObject({
+      roomId: id,
+      clientMsgId: z.string().min(1),
+      mode: z.enum(['chat', 'command']),
+      text: z.string().min(1).max(20_000),
+      mentions: z.array(id),
+    }),
     output: message,
   },
-  'message.list': { input: z.strictObject({ roomId: id, before: id.optional(), limit: z.number().int().positive().max(200) }), output: z.array(message) },
-  'event.list': { input: z.strictObject({ roomId: id, after: z.number().int().nonnegative() }), output: z.lazy(() => z.array(roomEvent)) },
+  'message.list': {
+    input: z.strictObject({ roomId: id, before: id.optional(), limit: z.number().int().positive().max(200) }),
+    output: z.array(message),
+  },
+  'event.list': {
+    input: z.strictObject({ roomId: id, after: z.number().int().nonnegative() }),
+    output: z.lazy(() => z.array(roomEvent)),
+  },
   'run.list': { input: byRoom, output: z.array(run) },
   'run.get': { input: byRun, output: z.object({ run, tasks: z.array(task) }) },
   'run.approve': { input: z.strictObject({ runId: id, tasks: z.array(editedTask).optional() }), output: none },
@@ -60,7 +98,10 @@ export const channels = {
   'change.list': { input: byRun, output: z.array(fileChange) },
   'change.diff': { input: byRun, output: z.object({ diff: z.string() }) },
   /** Undoes a whole run. Without `force`, files edited by the user afterwards are returned instead. */
-  'change.undo': { input: z.strictObject({ runId: id, force: z.boolean() }), output: z.object({ conflicts: z.array(z.string()) }) },
+  'change.undo': {
+    input: z.strictObject({ runId: id, force: z.boolean() }),
+    output: z.object({ conflicts: z.array(z.string()) }),
+  },
   'permission.decide': { input: z.strictObject({ requestId: id, allow: z.boolean() }), output: none },
   'provider.get': { input: none, output: providerSettings },
   'provider.setKey': { input: z.strictObject({ key: z.string().min(8).max(500) }), output: providerSettings },
@@ -72,7 +113,14 @@ export type ChannelInput<C extends Channel> = z.infer<(typeof channels)[C]['inpu
 export type ChannelOutput<C extends Channel> = z.infer<(typeof channels)[C]['output']>;
 
 const stored = <T extends string, P extends z.ZodType>(type: T, payload: P) =>
-  z.object({ v: z.literal(1), type: z.literal(type), roomId: id, seq: z.number().int().positive(), ts: timestamp, payload });
+  z.object({
+    v: z.literal(1),
+    type: z.literal(type),
+    roomId: id,
+    seq: z.number().int().positive(),
+    ts: timestamp,
+    payload,
+  });
 const ephemeral = <T extends string, P extends z.ZodType>(type: T, payload: P) =>
   z.object({ v: z.literal(1), type: z.literal(type), roomId: id, ts: timestamp, payload });
 

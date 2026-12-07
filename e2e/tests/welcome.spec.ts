@@ -2,7 +2,11 @@ import { claudeCalls, storageGet } from '../helpers/app';
 import { tr } from '../helpers/i18n';
 import { expect, test } from '../helpers/test';
 
-test('first open shows the welcome steps from the Claude check, "Later" closes it and it stays closed after a restart', async ({ launch, close, profile }) => {
+test('first open shows the welcome steps from the Claude check, "Later" closes it and it stays closed after a restart', async ({
+  launch,
+  close,
+  profile,
+}) => {
   const first = await launch();
   const dlg = first.page.locator('#welcome');
   await expect(dlg).toHaveAttribute('open', '');

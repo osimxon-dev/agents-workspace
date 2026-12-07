@@ -5,6 +5,7 @@ Branch `agent/ui-c3-c4-d2`, 2026-12-06. Asos: `main` @ `10d62db`, keyin `main` @
 ## Nima qilindi
 
 ### C4. Maxfiylik
+
 - `README.md` ga "Maxfiylik" bo'limi qo'shildi:
   - Olam o'zi hech qanday serverga ma'lumot yubormaydi: telemetriya, statistika va avtomatik yangilanish yo'q;
   - ishchilar Claude Code orqali ishlaydi, shuning uchun so'rovlar, chat va ishchilar o'qigan fayllar mazmuni Anthropic'ga ketadi;
@@ -22,6 +23,7 @@ Branch `agent/ui-c3-c4-d2`, 2026-12-06. Asos: `main` @ `10d62db`, keyin `main` @
   - `claude.com/claude-code` faqat matnda uchraydi.
 
 ### C3. Birinchi ochilish ekrani (`src/renderer/welcome.ts`)
+
 - Ilova ochilganda `doctor.run` ishga tushadi va 3 qadam ko'rsatiladi:
   1. Claude Code o'rnatilgan. Topilmasa, `claude.com/claude-code` manzili matnda beriladi va "Manzilni nusxalash" tugmasi chiqadi. Oddiy havola qo'yilmadi, chunki ilova oynasida navigatsiya bloklangan va havola hech narsa qilmaydi.
   2. Claude Code'ga kirilgan. Kirilmagan bo'lsa: "Terminalda claude buyrug'ini ishga tushiring va akkauntingizga kiring".
@@ -33,6 +35,7 @@ Branch `agent/ui-c3-c4-d2`, 2026-12-06. Asos: `main` @ `10d62db`, keyin `main` @
 - Demo rejimda ekran faqat `?welcome` parametri bilan chiqadi. `?doctor=noclaude|nologin|nopty` xato holatni ko'rsatadi (skrinshotlar uchun).
 
 ### D2. Terminal alohida yorliqda
+
 - `#terminal` ofis ostidan olib tashlandi va o'zining `#pane-terminal` qismiga ko'chdi.
 - Keng ekranda o'ng ustun ustida "Ofis | Terminal" yorliqlari bor, chat chapda doim ko'rinadi. 900px va undan torda yorliqlar "Chat | Ofis | Terminal".
 - Terminal to'liq balandlikda. Ofis ostidagi bo'sh joy yo'qoldi.
@@ -43,13 +46,16 @@ Branch `agent/ui-c3-c4-d2`, 2026-12-06. Asos: `main` @ `10d62db`, keyin `main` @
 - Tor oynada "Chat" tanlanib, keyin oyna kengaytirilsa, yorliq "Ofis" ga o'tadi.
 
 ## Egalik bo'yicha eslatma
+
 Ikki o'zgarish UI papkalaridan tashqarida. Ikkalasi ham rejaning C4 bandi talab qilgani uchun shu PR'ga kiritildi:
+
 - `apps/desktop/src/main/index.ts` (Runtime): `spellcheck: false` qatori va izoh.
 - `README.md` va `docs/install.md` (Release): "Maxfiylik" bo'limlari. Rejada C4 "UI (ilova) va Release/hujjat (README)" deb yozilgan.
 
 Agar egasi alohida PR'ni afzal ko'rsa, bu fayllarni ajratib berish mumkin.
 
 ## Qanday tekshirildi
+
 - `pnpm install --frozen-lockfile` → exit 0.
 - `pnpm typecheck` → exit 0.
 - `pnpm build` → exit 0.
@@ -66,18 +72,18 @@ Agar egasi alohida PR'ni afzal ko'rsa, bu fayllarni ajratib berish mumkin.
 - Yig'ilgan `out/main/index.js` da `spellcheck` bor (1 marta).
 - **Demo rejim:** yig'ilgan renderer headless Chrome'da 1440x900 va 375px o'lchamda ochildi, CDP bilan boshqarildi:
 
-  | Holat | Natija (1440 va 375 bir xil) |
-  |---|---|
-  | `?welcome&doctor=noclaude` | qadamlar `fail, wait, wait`, "Ishchi qo'shish" o'chiq |
-  | `?welcome&doctor=nologin` | qadamlar `ok, fail, wait`, tugma o'chiq |
-  | `?welcome` (hammasi tayyor) | qadamlar `ok, ok, ok`, tugma yoqiq, "boshqa muammo" qatori yo'q |
-  | Escape (`dialog.close()`) | yopildi, `olam.welcomed = 1` |
-  | "Ishchi qo'shish" | welcome yopildi, qo'shish dialogi ochildi |
-  | `?panel=about` | sarlavha "Ma'lumot", 4 band; en va ru matnlari ham tekshirildi |
-  | Ofis (tanlov yo'q) | ofis 1040x806 (375 da 375x714), "Terminal" yorlig'i o'chiq |
-  | Ali tanlandi | terminal yorlig'i ochildi: 1040x770 va **133 ustun** (375 da 375x666 va **48 ustun**) |
-  | Ofis → Terminal | terminal qayta o'lchandi, yana 133 va 48 ustun |
-  | × | ofisga qaytdi, ofis qayta chizildi (1040x806), "Terminal" o'chiq |
+  | Holat                       | Natija (1440 va 375 bir xil)                                                          |
+  | --------------------------- | ------------------------------------------------------------------------------------- |
+  | `?welcome&doctor=noclaude`  | qadamlar `fail, wait, wait`, "Ishchi qo'shish" o'chiq                                 |
+  | `?welcome&doctor=nologin`   | qadamlar `ok, fail, wait`, tugma o'chiq                                               |
+  | `?welcome` (hammasi tayyor) | qadamlar `ok, ok, ok`, tugma yoqiq, "boshqa muammo" qatori yo'q                       |
+  | Escape (`dialog.close()`)   | yopildi, `olam.welcomed = 1`                                                          |
+  | "Ishchi qo'shish"           | welcome yopildi, qo'shish dialogi ochildi                                             |
+  | `?panel=about`              | sarlavha "Ma'lumot", 4 band; en va ru matnlari ham tekshirildi                        |
+  | Ofis (tanlov yo'q)          | ofis 1040x806 (375 da 375x714), "Terminal" yorlig'i o'chiq                            |
+  | Ali tanlandi                | terminal yorlig'i ochildi: 1040x770 va **133 ustun** (375 da 375x666 va **48 ustun**) |
+  | Ofis → Terminal             | terminal qayta o'lchandi, yana 133 va 48 ustun                                        |
+  | ×                           | ofisga qaytdi, ofis qayta chizildi (1040x806), "Terminal" o'chiq                      |
 
 - **Haqiqiy ilova (AppImage):**
   - Sharoit: `pnpm run dist:linux` bilan yig'ildi. `OLAM_USER_DATA` bo'sh vaqtinchalik papkaga yo'naltirildi. `PATH` dan `claude` olib tashlandi, shuning uchun `claude` umuman ishga tushmadi.
@@ -94,6 +100,7 @@ Agar egasi alohida PR'ni afzal ko'rsa, bu fayllarni ajratib berish mumkin.
   - Eslatma: birinchi urinishda 1-jarayon to'xtamagan va 2-sinov unga ulangan edi. Bu payqalib, jarayonlar to'xtatildi va 2-ochilish qayta, to'g'ri qilindi.
 
 ### Skrinshotlar
+
 ![1440: Claude topilmadi](ui-c3-c4-d2-shots/welcome-noclaude-1440.png)
 ![375: Claude topilmadi](ui-c3-c4-d2-shots/welcome-noclaude-375.png)
 ![1440: kirilmagan](ui-c3-c4-d2-shots/welcome-nologin-1440.png)
@@ -107,6 +114,7 @@ Agar egasi alohida PR'ni afzal ko'rsa, bu fayllarni ajratib berish mumkin.
 ![375: Ofis yorlig'i, Terminal o'chiq](ui-c3-c4-d2-shots/office-375.png)
 
 ## Nima qilinmadi
+
 - **Haqiqiy ilovada "kirilmagan" va "tayyor" holatlari sinalmadi.** Ikkalasi uchun ham `claude` ni ishga tushirish kerak. "Kirilmagan" holati uchun bo'sh HOME bilan `claude auth status` chaqiriladi; `AGENTS.md` bo'yicha haqiqiy `claude` foydalanuvchi ruxsatisiz ishga tushirilmaydi. Bu holatlar demo va unit testlarda tekshirildi.
 - **Mavjud foydalanuvchi yo'li haqiqiy ilovada sinalmadi.** Bunda ishchi yoki papkasi bor profilda welcome chiqmasligi kerak. Profilga papka qo'shish uchun native dialog yoki haqiqiy ishchi kerak. Mantiq unit testda tekshirildi (`shouldShowWelcome`).
 - **"Manzilni nusxalash" haqiqiy ilovada bosilmadi.** Electron'da `navigator.clipboard` ruxsati sinalmagan. Rad etilsa, manzil yuqoridagi matnda ko'rinib turadi.

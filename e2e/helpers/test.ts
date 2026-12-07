@@ -14,14 +14,21 @@ interface Fixtures {
   close: (r: Running) => Promise<void>;
 }
 
-interface Session { r: Running; trace: string; closed: boolean }
+interface Session {
+  r: Running;
+  trace: string;
+  closed: boolean;
+}
 
 export const test = base.extend<Fixtures & { sessions: Session[] }>({
+  // Playwright reads a fixture's dependencies from this destructuring, so it must stay an (empty) object pattern.
+  // eslint-disable-next-line no-empty-pattern
   profile: async ({}, use) => {
     const p = createProfile();
     await use(p);
     removeProfile(p);
   },
+  // eslint-disable-next-line no-empty-pattern -- same as above
   sessions: async ({}, use, testInfo) => {
     const sessions: Session[] = [];
     await use(sessions);
@@ -30,10 +37,22 @@ export const test = base.extend<Fixtures & { sessions: Session[] }>({
       if (!s.closed) {
         if (failed) {
           const shot = testInfo.outputPath(`window-${i + 1}.png`);
-          await s.r.page.screenshot({ path: shot }).then(() => testInfo.attachments.push({ name: `window-${i + 1}`, path: shot, contentType: 'image/png' }), () => { /* window already gone */ });
+          await s.r.page.screenshot({ path: shot }).then(
+            () => testInfo.attachments.push({ name: `window-${i + 1}`, path: shot, contentType: 'image/png' }),
+            () => {
+              /* window already gone */
+            },
+          );
         }
-        await s.r.app.context().tracing.stop({ path: s.trace }).catch(() => { /* app already gone */ });
-        await closeApp(s.r).catch(() => { /* app already gone */ });
+        await s.r.app
+          .context()
+          .tracing.stop({ path: s.trace })
+          .catch(() => {
+            /* app already gone */
+          });
+        await closeApp(s.r).catch(() => {
+          /* app already gone */
+        });
       }
       if (failed) testInfo.attachments.push({ name: `trace-${i + 1}`, path: s.trace, contentType: 'application/zip' });
       else rmSync(s.trace, { force: true });

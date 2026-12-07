@@ -10,7 +10,8 @@ export const askInput = z.object({ botId: z.string(), question: z.string().min(1
 
 export const askTool: ToolDef = {
   name: 'ask_teammate',
-  description: 'Ask one teammate a question when you cannot proceed without their knowledge. The question and answer appear in the chat.',
+  description:
+    'Ask one teammate a question when you cannot proceed without their knowledge. The question and answer appear in the chat.',
   inputSchema: {
     type: 'object',
     properties: { botId: { type: 'string' }, question: { type: 'string' } },
@@ -56,8 +57,11 @@ export async function askTeammate(
     const asked = await ctx.status.during(ctx.room.id, from.id, { status: 'talking', targetBotId: to.id, taskId }, () =>
       ctx.postBot({ botId: from.id, kind: 'chat', text: question, key: `${key}:q`, taskId, mentions: [to.id] }),
     );
-    const answer = await ctx.status.during(ctx.room.id, to.id, { status: 'talking', targetBotId: from.id, taskId }, () =>
-      answerQuestion(ctx, to, from, asked.text, depth, taskId, key),
+    const answer = await ctx.status.during(
+      ctx.room.id,
+      to.id,
+      { status: 'talking', targetBotId: from.id, taskId },
+      () => answerQuestion(ctx, to, from, asked.text, depth, taskId, key),
     );
     return { text: data(`answer from ${to.name}`, answer) };
   } finally {
@@ -74,7 +78,10 @@ async function answerQuestion(
   taskId: string,
   key: string,
 ): Promise<string> {
-  const roster = ctx.bots.filter((b) => b.id !== bot.id).map((b) => `${b.id}: ${b.name}, ${b.role}`).join('\n');
+  const roster = ctx.bots
+    .filter((b) => b.id !== bot.id)
+    .map((b) => `${b.id}: ${b.name}, ${b.role}`)
+    .join('\n');
   const messages: LlmMessage[] = [
     {
       role: 'user',
@@ -84,7 +91,14 @@ async function answerQuestion(
   let text = '';
   for (let turn = 0; turn < 3; turn++) {
     const response = await ctx.llm.complete(
-      { model: ctx.model(bot), system: systemPrompt(bot, 'answer'), messages, maxTokens: 4000, effort: 'low', tools: [askTool] },
+      {
+        model: ctx.model(bot),
+        system: systemPrompt(bot, 'answer'),
+        messages,
+        maxTokens: 4000,
+        effort: 'low',
+        tools: [askTool],
+      },
       ctx.signal,
       ctx.meta(bot.id),
     );

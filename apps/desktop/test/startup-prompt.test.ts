@@ -10,9 +10,18 @@ import { runCleanups, setup, wait } from './harness.js';
 afterEach(runCleanups);
 
 const updates = (events: AgentEvent[], id: string) =>
-  events.filter((e): e is Extract<AgentEvent, { type: 'agent.updated' }> => e.type === 'agent.updated' && e.payload.id === id).map((e) => e.payload.patch);
+  events
+    .filter(
+      (e): e is Extract<AgentEvent, { type: 'agent.updated' }> => e.type === 'agent.updated' && e.payload.id === id,
+    )
+    .map((e) => e.payload.patch);
 const systemLines = (events: AgentEvent[]) =>
-  events.filter((e): e is Extract<AgentEvent, { type: 'chat.message' }> => e.type === 'chat.message' && e.payload.from === 'system').map((e) => e.payload.text);
+  events
+    .filter(
+      (e): e is Extract<AgentEvent, { type: 'chat.message' }> =>
+        e.type === 'chat.message' && e.payload.from === 'system',
+    )
+    .map((e) => e.payload.text);
 
 describe('startup prompt (no SessionStart yet)', () => {
   it('marks the worker as waiting for an answer in its terminal, once, and tells the chat', async () => {
@@ -21,7 +30,10 @@ describe('startup prompt (no SessionStart yet)', () => {
     const id = r.data.id as string;
     await wait(120);
     expect(updates(tt.events, id)).toEqual([{ status: 'waiting_input', activity: { tool: SHARED_TOOL } }]);
-    expect(tt.manager.list().find((a) => a.id === id)).toMatchObject({ status: 'waiting_input', activity: { tool: SHARED_TOOL } });
+    expect(tt.manager.list().find((a) => a.id === id)).toMatchObject({
+      status: 'waiting_input',
+      activity: { tool: SHARED_TOOL },
+    });
     const lines = systemLines(tt.events);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatch(/Agent 1 has not started yet.*terminal/);
@@ -70,6 +82,8 @@ describe('startup prompt (no SessionStart yet)', () => {
         for (const k of ['term.startupHint', 'activity.startup']) expect(t(k)).not.toBe(k);
         expect(t('term.startupHint')).toContain('Enter');
       }
-    } finally { setLocale(before); }
+    } finally {
+      setLocale(before);
+    }
   });
 });

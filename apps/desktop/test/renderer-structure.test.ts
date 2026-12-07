@@ -5,7 +5,8 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const renderer = join(__dirname, '../src/renderer');
-const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
+const walk = (d: string): string[] =>
+  readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
 const files = walk(renderer);
 const code = files.filter((f) => f.endsWith('.ts'));
 const rel = (f: string): string => relative(renderer, f);
@@ -18,13 +19,23 @@ describe('renderer layout', () => {
   // The limit is for code and styles. The translations are one file per language by design (i18n/locales/*.json),
   // so they grow with every new string and are left out; their key parity is checked in renderer-i18n-locales.test.ts.
   it('no source file is longer than 200 lines', () => {
-    const long = files.filter((f) => /\.(ts|css|json|html)$/.test(f) && !rel(f).startsWith('i18n/locales/')).map((f) => [rel(f), read(f).split('\n').length - 1] as const).filter(([, n]) => n > 200);
+    const long = files
+      .filter((f) => /\.(ts|css|json|html)$/.test(f) && !rel(f).startsWith('i18n/locales/'))
+      .map((f) => [rel(f), read(f).split('\n').length - 1] as const)
+      .filter(([, n]) => n > 200);
     expect(long).toEqual([]);
   });
 
   it('only index.html sits at the root; every folder holds files', () => {
-    expect(readdirSync(renderer, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name)).toEqual(['index.html']);
-    const dirs = (d: string): string[] => readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory()).flatMap((e) => [join(d, e.name), ...dirs(join(d, e.name))]);
+    expect(
+      readdirSync(renderer, { withFileTypes: true })
+        .filter((e) => e.isFile())
+        .map((e) => e.name),
+    ).toEqual(['index.html']);
+    const dirs = (d: string): string[] =>
+      readdirSync(d, { withFileTypes: true })
+        .filter((e) => e.isDirectory())
+        .flatMap((e) => [join(d, e.name), ...dirs(join(d, e.name))]);
     for (const d of dirs(renderer)) expect(readdirSync(d).length, rel(d)).toBeGreaterThan(0);
   });
 
@@ -54,7 +65,10 @@ describe('renderer layout', () => {
   it('imports from @agentlounge/shared are type-only (a value import would bundle zod)', () => {
     let seen = 0;
     for (const f of code) {
-      for (const m of read(f).matchAll(/^import (.*) from '@agentlounge\/shared';$/gm)) { seen++; expect(m[1], rel(f)).toMatch(/^type /); }
+      for (const m of read(f).matchAll(/^import (.*) from '@agentlounge\/shared';$/gm)) {
+        seen++;
+        expect(m[1], rel(f)).toMatch(/^type /);
+      }
     }
     expect(seen).toBeGreaterThan(10);
   });

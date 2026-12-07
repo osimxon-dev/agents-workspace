@@ -3,6 +3,7 @@
 Branch `agent/limits-split`, 2026-12-05. Asos: `main` @ `b01a3fb`. Vazifa: `docs/roadmap/next/02-ui.md` 3-band (ui-next'da "qisman" qolgan). Shartnoma so'rovi: `docs/contract-requests/ui-next.md`, bajarilgani: [`docs/contract-requests/limits.md`](../contract-requests/limits.md).
 
 ## Nima qilindi
+
 - **Shared:** `limitWindow` qo'shildi, `usage.updated` ga ixtiyoriy `limits { fiveHour?, weekly? }` maydoni qo'shildi. Hech narsa o'chirilmadi.
 - **Main** (`manager.ts`, `onStatusLine`):
   - har oyna uchun `leftPct = round(100 - used_percentage)` hisoblanadi;
@@ -19,6 +20,7 @@ Branch `agent/limits-split`, 2026-12-05. Asos: `main` @ `b01a3fb`. Vazifa: `docs
 - Demo ko'prik endi ikkala oynani yuboradi (`?nolimit` avvalgidek "noma'lum" ni ko'rsatadi).
 
 ## Qanday tekshirildi
+
 - Unit (`test/limits.test.ts`, 8 test):
   - hujjatdagi misol (`23.5`/`1738425600`, `41.2`/`1738857600`) → `fiveHour 77% 2025-02-01T16:00:00Z`, `weekly 59% 2025-02-06T16:00:00Z`, `limitLeftPct 59`, sxemaga mos;
   - yo'q oyna, noto'g'ri `resets_at` (`-5`, `'soon'`) va noto'g'ri foiz tushib qoladi; `rate_limits` yo'q bo'lsa `limits` yo'q;
@@ -32,6 +34,7 @@ Branch `agent/limits-split`, 2026-12-05. Asos: `main` @ `b01a3fb`. Vazifa: `docs
 ![375px: Chat yorlig'ida limit qatori](limits-shots/limits-375.png)
 
 ## Nima qilinmadi
+
 - **Haqiqiy `claude` bilan sinalmadi**, chunki `AGENTS.md` bo'yicha bu foydalanuvchi ruxsatini talab qiladi. Maydon nomlari va birliklari rasmiy hujjatdan va oldingi haqiqiy sinovdan olingan (runtime-next B7: `rate_limits.*.used_percentage` haqiqiyda kelgan). Haqiqiy `resets_at` qiymati ko'rilmagan.
 - `spend_limit` (gateway) ko'rsatilmaydi.
 - Qayta tiklanish vaqti o'tgandan keyin qator o'zi yangilanmaydi: keyingi status line kelguncha eski vaqt turadi. Hujjat bo'yicha Claude o'tib ketgan oynani o'zi tushirib qoldiradi.

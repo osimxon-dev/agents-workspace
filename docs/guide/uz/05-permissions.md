@@ -9,11 +9,12 @@ AgentLounge ishchilarni doim xavfsiz **`default`** ruxsat rejimida ishga tushira
    - agent nomi va amal turi (masalan, `Write`, `Bash`),
    - qisqa tavsif (fayl yo'li yoki buyruq),
    - **Ruxsat** va **Rad** tugmalari ko'rinadi.
-3. Agar tugma o'rniga *"Bu soʻrovga bu yerdan javob berib boʻlmaydi. Agentning terminalida javob bering"* yozuvi chiqsa, so'rovni ishchining **Terminal** yorlig'ida tasdiqlang.
+3. Agar tugma o'rniga _"Bu soʻrovga bu yerdan javob berib boʻlmaydi. Agentning terminalida javob bering"_ yozuvi chiqsa, so'rovni ishchining **Terminal** yorlig'ida tasdiqlang.
 
 ## Kutish vaqti (240 soniya)
 
 Agar so'rovga **240 soniya** ichida javob berilmasa, AgentLounge kutishni to'xtatadi:
+
 - chatga tizim xabari tushadi;
 - so'rov ishchining o'z terminalida ochiq qoladi va unga terminaldan javob berishingiz mumkin.
 

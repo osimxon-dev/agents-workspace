@@ -10,7 +10,16 @@ import { createLogger } from '../src/main/log.js';
 import { applyLegacyEnv, migrateUserData } from '../src/main/legacy.js';
 import { migrateStorageKeys } from '../src/renderer/legacy/legacy';
 
-const worker: AgentSession = { id: '11111111-1111-4111-8111-111111111111', name: 'Mira', role: 'backend', projectPath: '/p/site', spriteKey: 'a', status: 'idle', isCoordinator: false, startedAt: '2026-12-01T10:00:00.000Z' } as AgentSession;
+const worker: AgentSession = {
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'Mira',
+  role: 'backend',
+  projectPath: '/p/site',
+  spriteKey: 'a',
+  status: 'idle',
+  isCoordinator: false,
+  startedAt: '2026-12-01T10:00:00.000Z',
+} as AgentSession;
 const tmp = (): Promise<string> => mkdtemp(join(tmpdir(), 'agentlounge-mig-'));
 
 /** An old profile as the previous version left it: olam.db with a worker and a setting, logs/olam.log, a session file. */
@@ -87,7 +96,12 @@ describe('R: old profile folder (userData)', () => {
     const again = migrateUserData(next, [old]);
     expect(again).toEqual({ copiedFrom: null, renamed: [] });
     const s2 = new SqliteStore(join(next, 'agentlounge.db'));
-    expect(s2.activeSessions().map((x) => x.name).sort()).toEqual(['Mira', 'New']);
+    expect(
+      s2
+        .activeSessions()
+        .map((x) => x.name)
+        .sort(),
+    ).toEqual(['Mira', 'New']);
     s2.close();
   });
 
@@ -124,15 +138,34 @@ describe('R: old profile folder (userData)', () => {
 function memoryStorage(init: Record<string, string> = {}): Storage {
   const m = new Map(Object.entries(init));
   return {
-    get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, getItem: (k) => m.get(k) ?? null,
-    setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); }, clear: () => m.clear(),
+    get length() {
+      return m.size;
+    },
+    key: (i) => [...m.keys()][i] ?? null,
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => {
+      m.set(k, String(v));
+    },
+    removeItem: (k) => {
+      m.delete(k);
+    },
+    clear: () => m.clear(),
   };
 }
 
 describe('R: old browser-storage keys', () => {
   it('olam.welcomed, olam.lastFolder and olam.locale are readable as agentlounge.*', () => {
-    const st = memoryStorage({ 'olam.welcomed': '1', 'olam.lastFolder': '/p/site', 'olam.locale': 'uz', unrelated: 'x' });
-    expect(migrateStorageKeys(st).sort()).toEqual(['agentlounge.lastFolder', 'agentlounge.locale', 'agentlounge.welcomed']);
+    const st = memoryStorage({
+      'olam.welcomed': '1',
+      'olam.lastFolder': '/p/site',
+      'olam.locale': 'uz',
+      unrelated: 'x',
+    });
+    expect(migrateStorageKeys(st).sort()).toEqual([
+      'agentlounge.lastFolder',
+      'agentlounge.locale',
+      'agentlounge.welcomed',
+    ]);
     expect(st.getItem('agentlounge.welcomed')).toBe('1');
     expect(st.getItem('agentlounge.lastFolder')).toBe('/p/site');
     expect(st.getItem('agentlounge.locale')).toBe('uz');
@@ -148,7 +181,11 @@ describe('R: old browser-storage keys', () => {
     expect(migrateStorageKeys(st2)).toEqual([]);
   });
   it('unavailable storage does not throw', () => {
-    const broken = { get length(): number { throw new Error('denied'); } } as unknown as Storage;
+    const broken = {
+      get length(): number {
+        throw new Error('denied');
+      },
+    } as unknown as Storage;
     expect(migrateStorageKeys(broken)).toEqual([]);
   });
 });

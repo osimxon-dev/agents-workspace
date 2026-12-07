@@ -1,7 +1,7 @@
 name: Bug Report
 description: Report a bug or unexpected behavior in AgentLounge
-title: "[Bug]: "
-labels: ["bug"]
+title: '[Bug]: '
+labels: ['bug']
 body:
   - type: markdown
     attributes:
@@ -34,21 +34,21 @@ body:
     id: version
     attributes:
       label: AgentLounge version
-      placeholder: "0.1.0"
+      placeholder: '0.1.0'
     validations:
       required: true
   - type: input
     id: os
     attributes:
       label: OS and environment
-      placeholder: "Ubuntu 24.04 x86_64, Wayland"
+      placeholder: 'Ubuntu 24.04 x86_64, Wayland'
     validations:
       required: true
   - type: input
     id: claude_version
     attributes:
       label: Claude Code version (`claude --version`)
-      placeholder: "e.g. 1.0.x"
+      placeholder: 'e.g. 1.0.x'
   - type: textarea
     id: logs
     attributes:

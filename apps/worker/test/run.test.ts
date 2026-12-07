@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LlmError, type Store } from '../src/ports.js';
-import { call, hang, json, planReply, tools } from '../src/testing/fakeLlm.js';
+import { call, hang, json, tools } from '../src/testing/fakeLlm.js';
 import { team } from '../src/testing/fixtures.js';
 import { setup, until } from './harness.js';
 
@@ -56,7 +56,12 @@ describe('normal path', () => {
   it('runs independent tasks in parallel but never more than four', async () => {
     let now = 0;
     let peak = 0;
-    const bots = [...team(), ...team().slice(1).map((b) => ({ ...b, id: `${b.id}2`, name: `${b.name}2` }))];
+    const bots = [
+      ...team(),
+      ...team()
+        .slice(1)
+        .map((b) => ({ ...b, id: `${b.id}2`, name: `${b.name}2` })),
+    ];
     const t = setup({
       bots,
       plan: bots.slice(0, 6).map((b, i) => ({ key: `k${i}`, title: `Part ${i}`, botId: b.id })),
@@ -75,7 +80,12 @@ describe('normal path', () => {
 
 describe('plan checks', () => {
   it('rejects a cyclic plan twice and fails visibly without creating tasks', async () => {
-    const t = setup({ plan: [{ key: 'a', title: 'A', dependsOn: ['b'] }, { key: 'b', title: 'B', dependsOn: ['a'] }] });
+    const t = setup({
+      plan: [
+        { key: 'a', title: 'A', dependsOn: ['b'] },
+        { key: 'b', title: 'B', dependsOn: ['a'] },
+      ],
+    });
     const run = await t.run();
     expect(run.status).toBe('failed');
     expect(run.stopReason).toBe('invalid_output');
@@ -122,7 +132,13 @@ describe('claiming', () => {
     const t = setup({
       script: (c) =>
         c.stage === 'bid'
-          ? json({ bids: [...c.input.matchAll(/^([0-9a-f-]{36}):/gm)].map((m) => ({ taskId: m[1], fit: 0.9, reason: 'mine' })) })
+          ? json({
+              bids: [...c.input.matchAll(/^([0-9a-f-]{36}):/gm)].map((m) => ({
+                taskId: m[1],
+                fit: 0.9,
+                reason: 'mine',
+              })),
+            })
           : undefined,
     });
     await t.run();
@@ -206,8 +222,19 @@ describe('budget and time', () => {
   it('pauses when the budget runs out and resumes without redoing finished work', async () => {
     const usage = { inputTokens: 30_000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, webSearches: 0 };
     const t = setup({
-      plan: [{ key: 'a', title: 'A' }, { key: 'b', title: 'B', dependsOn: ['a'] }],
-      script: (c) => (c.stage === 'task' || c.stage === 'review' ? { ...(c.stage === 'task' ? tools(call('submit_result', { summary: 'ok' })) : json({ verdict: 'approve', issues: [] })), usage } : undefined),
+      plan: [
+        { key: 'a', title: 'A' },
+        { key: 'b', title: 'B', dependsOn: ['a'] },
+      ],
+      script: (c) =>
+        c.stage === 'task' || c.stage === 'review'
+          ? {
+              ...(c.stage === 'task'
+                ? tools(call('submit_result', { summary: 'ok' }))
+                : json({ verdict: 'approve', issues: [] })),
+              usage,
+            }
+          : undefined,
     });
     const run = await t.run('x', 70_000);
     expect(run.status).toBe('paused');
@@ -276,8 +303,10 @@ describe('cancel', () => {
 function killable(store: Store) {
   let dead = false;
   const proxy = new Proxy(store, {
-    get: (target, key) => (...args: unknown[]) =>
-      dead ? new Promise(() => {}) : (target[key as keyof Store] as (...a: unknown[]) => unknown)(...args),
+    get:
+      (target, key) =>
+      (...args: unknown[]) =>
+        dead ? new Promise(() => {}) : (target[key as keyof Store] as (...a: unknown[]) => unknown)(...args),
   });
   return { store: proxy, kill: () => (dead = true) };
 }
@@ -292,7 +321,11 @@ describe('crash and restart', () => {
     const run = t.db.addCommand('x');
     const first = killable(t.db.store);
     void t.worker(first.store).handle('run.start', { runId: run.id });
-    await until(() => t.tasks().filter((x) => x.status === 'done').length === 2 && t.llm.calls.some((c) => c.input.includes('do HTML') && c.stage === 'task'));
+    await until(
+      () =>
+        t.tasks().filter((x) => x.status === 'done').length === 2 &&
+        t.llm.calls.some((c) => c.input.includes('do HTML') && c.stage === 'task'),
+    );
     first.kill();
     crashed = true;
     t.db.reservations.clear(); // packages/db has to expire a dead worker's holds
@@ -326,8 +359,16 @@ describe('crash and restart', () => {
 describe('review', () => {
   it('fails a task rejected three times and blocks what depends on it', async () => {
     const t = setup({
-      plan: [{ key: 'a', title: 'A' }, { key: 'b', title: 'B', dependsOn: ['a'] }, { key: 'c', title: 'C', dependsOn: ['b'] }, { key: 'd', title: 'D' }],
-      script: (c) => (c.stage === 'review' && c.input.includes('do A\n') ? json({ verdict: 'reject', issues: ['missing price'] }) : undefined),
+      plan: [
+        { key: 'a', title: 'A' },
+        { key: 'b', title: 'B', dependsOn: ['a'] },
+        { key: 'c', title: 'C', dependsOn: ['b'] },
+        { key: 'd', title: 'D' },
+      ],
+      script: (c) =>
+        c.stage === 'review' && c.input.includes('do A\n')
+          ? json({ verdict: 'reject', issues: ['missing price'] })
+          : undefined,
     });
     const run = await t.run();
     const byTitle = Object.fromEntries(t.tasks().map((x) => [x.title, x]));
@@ -378,7 +419,13 @@ describe('approval', () => {
     expect(t.llm.count('task')).toBe(0);
     const [copy, html, ideas] = t.tasks();
     const edit = (x: typeof copy, patch: object = {}) => ({
-      id: x!.id, title: x!.title, brief: x!.brief, acceptance: x!.acceptance, dependsOn: x!.dependsOn, assigneeBotId: x!.assigneeBotId!, ...patch,
+      id: x!.id,
+      title: x!.title,
+      brief: x!.brief,
+      acceptance: x!.acceptance,
+      dependsOn: x!.dependsOn,
+      assigneeBotId: x!.assigneeBotId!,
+      ...patch,
     });
 
     await t.main.handle('run.approve', { runId: run.id, tasks: [edit(copy, { dependsOn: [html!.id] }), edit(html)] });
@@ -387,7 +434,11 @@ describe('approval', () => {
 
     await t.main.handle('run.approve', {
       runId: run.id,
-      tasks: [edit(copy, { assigneeBotId: 'bot-editor' }), edit(html), { id: 'new', title: 'QR', brief: 'do QR', acceptance: 'QR', dependsOn: [copy!.id], assigneeBotId: 'bot-coder' }],
+      tasks: [
+        edit(copy, { assigneeBotId: 'bot-editor' }),
+        edit(html),
+        { id: 'new', title: 'QR', brief: 'do QR', acceptance: 'QR', dependsOn: [copy!.id], assigneeBotId: 'bot-coder' },
+      ],
     });
     expect(t.db.runs.get(run.id)!.status).toBe('done');
     expect(t.db.tasks.get(ideas!.id)!.status).toBe('cancelled');
@@ -420,14 +471,18 @@ describe('safety', () => {
     const bots = team().map((b) => ({ ...b, tools: ['run_code', 'web_search'] }));
     const without = setup({ bots });
     await without.run();
-    const toolNames = (x: ReturnType<typeof setup>) => x.llm.calls.find((c) => c.stage === 'task')!.request.tools!.map((d) => d.name);
+    const toolNames = (x: ReturnType<typeof setup>) =>
+      x.llm.calls.find((c) => c.stage === 'task')!.request.tools!.map((d) => d.name);
     expect(toolNames(without)).not.toContain('run_code');
 
     const ran: string[] = [];
     const withSandbox = setup({
       bots,
       sandbox: { run: async ({ code }) => (ran.push(code), { stdout: '2', stderr: '', exitCode: 0, timedOut: false }) },
-      script: (c) => (c.stage === 'task' && c.request.messages.length === 1 ? tools(call('run_code', { language: 'python', code: 'print(1+1)' })) : undefined),
+      script: (c) =>
+        c.stage === 'task' && c.request.messages.length === 1
+          ? tools(call('run_code', { language: 'python', code: 'print(1+1)' }))
+          : undefined,
     });
     await withSandbox.run();
     expect(toolNames(withSandbox)).toContain('run_code');
@@ -438,7 +493,10 @@ describe('safety', () => {
     const t = setup({
       script: (c) =>
         c.stage === 'task' && c.request.messages.length === 1
-          ? { ...tools(call('write_artifact', { name: 'a.txt', mime: 'text/plain', content: 'half' })), stopReason: 'max_tokens' as const }
+          ? {
+              ...tools(call('write_artifact', { name: 'a.txt', mime: 'text/plain', content: 'half' })),
+              stopReason: 'max_tokens' as const,
+            }
           : undefined,
     });
     await t.run();

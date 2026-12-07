@@ -17,6 +17,7 @@ Every worker runs inside a real interactive `claude` terminal (PTY).
 ## Startup Prompt Hint (Folder Trust)
 
 When Claude opens a new folder for the first time, it asks **"Do you trust this folder?"** (or shows a theme/login prompt on a fresh profile) before any hook fires.
+
 - If `SessionStart` does not arrive within 8 seconds, AgentLounge shows a banner above the terminal: click the terminal, choose with **`↑`/`↓`**, and press **`Enter`**.
 - **Important:** on the folder trust prompt, **"No, exit"** is selected by default — pressing `Enter` immediately closes the worker. Press **`↓`** (Down) first to highlight **"Yes, I trust this folder"**, then press `Enter`.
-- *(Note: the folder trust prompt was verified in the packaged AppImage; the clean-HOME first-run theme screen was only checked in unit/release tests.)*
+- _(Note: the folder trust prompt was verified in the packaged AppImage; the clean-HOME first-run theme screen was only checked in unit/release tests.)_

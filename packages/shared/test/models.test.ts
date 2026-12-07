@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
-  bot, botStatus, fileChange, id, locale, message, messageKind, permissionRequest,
-  providerKind, room, run, runStatus, task, taskStatus, timestamp,
+  bot,
+  botStatus,
+  fileChange,
+  id,
+  locale,
+  message,
+  messageKind,
+  permissionRequest,
+  providerKind,
+  room,
+  run,
+  runStatus,
+  task,
+  taskStatus,
+  timestamp,
 } from '../src/models.js';
 
 const UUID_V7 = '01936b8c-1234-7abc-8def-0123456789ab';
@@ -94,7 +107,16 @@ describe('message, run, task, fileChange, permissionRequest schemas', () => {
       createdAt: TS,
     };
     expect(message.safeParse(base).success).toBe(true);
-    expect(message.safeParse({ ...base, authorId: UUID_V7, replyToId: UUID_V7_2, runId: UUID_V7, taskId: UUID_V7, clientMsgId: 'c1' }).success).toBe(true);
+    expect(
+      message.safeParse({
+        ...base,
+        authorId: UUID_V7,
+        replyToId: UUID_V7_2,
+        runId: UUID_V7,
+        taskId: UUID_V7,
+        clientMsgId: 'c1',
+      }).success,
+    ).toBe(true);
     expect(message.safeParse({ ...base, authorType: 'admin' }).success).toBe(false);
     expect(message.safeParse({ ...base, authorId: 'bad-id' }).success).toBe(false);
   });
@@ -134,7 +156,9 @@ describe('message, run, task, fileChange, permissionRequest schemas', () => {
       attempt: 1,
     };
     expect(task.safeParse(validTask).success).toBe(true);
-    expect(task.safeParse({ ...validTask, attempt: 3, assigneeBotId: UUID_V7, reviewerBotId: UUID_V7_2 }).success).toBe(true);
+    expect(task.safeParse({ ...validTask, attempt: 3, assigneeBotId: UUID_V7, reviewerBotId: UUID_V7_2 }).success).toBe(
+      true,
+    );
     expect(task.safeParse({ ...validTask, attempt: 0 }).success).toBe(false);
     expect(task.safeParse({ ...validTask, attempt: 4 }).success).toBe(false);
     expect(task.safeParse({ ...validTask, attempt: 2.5 }).success).toBe(false);

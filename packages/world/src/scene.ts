@@ -23,7 +23,12 @@ export class Scene {
     const present = agents.filter((a) => !isGone(a.status));
     const prevSlots = new Map([...this.entries].map(([id, e]) => [id, e.slot] as const));
     // Slots of agents already leaving stay reserved until they are gone so nobody walks through them.
-    const ids = [...new Set([...present.map((a) => a.id), ...[...this.entries].filter(([, e]) => e.leavingAt !== undefined).map(([id]) => id)])];
+    const ids = [
+      ...new Set([
+        ...present.map((a) => a.id),
+        ...[...this.entries].filter(([, e]) => e.leavingAt !== undefined).map(([id]) => id),
+      ]),
+    ];
     const slots = assignSlots(prevSlots, ids);
 
     for (const a of present) {
@@ -32,7 +37,10 @@ export class Scene {
       if (existing) {
         existing.agent = a;
         existing.slot = slot;
-        if (existing.leavingAt !== undefined) { delete existing.leavingAt; existing.enteredAt = now; }
+        if (existing.leavingAt !== undefined) {
+          delete existing.leavingAt;
+          existing.enteredAt = now;
+        }
       } else {
         this.entries.set(a.id, { agent: a, slot, enteredAt: instant ? now - ENTER_MS : now });
       }
@@ -51,15 +59,28 @@ export class Scene {
   prune(now: number): number {
     let n = 0;
     for (const [id, e] of this.entries) {
-      if (e.leavingAt !== undefined && now - e.leavingAt >= LEAVE_MS) { this.entries.delete(id); n++; }
+      if (e.leavingAt !== undefined && now - e.leavingAt >= LEAVE_MS) {
+        this.entries.delete(id);
+        n++;
+      }
     }
     return n;
   }
 
-  list(): Presence[] { return [...this.entries.values()].sort((a, b) => a.slot - b.slot); }
-  get(id: string): Presence | undefined { return this.entries.get(id); }
-  maxSlot(): number { let m = -1; for (const e of this.entries.values()) m = Math.max(m, e.slot); return m; }
-  size(): number { return this.entries.size; }
+  list(): Presence[] {
+    return [...this.entries.values()].sort((a, b) => a.slot - b.slot);
+  }
+  get(id: string): Presence | undefined {
+    return this.entries.get(id);
+  }
+  maxSlot(): number {
+    let m = -1;
+    for (const e of this.entries.values()) m = Math.max(m, e.slot);
+    return m;
+  }
+  size(): number {
+    return this.entries.size;
+  }
 
   /** 0 = at the door, 1 = seated. While leaving it goes 1 -> 0. */
   progress(p: Presence, now: number): number {

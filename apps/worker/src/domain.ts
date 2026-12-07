@@ -24,8 +24,7 @@ export interface Bot {
   status: BotStatus;
 }
 
-export type MessageKind =
-  | 'chat' | 'command' | 'plan' | 'claim' | 'result' | 'review' | 'voice_transcript' | 'system';
+export type MessageKind = 'chat' | 'command' | 'plan' | 'claim' | 'result' | 'review' | 'voice_transcript' | 'system';
 
 export interface Message {
   id: string;
@@ -44,7 +43,7 @@ export interface Message {
 }
 
 export type RunStatus =
-  | 'planning' | 'awaiting_approval' | 'running' | 'summarizing' | 'done' | 'paused' | 'failed' | 'cancelled';
+  'planning' | 'awaiting_approval' | 'running' | 'summarizing' | 'done' | 'paused' | 'failed' | 'cancelled';
 
 export interface Run {
   id: string;
@@ -62,8 +61,7 @@ export interface Run {
   activeMs: number;
 }
 
-export type TaskStatus =
-  | 'proposed' | 'claimed' | 'running' | 'review' | 'done' | 'failed' | 'blocked' | 'cancelled';
+export type TaskStatus = 'proposed' | 'claimed' | 'running' | 'review' | 'done' | 'failed' | 'blocked' | 'cancelled';
 
 export interface Task {
   id: string;

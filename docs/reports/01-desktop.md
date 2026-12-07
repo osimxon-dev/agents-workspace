@@ -3,6 +3,7 @@
 Branch: `agent/01-desktop`. `main` ga qo'shilmagan.
 
 ## Nima qilindi
+
 - `docs/CONTRACT.md` desktop shartnomasiga almashtirildi (§1–§7 raqamlari saqlangan, §8–§13 qo'shilgan); eskisi `docs/archive/CONTRACT-v1.md`.
 - `docs/contract-requests`: 19 bandning har biriga qaror yozildi.
 - pnpm monorepo: `apps/desktop`, `apps/worker`, `packages/shared|tokens|world|assets`.
@@ -11,19 +12,21 @@ Branch: `agent/01-desktop`. `main` ga qo'shilmagan.
 - `docs/adr/0001-desktop.md`.
 
 ## Qanday tekshirildi
+
 Commitdan olingan alohida worktree'da:
 
-| Buyruq | Natija |
-|---|---|
-| `pnpm install --frozen-lockfile` | o'tdi (paketlar mahalliy keshdan) |
-| `pnpm typecheck` | xatosiz |
-| `pnpm test` | worker 49/49, shared 18/18, tokenlar: CSS yangi va kontrast AA |
-| `pnpm build` | o'tdi |
-| `OLAM_SMOKE=… electron .` | oyna yuklandi, `--no-sandbox` ishlatilmadi |
+| Buyruq                           | Natija                                                         |
+| -------------------------------- | -------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile` | o'tdi (paketlar mahalliy keshdan)                              |
+| `pnpm typecheck`                 | xatosiz                                                        |
+| `pnpm test`                      | worker 49/49, shared 18/18, tokenlar: CSS yangi va kontrast AA |
+| `pnpm build`                     | o'tdi                                                          |
+| `OLAM_SMOKE=… electron .`        | oyna yuklandi, `--no-sandbox` ishlatilmadi                     |
 
 Skrinshot ko'z bilan ko'rildi: qora oyna, "Olam" yozuvi.
 
 ## Nima qilinmadi
+
 - 6-band (branchlarni birlashtirish va asosiy ssenariyni bosib ko'rish): 4-bosqich ishi, hali qurilmagan.
 - IPC ishlovchilari, `SqliteStore`, fayl asboblari (04); BullMQ'ni olib tashlash, Ollama (05); interfeys (06). `preload` bo'sh.
 - `pnpm dev` (HMR rejimi) sinalmadi. CSP qurilgan rejim uchun qat'iy; dev rejimida 06 moslashi kerak bo'lishi mumkin.
@@ -32,6 +35,7 @@ Skrinshot ko'z bilan ko'rildi: qora oyna, "Olam" yozuvi.
 - `docs/design/mockups/check.mjs` `pnpm test` ga kirmaydi (Chrome va bir necha daqiqa kerak).
 
 ## Keyingi agentlar bilishi kerak
+
 - **Bir martalik sozlash:** `corepack enable` (skriptlar `pnpm` buyrug'ini chaqiradi). Node 22.18+.
 - Yangi bog'liqlikning o'rnatish skripti bo'lsa `pnpm-workspace.yaml` → `allowBuilds`.
 - pnpm `minimumReleaseAgeExclude` ga `@anthropic-ai/sdk@1.15.0` ni o'zi qo'shdi (yangi chiqqan versiya, yosh chegarasidan istisno). Xohlamasangiz, eskiroq versiyaga qaytaring.

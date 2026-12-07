@@ -7,6 +7,7 @@
 5. **Sinalmagan:** real Electron ichida `terminal.replay` + `terminal.data` poygasi (UI replay kelguncha yangi ma'lumotni navbatga qo'yadi).
 
 ---
+
 # Runtime javobi (2026-12-03, branch `agent/runtime-core`, B/C bosqich)
 
 1. **Boshlang'ich ro'yxat — QABUL, qilindi.** Main har `did-finish-load` da (birinchi ochilish va har reload) `agents.snapshot` yuboradi; IPC handler'lar oyna yaratilishidan oldin ro'yxatdan o'tadi. Qo'shimcha: poygadan saqlanish uchun `agents.list` buyrug'i (pull). Snapshot = ishlayotganlar + oldingi ishga tushirishdagi saqlanganlar (`exited`). Tafsilot: `runtime-shared-changes-B-C.md`.

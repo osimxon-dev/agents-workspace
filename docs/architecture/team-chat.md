@@ -12,17 +12,18 @@ Har bir ishchi `--mcp-config <mcp.json>` bilan ishga tushadi. `claude` CLI bog'l
 
 Barcha ishchilar uchun `--allowedTools` orqali aynan shu asboblar oldindan ruxsat etilgan (wildcard yo'q):
 
-| Asbob | Kim ko'radi | Vazifasi |
-|---|---|---|
-| `team_read` | Hammasi | O'qilmagan (yoki oxirgi `recent`, 1–50) xabarlarni va ishchiga tegishli vazifalarni olish |
-| `team_post` | Hammasi | Chatga xabar yozish (`text` 1–20 000 belgi, `to: 'all'` yoki jamoadosh UUID) |
-| `team_task_claim` | Hammasi | `approved` rejada o'ziga tayinlangan `claimed` vazifani boshlash (`running`) |
-| `team_task_done` | Hammasi | `running` vazifani `done` yoki `failed` qilib yakunlash (`result` 1–4000 belgi majburiy) |
+| Asbob              | Kim ko'radi                                             | Vazifasi                                                                                                 |
+| ------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `team_read`        | Hammasi                                                 | O'qilmagan (yoki oxirgi `recent`, 1–50) xabarlarni va ishchiga tegishli vazifalarni olish                |
+| `team_post`        | Hammasi                                                 | Chatga xabar yozish (`text` 1–20 000 belgi, `to: 'all'` yoki jamoadosh UUID)                             |
+| `team_task_claim`  | Hammasi                                                 | `approved` rejada o'ziga tayinlangan `claimed` vazifani boshlash (`running`)                             |
+| `team_task_done`   | Hammasi                                                 | `running` vazifani `done` yoki `failed` qilib yakunlash (`result` 1–4000 belgi majburiy)                 |
 | `team_task_create` | Faqat Koordinator (`AGENTLOUNGE_TEAM_ROLE=coordinator`) | Yangi reja taklif qilish (1–8 ta vazifa: `key`, `title`, `brief`, `acceptance`, `dependsOn`, `assignee`) |
 
 ## 2. Xabarlarni terminalga yetkazish ("nudge")
 
 Chat matni **hech qachon** to'g'ridan-to'g'ri terminalga kiritilmaydi. Buning o'rniga `AgentManager.tryDeliver()` ishchi bo'sh (`starting`, `idle`, `waiting_input`) va foydalanuvchi oxirgi 3 soniyada terminalga yozmagan bo'lsa, terminalga bitta qat'iy qator yozadi:
+
 - `[AgentLounge] New team chat message. Call team_read, then answer with team_post. ...`
 - yoki `[AgentLounge] Team update (tasks or messages). Call team_read, then act with the team tools. ...`
 
@@ -51,16 +52,16 @@ stateDiagram-v2
 
 ## 4. Botdan botga chegaralar (`teamLimits.ts`)
 
-| Chegara | Qiymat | Maqsadi |
-|---|---|---|
-| `botMessages` | `40` | Foydalanuvchi xabari yoki reja tasdig'idan keyingi maksimal agent xabarlari |
-| `questionDepth` | `4` | Agentdan agentga javoblar zanjiri chuqurligi |
-| `maxWorkers` | `3` | Bir vaqtda ishlaydigan maksimal ishchilar soni (xotira chegarasi) |
-| `maxRunning` | `3` | Bir vaqtda `running` holatidagi maksimal vazifalar (har ishchida ko'pi bilan 1) |
-| `maxTasks` | `8` | Bitta rejadagi maksimal vazifalar soni |
-| `repeat` | `3` | Oxirgi 20 xabarda bir xil matnning 3-marta takrorlanishi tsikl sifatida to'xtatiladi |
-| `pingPong` | `8` | Ikki agentning foydalanuvchisiz 8 marta ketma-ket almashib yozishi to'xtatiladi |
-| `nudgeMinMs` | `5000` ms | Bitta terminalga ikki turtki orasidagi minimal vaqt |
+| Chegara         | Qiymat    | Maqsadi                                                                              |
+| --------------- | --------- | ------------------------------------------------------------------------------------ |
+| `botMessages`   | `40`      | Foydalanuvchi xabari yoki reja tasdig'idan keyingi maksimal agent xabarlari          |
+| `questionDepth` | `4`       | Agentdan agentga javoblar zanjiri chuqurligi                                         |
+| `maxWorkers`    | `3`       | Bir vaqtda ishlaydigan maksimal ishchilar soni (xotira chegarasi)                    |
+| `maxRunning`    | `3`       | Bir vaqtda `running` holatidagi maksimal vazifalar (har ishchida ko'pi bilan 1)      |
+| `maxTasks`      | `8`       | Bitta rejadagi maksimal vazifalar soni                                               |
+| `repeat`        | `3`       | Oxirgi 20 xabarda bir xil matnning 3-marta takrorlanishi tsikl sifatida to'xtatiladi |
+| `pingPong`      | `8`       | Ikki agentning foydalanuvchisiz 8 marta ketma-ket almashib yozishi to'xtatiladi      |
+| `nudgeMinMs`    | `5000` ms | Bitta terminalga ikki turtki orasidagi minimal vaqt                                  |
 
 Chegara buzilganda `team_post` xato qaytaradi va foydalanuvchiga `team.notice` (`message_limit`, `question_depth`, `loop`, `parallel_wait`, `plan_problem`, `stopped`) hodisasi hamda jurnal yozuvi yuboriladi (har tur uchun 30 soniyada ko'pi bilan bitta bildirishnoma).
 

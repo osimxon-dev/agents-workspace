@@ -14,7 +14,14 @@ describe('allocation', () => {
   it('orders by fit, then load, then the recommendation', () => {
     const result = allocate(
       [{ id: '1', recommendedBotId: 'b' }, { id: '2', recommendedBotId: 'a' }, { id: '3' }],
-      [bid('a', '1', 0.8), bid('b', '1', 0.8), bid('a', '2', 0.8), bid('b', '2', 0.8), bid('a', '3', 0.9), bid('b', '3', 0.5)],
+      [
+        bid('a', '1', 0.8),
+        bid('b', '1', 0.8),
+        bid('a', '2', 0.8),
+        bid('b', '2', 0.8),
+        bid('a', '3', 0.9),
+        bid('b', '3', 0.5),
+      ],
       bots,
       'lead',
     );
@@ -30,8 +37,13 @@ describe('allocation', () => {
 describe('adapter', () => {
   it('builds a cacheable request with structured output and web search', () => {
     const params = buildParams({
-      model: 'claude-sonnet-5-5', system: ['stable', 'bot'], messages: [{ role: 'user', text: 'x' }],
-      maxTokens: 100, effort: 'low', webSearch: true, schema: z.object({ a: z.number() }),
+      model: 'claude-sonnet-5-5',
+      system: ['stable', 'bot'],
+      messages: [{ role: 'user', text: 'x' }],
+      maxTokens: 100,
+      effort: 'low',
+      webSearch: true,
+      schema: z.object({ a: z.number() }),
     });
     expect(params.system).toMatchObject([{ text: 'stable', cache_control: { type: 'ephemeral' } }, { text: 'bot' }]);
     expect(params.output_config).toMatchObject({ effort: 'low', format: { type: 'json_schema' } });
@@ -41,8 +53,12 @@ describe('adapter', () => {
   });
 
   it('classifies provider errors', () => {
-    const api = (status: number) => Anthropic.APIError.generate(status, {}, 'secret request echo', new Headers({ 'retry-after': '2' }));
-    expect(toLlmError(api(429))).toMatchObject({ kind: 'rate_limit', options: { retryable: true, retryAfterMs: 2000 } });
+    const api = (status: number) =>
+      Anthropic.APIError.generate(status, {}, 'secret request echo', new Headers({ 'retry-after': '2' }));
+    expect(toLlmError(api(429))).toMatchObject({
+      kind: 'rate_limit',
+      options: { retryable: true, retryAfterMs: 2000 },
+    });
     expect(toLlmError(api(529))).toMatchObject({ kind: 'server', options: { retryable: true } });
     expect(toLlmError(api(401))).toMatchObject({ kind: 'auth' });
     expect(toLlmError(api(400)).options.retryable).toBeUndefined();
@@ -62,6 +78,9 @@ describe('small things', () => {
     expect(toSpeech('# Title\n- one. two. three.')).toBe('Title one. two.');
   });
   it('reads limits from env and ignores empty values', () => {
-    expect(loadConfig({ RUN_MAX_TASKS: '5', RUN_BUDGET_TOKENS: '' }).limits).toMatchObject({ maxTasks: 5, budgetTokens: 200_000 });
+    expect(loadConfig({ RUN_MAX_TASKS: '5', RUN_BUDGET_TOKENS: '' }).limits).toMatchObject({
+      maxTasks: 5,
+      budgetTokens: 200_000,
+    });
   });
 });

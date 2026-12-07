@@ -21,7 +21,8 @@ export function resetText(iso: string, now: Date): string {
   if (at.getTime() - now.getTime() < 24 * 3600 * 1000) {
     return new Intl.DateTimeFormat(LOCALE_TAG[l], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
   }
-  const d = at.getDate(); const m = MONTHS[l][at.getMonth()]!;
+  const d = at.getDate();
+  const m = MONTHS[l][at.getMonth()]!;
   return l === 'uz' ? `${d}-${m}` : `${d} ${m}`;
 }
 
@@ -32,7 +33,11 @@ function windowText(key: 'limit.fiveHour' | 'limit.weekly', w: LimitWindow, now:
 }
 
 /** Text and hint for the limit line. `pct` is the older single number (the lower window), used when windows are missing. */
-export function limitLine(limits: LimitWindows | undefined, pct: number | undefined, now: Date = new Date()): { text: string; hint: string } {
+export function limitLine(
+  limits: LimitWindows | undefined,
+  pct: number | undefined,
+  now: Date = new Date(),
+): { text: string; hint: string } {
   const parts: string[] = [];
   if (limits?.fiveHour) parts.push(windowText('limit.fiveHour', limits.fiveHour, now));
   if (limits?.weekly) parts.push(windowText('limit.weekly', limits.weekly, now));

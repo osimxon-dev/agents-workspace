@@ -1,6 +1,6 @@
 // Demo data for running the UI without Electron or a real claude (browser, screenshots, tests).
 // Shape follows docs/roadmap/00-yagona-reja.md §6. Used only when `window.agentlounge` is absent.
-import type { AgentEvent, AgentSession, AgentStatus, PlanInfo } from '@agentlounge/shared';
+import type { AgentSession, AgentStatus, PlanInfo } from '@agentlounge/shared';
 import type { ChatMsg } from '../chat/chatModel';
 
 const at = '2026-12-02T10:00:00.000Z';
@@ -38,10 +38,6 @@ export const DEMO_TASKS = [
   { id: 't4', title: 'Hujjat', status: 'proposed' }, { id: 't5', title: 'Xatolarni tuzatish', status: 'failed' }, { id: 't6', title: 'Tekshiruv', status: 'review' },
   { id: 't7', title: 'Deploy', status: 'blocked' }, { id: 't8', title: 'Logo', status: 'done' },
 ] as const;
-
-export function demoSnapshot(seq = 1): AgentEvent {
-  return { v: 1, seq, ts: at, type: 'agents.snapshot', payload: { agents: DEMO_AGENTS } };
-}
 
 export const DEMO_TERMINAL = (name: string): string =>
   `\x1b[2m${name} · demo terminal\x1b[0m\r\nThis is sample text. A real session shows claude here.\r\n\x1b[32m❯\x1b[0m `;

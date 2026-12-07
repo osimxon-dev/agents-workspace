@@ -23,18 +23,22 @@ export function createDoctorView(ctx: PanelContext): DoctorView {
   const explained = new Set<string>();
 
   async function runDoctor(): Promise<void> {
-    doctorBusy = true; doctorError = null;
+    doctorBusy = true;
+    doctorError = null;
     if (ctx.kind() === 'doctor') render();
     const r = await bridge.invoke('doctor.run', {});
     doctorBusy = false;
-    if (r.ok) checks = r.data.checks; else doctorError = r.error;
+    if (r.ok) checks = r.data.checks;
+    else doctorError = r.error;
     if (ctx.kind() === 'doctor') render();
   }
 
   function renderDoctor(): void {
     title.textContent = t('doctor.title');
     const wrap = el('div', 'panel-section');
-    const run = button(doctorBusy ? t('doctor.running') : t('doctor.run'), '', () => { void runDoctor(); });
+    const run = button(doctorBusy ? t('doctor.running') : t('doctor.run'), '', () => {
+      void runDoctor();
+    });
     run.disabled = doctorBusy;
     // The error log (<userData>/logs/agentlounge.log), shown in the file manager: what to attach to a bug report.
     const openLog = button(t('doctor.openLog'), '', () => {
@@ -48,23 +52,42 @@ export function createDoctorView(ctx: PanelContext): DoctorView {
     const head = el('div', 'doctor-actions');
     head.append(run, openLog);
     wrap.append(head);
-    if (doctorError) { const p = el('p', 'form-error', t('doctor.error', { msg: errorText(doctorError) })); p.setAttribute('role', 'alert'); wrap.append(p); }
-    if (logError) { const p = el('p', 'form-error', t('doctor.openLogError', { msg: errorText(logError) })); p.setAttribute('role', 'alert'); wrap.append(p); }
+    if (doctorError) {
+      const p = el('p', 'form-error', t('doctor.error', { msg: errorText(doctorError) }));
+      p.setAttribute('role', 'alert');
+      wrap.append(p);
+    }
+    if (logError) {
+      const p = el('p', 'form-error', t('doctor.openLogError', { msg: errorText(logError) }));
+      p.setAttribute('role', 'alert');
+      wrap.append(p);
+    }
     const ul = el('ul', 'plain-list');
     for (const c of checks ?? []) {
       const li = el('li', 'check-row');
       li.dataset['ok'] = String(c.ok);
       const head = el('div', 'row-head');
-      head.append(el('strong', undefined, t(`doctor.id.${c.id}`)), el('span', c.ok ? 'muted' : 'bad', t(c.ok ? 'doctor.ok' : 'doctor.fail')));
+      head.append(
+        el('strong', undefined, t(`doctor.id.${c.id}`)),
+        el('span', c.ok ? 'muted' : 'bad', t(c.ok ? 'doctor.ok' : 'doctor.fail')),
+      );
       li.append(head);
       if (c.id === 'global_hooks' && !c.ok) {
         const open = explained.has(c.id);
-        const tg = button(open ? t('doctor.hide') : t('doctor.explain'), '', () => { if (open) explained.delete(c.id); else explained.add(c.id); render(); });
+        const tg = button(open ? t('doctor.hide') : t('doctor.explain'), '', () => {
+          if (open) explained.delete(c.id);
+          else explained.add(c.id);
+          render();
+        });
         tg.setAttribute('aria-expanded', String(open));
         li.append(tg);
         if (open) {
           const ex = el('div', 'explain');
-          ex.append(el('p', undefined, t('doctor.global.what')), el('p', undefined, t('doctor.global.effect')), el('p', undefined, t('doctor.global.todo')));
+          ex.append(
+            el('p', undefined, t('doctor.global.what')),
+            el('p', undefined, t('doctor.global.effect')),
+            el('p', undefined, t('doctor.global.todo')),
+          );
           li.append(ex);
         }
       }
@@ -79,6 +102,8 @@ export function createDoctorView(ctx: PanelContext): DoctorView {
 
   return {
     render: renderDoctor,
-    open() { if (!checks && !doctorBusy) void runDoctor(); },
+    open() {
+      if (!checks && !doctorBusy) void runDoctor();
+    },
   };
 }

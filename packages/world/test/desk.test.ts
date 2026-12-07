@@ -9,8 +9,12 @@ function mockCtx() {
   const images: number[][] = [];
   let fillStyle = '';
   const ctx = {
-    get fillStyle() { return fillStyle; },
-    set fillStyle(v: string) { fillStyle = v; },
+    get fillStyle() {
+      return fillStyle;
+    },
+    set fillStyle(v: string) {
+      fillStyle = v;
+    },
     fillRect(x: number, y: number, w: number, h: number) {
       rects.push({ fillStyle, x, y, w, h });
     },

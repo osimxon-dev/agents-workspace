@@ -4,13 +4,13 @@ Loyihada barcha paketlar bo'yicha Vitest unit testlari, dizayn tokenlari tekshir
 
 ## Testlar joylashuvi
 
-| Paket | Papka | Qamrov (oxirgi `STATUS.md` bo'yicha) |
-|---|---|---|
-| `apps/worker` | `apps/worker/test/*.test.ts` | Orkestrator, reja tekshiruvi (`planProblem`), taqsimlash (`allocate`), regressiya (49 test) |
-| `packages/shared` | `packages/shared/test/*.test.ts` | `zod` sxemalari, `statusForHook`, IPC shartnomasi (37 test) |
-| `packages/world` | `packages/world/test/*.test.ts` | Ofis joylashuvi, xatti-harakat jadvali, yo'l va sahna (22 test) |
-| `packages/tokens` | `packages/tokens/scripts/` | `build-css.mjs --check` va `contrast.mjs` (68 yorug' + 68 qorong'i juftlik WCAG AA) |
-| `apps/desktop` | `apps/desktop/test/*.test.ts` | Manager, hooks, IPC, SQLite, chat, team, limits, CSP, welcome, legacy migration, renderer (189 o'tgan + 2 o'tkazib yuborilgan `real.test.ts`) |
+| Paket             | Papka                            | Qamrov (oxirgi `STATUS.md` bo'yicha)                                                                                                          |
+| ----------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/worker`     | `apps/worker/test/*.test.ts`     | Orkestrator, reja tekshiruvi (`planProblem`), taqsimlash (`allocate`), regressiya (49 test)                                                   |
+| `packages/shared` | `packages/shared/test/*.test.ts` | `zod` sxemalari, `statusForHook`, IPC shartnomasi (37 test)                                                                                   |
+| `packages/world`  | `packages/world/test/*.test.ts`  | Ofis joylashuvi, xatti-harakat jadvali, yo'l va sahna (22 test)                                                                               |
+| `packages/tokens` | `packages/tokens/scripts/`       | `build-css.mjs --check` va `contrast.mjs` (68 yorug' + 68 qorong'i juftlik WCAG AA)                                                           |
+| `apps/desktop`    | `apps/desktop/test/*.test.ts`    | Manager, hooks, IPC, SQLite, chat, team, limits, CSP, welcome, legacy migration, renderer (189 o'tgan + 2 o'tkazib yuborilgan `real.test.ts`) |
 
 ## Oddiy unit testlarni ishga tushirish
 
@@ -43,6 +43,7 @@ xvfb-run -a pnpm e2e            # ekransiz Linux (CI shunday ishlatadi)
 `apps/desktop/test/real.test.ts` ruxsatlar markazi (`allow`, `deny`, `timeout`), fayl o'zgarishini qaytarish (`change.list`/`change.revert`) va `StatusLine` feed'ini **haqiqiy `claude`** bilan tekshiradi. Oddiy `pnpm test` paytida u avtomatik o'tkazib yuboriladi (`describe.skipIf(!real)`).
 
 Ishga tushirish uchun ikki muhit o'zgaruvchisi kerak:
+
 - `AGENTLOUNGE_REAL=1` (eski `OLAM_REAL=1` ham `applyLegacyEnv` orqali bir versiya davomida ishlaydi);
 - `AGENTLOUNGE_NODE_PTY=/path/to/plain-node/node-pty` — oddiy Node ABI uchun yig'ilgan `node-pty` nusxasi (chunki `apps/desktop/node_modules/node-pty` Electron ABI'da yig'ilgan).
 
@@ -55,6 +56,7 @@ AGENTLOUNGE_REAL=1 AGENTLOUNGE_NODE_PTY=/path/to/node-pty pnpm --filter @agentlo
 ## Smoke skriptlari (`apps/desktop/package.json`)
 
 Haqiqiy Electron + `node-pty` + `claude` integratsiyasi uchun `apps/desktop/scripts/` ichida alohida skriptlar bor:
+
 - `smoke:agent` (`AGENTLOUNGE_AGENT_SMOKE`) — bitta ishchi spawn → terminal chiqishi → resize → kill;
 - `smoke:reopen` (`AGENTLOUNGE_REOPEN_SMOKE`) — 2 ishchini yopib qayta ochish va `--resume`;
 - `smoke:chat` (`AGENTLOUNGE_CHAT_SMOKE`) — `team_read` / `team_post` aylanishi;

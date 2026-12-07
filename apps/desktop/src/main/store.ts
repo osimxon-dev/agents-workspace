@@ -5,27 +5,53 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { workerPermissionMode, type AgentSession, type Locale, type WorkerPermissionMode } from '@agentlounge/shared';
 
-export interface StoredMessage { n: number; id: string; from: string; to: string; text: string; at: string; kind?: 'command'; depth: number; key?: string; params?: Record<string, string | number> }
+export interface StoredMessage {
+  n: number;
+  id: string;
+  from: string;
+  to: string;
+  text: string;
+  at: string;
+  kind?: 'command';
+  depth: number;
+  key?: string;
+  params?: Record<string, string | number>;
+}
 
 export type TaskStatus = 'proposed' | 'claimed' | 'running' | 'review' | 'done' | 'failed' | 'blocked' | 'cancelled';
 export type PlanStatus = 'draft' | 'proposed' | 'approved' | 'done' | 'stopped' | 'cancelled';
-export interface StoredPlan { id: string; status: PlanStatus; createdAt: string }
+export interface StoredPlan {
+  id: string;
+  status: PlanStatus;
+  createdAt: string;
+}
 export interface StoredTask {
-  id: string; planId: string; pos: number; key: string; title: string; brief: string; acceptance: string;
-  dependsOn: string[]; assignee?: string; status: TaskStatus; result?: string;
+  id: string;
+  planId: string;
+  pos: number;
+  key: string;
+  title: string;
+  brief: string;
+  acceptance: string;
+  dependsOn: string[];
+  assignee?: string;
+  status: TaskStatus;
+  result?: string;
   /** How many times the task was handed to another worker because its worker ended while running it. */
   attempts?: number;
 }
 /** One file a worker changed through an editing tool: where its "before" copy is and what the file looked like right after the worker's last edit. */
 export interface StoredChange {
-  sessionId: string; path: string;
+  sessionId: string;
+  path: string;
   /** Did the file exist before the worker first touched it? */
   existed: boolean;
   /** Path of the saved "before" copy (absent when the file did not exist or was too big to copy). */
   snapshot?: string;
   /** sha256 of the file after the worker's last edit (absent until PostToolUse arrived). */
   afterHash?: string;
-  firstAt: string; lastAt: string;
+  firstAt: string;
+  lastAt: string;
 }
 
 export interface StoredSession {
@@ -41,11 +67,25 @@ export interface StoredSession {
   endedAt?: string;
   endReason?: string;
 }
-export interface StoredProject { path: string; name: string; lastUsedAt?: string }
+export interface StoredProject {
+  path: string;
+  name: string;
+  lastUsedAt?: string;
+}
 /** `permissionMode`: what every worker `claude` gets as `--permission-mode` (owner's decision: `default`, Claude asks before risky actions). */
-export interface Settings { locale: Locale; skipPermissions: boolean; permissionMode: WorkerPermissionMode; notifications: boolean }
+export interface Settings {
+  locale: Locale;
+  skipPermissions: boolean;
+  permissionMode: WorkerPermissionMode;
+  notifications: boolean;
+}
 
-const DEFAULT_SETTINGS: Settings = { locale: 'uz', skipPermissions: false, permissionMode: 'default', notifications: true };
+const DEFAULT_SETTINGS: Settings = {
+  locale: 'uz',
+  skipPermissions: false,
+  permissionMode: 'default',
+  notifications: true,
+};
 
 type Row = Record<string, unknown>;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -77,11 +117,31 @@ export class SqliteStore {
         brief TEXT NOT NULL, acceptance TEXT NOT NULL, depends TEXT NOT NULL, assignee TEXT, status TEXT NOT NULL, result TEXT
       );
     `);
-    try { this.db.exec("ALTER TABLE messages ADD COLUMN kind TEXT"); } catch { /* column already there */ }
-    try { this.db.exec("ALTER TABLE messages ADD COLUMN depth INTEGER NOT NULL DEFAULT 0"); } catch { /* column already there */ }
-    try { this.db.exec("ALTER TABLE messages ADD COLUMN i18n_key TEXT"); } catch { /* column already there */ }
-    try { this.db.exec("ALTER TABLE messages ADD COLUMN i18n_params TEXT"); } catch { /* column already there */ }
-    try { this.db.exec("ALTER TABLE tasks ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0"); } catch { /* column already there */ }
+    try {
+      this.db.exec('ALTER TABLE messages ADD COLUMN kind TEXT');
+    } catch {
+      /* column already there */
+    }
+    try {
+      this.db.exec('ALTER TABLE messages ADD COLUMN depth INTEGER NOT NULL DEFAULT 0');
+    } catch {
+      /* column already there */
+    }
+    try {
+      this.db.exec('ALTER TABLE messages ADD COLUMN i18n_key TEXT');
+    } catch {
+      /* column already there */
+    }
+    try {
+      this.db.exec('ALTER TABLE messages ADD COLUMN i18n_params TEXT');
+    } catch {
+      /* column already there */
+    }
+    try {
+      this.db.exec('ALTER TABLE tasks ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0');
+    } catch {
+      /* column already there */
+    }
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS changes (
         session_id TEXT NOT NULL, path TEXT NOT NULL, existed INTEGER NOT NULL, snapshot TEXT, after_hash TEXT,
@@ -90,21 +150,27 @@ export class SqliteStore {
     `);
   }
 
-  close(): void { this.db.close(); }
+  close(): void {
+    this.db.close();
+  }
 
   // ---- sessions ----
   saveSession(s: AgentSession): void {
-    this.db.prepare(
-      `INSERT INTO sessions (id, name, role, project_path, sprite_key, is_coordinator, started_at, active)
+    this.db
+      .prepare(
+        `INSERT INTO sessions (id, name, role, project_path, sprite_key, is_coordinator, started_at, active)
        VALUES (?, ?, ?, ?, ?, ?, ?, 1)
        ON CONFLICT(id) DO UPDATE SET name = excluded.name, role = excluded.role, project_path = excluded.project_path,
          sprite_key = excluded.sprite_key, is_coordinator = excluded.is_coordinator, active = 1, ended_at = NULL, end_reason = NULL`,
-    ).run(s.id, s.name, s.role, s.projectPath, s.spriteKey, s.isCoordinator ? 1 : 0, s.startedAt);
+      )
+      .run(s.id, s.name, s.role, s.projectPath, s.spriteKey, s.isCoordinator ? 1 : 0, s.startedAt);
   }
 
   /** Takes a worker out of the list (killed, closed itself, session ended). The row stays: `agent.resume` can still use it. */
   deactivate(id: string, reason: string): void {
-    this.db.prepare('UPDATE sessions SET active = 0, ended_at = ?, end_reason = ? WHERE id = ?').run(new Date().toISOString(), reason, id);
+    this.db
+      .prepare('UPDATE sessions SET active = 0, ended_at = ?, end_reason = ? WHERE id = ?')
+      .run(new Date().toISOString(), reason, id);
   }
 
   getSession(id: string): StoredSession | undefined {
@@ -114,7 +180,9 @@ export class SqliteStore {
 
   /** Workers that were in the list when the app last stopped, oldest first. */
   activeSessions(): StoredSession[] {
-    return (this.db.prepare('SELECT * FROM sessions WHERE active = 1 ORDER BY started_at, rowid').all() as Row[]).map(toSession);
+    return (this.db.prepare('SELECT * FROM sessions WHERE active = 1 ORDER BY started_at, rowid').all() as Row[]).map(
+      toSession,
+    );
   }
 
   sessionCount(): number {
@@ -123,27 +191,58 @@ export class SqliteStore {
 
   // ---- team chat ----
   /** Saves a message and returns its order number `n` (grows with every message, never reused). */
-  addMessage(m: { id: string; from: string; to: string; text: string; at: string; kind?: 'command'; depth?: number; key?: string; params?: Record<string, string | number> }): number {
-    const r = this.db.prepare('INSERT INTO messages (id, from_id, to_id, text, at, kind, depth, i18n_key, i18n_params) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(m.id, m.from, m.to, m.text, m.at, m.kind ?? null, m.depth ?? 0, m.key ?? null, m.params ? JSON.stringify(m.params) : null);
+  addMessage(m: {
+    id: string;
+    from: string;
+    to: string;
+    text: string;
+    at: string;
+    kind?: 'command';
+    depth?: number;
+    key?: string;
+    params?: Record<string, string | number>;
+  }): number {
+    const r = this.db
+      .prepare(
+        'INSERT INTO messages (id, from_id, to_id, text, at, kind, depth, i18n_key, i18n_params) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      )
+      .run(
+        m.id,
+        m.from,
+        m.to,
+        m.text,
+        m.at,
+        m.kind ?? null,
+        m.depth ?? 0,
+        m.key ?? null,
+        m.params ? JSON.stringify(m.params) : null,
+      );
     return Number(r.lastInsertRowid);
   }
 
   /** Oldest first. `limit` newest messages. */
   recentMessages(limit: number, viewer?: string): StoredMessage[] {
-    const rows = viewer === undefined
-      ? this.db.prepare('SELECT * FROM messages ORDER BY n DESC LIMIT ?').all(limit)
-      : this.db.prepare("SELECT * FROM messages WHERE to_id = 'all' OR to_id = ? OR from_id = ? ORDER BY n DESC LIMIT ?").all(viewer, viewer, limit);
+    const rows =
+      viewer === undefined
+        ? this.db.prepare('SELECT * FROM messages ORDER BY n DESC LIMIT ?').all(limit)
+        : this.db
+            .prepare("SELECT * FROM messages WHERE to_id = 'all' OR to_id = ? OR from_id = ? ORDER BY n DESC LIMIT ?")
+            .all(viewer, viewer, limit);
     return (rows as Row[]).map(toMessage).reverse();
   }
 
   /** Messages addressed to `viewer` (or everyone) written by someone else after `after`. */
   unreadFor(viewer: string, after: number): StoredMessage[] {
-    const rows = this.db.prepare("SELECT * FROM messages WHERE n > ? AND from_id != ? AND (to_id = 'all' OR to_id = ?) ORDER BY n").all(after, viewer, viewer);
+    const rows = this.db
+      .prepare("SELECT * FROM messages WHERE n > ? AND from_id != ? AND (to_id = 'all' OR to_id = ?) ORDER BY n")
+      .all(after, viewer, viewer);
     return (rows as Row[]).map(toMessage);
   }
 
   maxMessageN(): number {
-    return Number((this.db.prepare('SELECT COALESCE(MAX(n), 0) AS m FROM messages').get() as Row | undefined)?.['m'] ?? 0);
+    return Number(
+      (this.db.prepare('SELECT COALESCE(MAX(n), 0) AS m FROM messages').get() as Row | undefined)?.['m'] ?? 0,
+    );
   }
 
   getCursor(sessionId: string): number | undefined {
@@ -152,36 +251,67 @@ export class SqliteStore {
   }
 
   setCursor(sessionId: string, n: number): void {
-    this.db.prepare('INSERT INTO read_cursors (session_id, n) VALUES (?, ?) ON CONFLICT(session_id) DO UPDATE SET n = excluded.n').run(sessionId, n);
+    this.db
+      .prepare(
+        'INSERT INTO read_cursors (session_id, n) VALUES (?, ?) ON CONFLICT(session_id) DO UPDATE SET n = excluded.n',
+      )
+      .run(sessionId, n);
   }
 
   // ---- plans and tasks ----
   savePlan(p: StoredPlan): void {
-    this.db.prepare('INSERT INTO plans (id, status, created_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET status = excluded.status').run(p.id, p.status, p.createdAt);
+    this.db
+      .prepare(
+        'INSERT INTO plans (id, status, created_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET status = excluded.status',
+      )
+      .run(p.id, p.status, p.createdAt);
   }
 
   /** The plan that is not finished yet (draft, proposed or approved), newest first. */
   openPlan(): StoredPlan | undefined {
-    const r = this.db.prepare("SELECT * FROM plans WHERE status IN ('draft','proposed','approved') ORDER BY rowid DESC LIMIT 1").get() as Row | undefined;
-    return r ? { id: str(r['id']), status: str(r['status']) as PlanStatus, createdAt: str(r['created_at']) } : undefined;
+    const r = this.db
+      .prepare("SELECT * FROM plans WHERE status IN ('draft','proposed','approved') ORDER BY rowid DESC LIMIT 1")
+      .get() as Row | undefined;
+    return r
+      ? { id: str(r['id']), status: str(r['status']) as PlanStatus, createdAt: str(r['created_at']) }
+      : undefined;
   }
 
   saveTask(t: StoredTask): void {
-    this.db.prepare(
-      `INSERT INTO tasks (id, plan_id, pos, key, title, brief, acceptance, depends, assignee, status, result, attempts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    this.db
+      .prepare(
+        `INSERT INTO tasks (id, plan_id, pos, key, title, brief, acceptance, depends, assignee, status, result, attempts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET pos = excluded.pos, key = excluded.key, title = excluded.title, brief = excluded.brief, acceptance = excluded.acceptance,
          depends = excluded.depends, assignee = excluded.assignee, status = excluded.status, result = excluded.result, attempts = excluded.attempts`,
-    ).run(t.id, t.planId, t.pos, t.key, t.title, t.brief, t.acceptance, JSON.stringify(t.dependsOn), t.assignee ?? null, t.status, t.result ?? null, t.attempts ?? 0);
+      )
+      .run(
+        t.id,
+        t.planId,
+        t.pos,
+        t.key,
+        t.title,
+        t.brief,
+        t.acceptance,
+        JSON.stringify(t.dependsOn),
+        t.assignee ?? null,
+        t.status,
+        t.result ?? null,
+        t.attempts ?? 0,
+      );
   }
 
   getPlan(id: string): StoredPlan | undefined {
     const r = this.db.prepare('SELECT * FROM plans WHERE id = ?').get(id) as Row | undefined;
-    return r ? { id: str(r['id']), status: str(r['status']) as PlanStatus, createdAt: str(r['created_at']) } : undefined;
+    return r
+      ? { id: str(r['id']), status: str(r['status']) as PlanStatus, createdAt: str(r['created_at']) }
+      : undefined;
   }
 
   latestPlan(): StoredPlan | undefined {
     const r = this.db.prepare('SELECT * FROM plans ORDER BY rowid DESC LIMIT 1').get() as Row | undefined;
-    return r ? { id: str(r['id']), status: str(r['status']) as PlanStatus, createdAt: str(r['created_at']) } : undefined;
+    return r
+      ? { id: str(r['id']), status: str(r['status']) as PlanStatus, createdAt: str(r['created_at']) }
+      : undefined;
   }
 
   getTask(id: string): StoredTask | undefined {
@@ -189,7 +319,9 @@ export class SqliteStore {
     return r ? toTask(r) : undefined;
   }
 
-  deleteTask(id: string): void { this.db.prepare('DELETE FROM tasks WHERE id = ?').run(id); }
+  deleteTask(id: string): void {
+    this.db.prepare('DELETE FROM tasks WHERE id = ?').run(id);
+  }
 
   tasksOf(planId: string): StoredTask[] {
     return (this.db.prepare('SELECT * FROM tasks WHERE plan_id = ? ORDER BY pos').all(planId) as Row[]).map(toTask);
@@ -202,14 +334,30 @@ export class SqliteStore {
   claimTask(taskId: string, sessionId: string, maxRunning: number): 'ok' | 'taken' | 'busy' | 'full' {
     this.db.exec('BEGIN IMMEDIATE');
     try {
-      const t = this.db.prepare('SELECT plan_id, status, assignee FROM tasks WHERE id = ?').get(taskId) as Row | undefined;
+      const t = this.db.prepare('SELECT plan_id, status, assignee FROM tasks WHERE id = ?').get(taskId) as
+        Row | undefined;
       let out: 'ok' | 'taken' | 'busy' | 'full' = 'taken';
       if (t && str(t['status']) === 'claimed' && str(t['assignee']) === sessionId) {
-        const mine = Number((this.db.prepare("SELECT COUNT(*) AS n FROM tasks WHERE plan_id = ? AND status = 'running' AND assignee = ?").get(String(t['plan_id']), sessionId) as Row)['n']);
-        const all = Number((this.db.prepare("SELECT COUNT(*) AS n FROM tasks WHERE plan_id = ? AND status = 'running'").get(String(t['plan_id'])) as Row)['n']);
+        const mine = Number(
+          (
+            this.db
+              .prepare("SELECT COUNT(*) AS n FROM tasks WHERE plan_id = ? AND status = 'running' AND assignee = ?")
+              .get(String(t['plan_id']), sessionId) as Row
+          )['n'],
+        );
+        const all = Number(
+          (
+            this.db
+              .prepare("SELECT COUNT(*) AS n FROM tasks WHERE plan_id = ? AND status = 'running'")
+              .get(String(t['plan_id'])) as Row
+          )['n'],
+        );
         if (mine > 0) out = 'busy';
         else if (all >= maxRunning) out = 'full';
-        else { this.db.prepare("UPDATE tasks SET status = 'running' WHERE id = ? AND status = 'claimed'").run(taskId); out = 'ok'; }
+        else {
+          this.db.prepare("UPDATE tasks SET status = 'running' WHERE id = ? AND status = 'claimed'").run(taskId);
+          out = 'ok';
+        }
       }
       this.db.exec('COMMIT');
       return out;
@@ -221,32 +369,40 @@ export class SqliteStore {
 
   // ---- file changes (change.list / change.revert) ----
   getChange(sessionId: string, path: string): StoredChange | undefined {
-    const r = this.db.prepare('SELECT * FROM changes WHERE session_id = ? AND path = ?').get(sessionId, path) as Row | undefined;
+    const r = this.db.prepare('SELECT * FROM changes WHERE session_id = ? AND path = ?').get(sessionId, path) as
+      Row | undefined;
     return r ? toChange(r) : undefined;
   }
 
   saveChange(c: StoredChange): void {
-    this.db.prepare(
-      `INSERT INTO changes (session_id, path, existed, snapshot, after_hash, first_at, last_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+    this.db
+      .prepare(
+        `INSERT INTO changes (session_id, path, existed, snapshot, after_hash, first_at, last_at) VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(session_id, path) DO UPDATE SET after_hash = excluded.after_hash, last_at = excluded.last_at`,
-    ).run(c.sessionId, c.path, c.existed ? 1 : 0, c.snapshot ?? null, c.afterHash ?? null, c.firstAt, c.lastAt);
+      )
+      .run(c.sessionId, c.path, c.existed ? 1 : 0, c.snapshot ?? null, c.afterHash ?? null, c.firstAt, c.lastAt);
   }
 
   changesOf(sessionId?: string): StoredChange[] {
-    const rows = sessionId === undefined
-      ? this.db.prepare('SELECT * FROM changes ORDER BY first_at, rowid').all()
-      : this.db.prepare('SELECT * FROM changes WHERE session_id = ? ORDER BY first_at, rowid').all(sessionId);
+    const rows =
+      sessionId === undefined
+        ? this.db.prepare('SELECT * FROM changes ORDER BY first_at, rowid').all()
+        : this.db.prepare('SELECT * FROM changes WHERE session_id = ? ORDER BY first_at, rowid').all(sessionId);
     return (rows as Row[]).map(toChange);
   }
 
-  deleteChange(sessionId: string, path: string): void { this.db.prepare('DELETE FROM changes WHERE session_id = ? AND path = ?').run(sessionId, path); }
+  deleteChange(sessionId: string, path: string): void {
+    this.db.prepare('DELETE FROM changes WHERE session_id = ? AND path = ?').run(sessionId, path);
+  }
 
   // ---- projects ----
   /** Inserts the project, or only refreshes `last_used_at`. */
   touchProject(path: string, name: string, at = new Date().toISOString()): void {
-    this.db.prepare(
-      'INSERT INTO projects (path, name, last_used_at) VALUES (?, ?, ?) ON CONFLICT(path) DO UPDATE SET last_used_at = excluded.last_used_at',
-    ).run(path, name, at);
+    this.db
+      .prepare(
+        'INSERT INTO projects (path, name, last_used_at) VALUES (?, ?, ?) ON CONFLICT(path) DO UPDATE SET last_used_at = excluded.last_used_at',
+      )
+      .run(path, name, at);
   }
 
   listProjects(): StoredProject[] {
@@ -266,14 +422,19 @@ export class SqliteStore {
       if (key === 'locale' && (value === 'uz' || value === 'en' || value === 'ru')) out.locale = value;
       if (key === 'skipPermissions') out.skipPermissions = value === 'true';
       // Anything else in the database (a hand edit, an older or newer app) falls back to `default`, never to a looser mode.
-      if (key === 'permissionMode') { const m = workerPermissionMode.safeParse(value); if (m.success) out.permissionMode = m.data; }
+      if (key === 'permissionMode') {
+        const m = workerPermissionMode.safeParse(value);
+        if (m.success) out.permissionMode = m.data;
+      }
       if (key === 'notifications') out.notifications = value !== 'false';
     }
     return out;
   }
 
   setSettings(patch: Partial<Settings>): void {
-    const put = this.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+    const put = this.db.prepare(
+      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    );
     if (patch.locale !== undefined) put.run('locale', patch.locale);
     if (patch.skipPermissions !== undefined) put.run('skipPermissions', String(patch.skipPermissions));
     if (patch.permissionMode !== undefined) put.run('permissionMode', workerPermissionMode.parse(patch.permissionMode));
@@ -285,8 +446,13 @@ function toSession(r: Row): StoredSession {
   const endedAt = r['ended_at'];
   const endReason = r['end_reason'];
   return {
-    id: str(r['id']), name: str(r['name']), role: str(r['role']), projectPath: str(r['project_path']),
-    spriteKey: str(r['sprite_key']), isCoordinator: Number(r['is_coordinator']) === 1, startedAt: str(r['started_at']),
+    id: str(r['id']),
+    name: str(r['name']),
+    role: str(r['role']),
+    projectPath: str(r['project_path']),
+    spriteKey: str(r['sprite_key']),
+    isCoordinator: Number(r['is_coordinator']) === 1,
+    startedAt: str(r['started_at']),
     active: Number(r['active']) === 1,
     ...(typeof endedAt === 'string' ? { endedAt } : {}),
     ...(typeof endReason === 'string' ? { endReason } : {}),
@@ -300,11 +466,20 @@ function toMessage(r: Row): StoredMessage {
   if (typeof rawParams === 'string') {
     try {
       const parsed = JSON.parse(rawParams) as unknown;
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) params = parsed as Record<string, string | number>;
-    } catch { /* ignore malformed params */ }
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed))
+        params = parsed as Record<string, string | number>;
+    } catch {
+      /* ignore malformed params */
+    }
   }
   return {
-    n: Number(r['n']), id: str(r['id']), from: str(r['from_id']), to: str(r['to_id']), text: str(r['text']), at: str(r['at']), depth: Number(r['depth'] ?? 0),
+    n: Number(r['n']),
+    id: str(r['id']),
+    from: str(r['from_id']),
+    to: str(r['to_id']),
+    text: str(r['text']),
+    at: str(r['at']),
+    depth: Number(r['depth'] ?? 0),
     ...(r['kind'] === 'command' ? { kind: 'command' as const } : {}),
     ...(typeof rawKey === 'string' && rawKey ? { key: rawKey } : {}),
     ...(params ? { params } : {}),
@@ -312,20 +487,41 @@ function toMessage(r: Row): StoredMessage {
 }
 
 function toChange(r: Row): StoredChange {
-  const snap = r['snapshot']; const h = r['after_hash'];
+  const snap = r['snapshot'];
+  const h = r['after_hash'];
   return {
-    sessionId: str(r['session_id']), path: str(r['path']), existed: Number(r['existed']) === 1, firstAt: str(r['first_at']), lastAt: str(r['last_at']),
-    ...(typeof snap === 'string' ? { snapshot: snap } : {}), ...(typeof h === 'string' ? { afterHash: h } : {}),
+    sessionId: str(r['session_id']),
+    path: str(r['path']),
+    existed: Number(r['existed']) === 1,
+    firstAt: str(r['first_at']),
+    lastAt: str(r['last_at']),
+    ...(typeof snap === 'string' ? { snapshot: snap } : {}),
+    ...(typeof h === 'string' ? { afterHash: h } : {}),
   };
 }
 
 function toTask(r: Row): StoredTask {
-  const a = r['assignee']; const res = r['result'];
+  const a = r['assignee'];
+  const res = r['result'];
   let dependsOn: string[] = [];
-  try { const v = JSON.parse(str(r['depends'])) as unknown; if (Array.isArray(v)) dependsOn = v.filter((x): x is string => typeof x === 'string'); } catch { /* keep [] */ }
+  try {
+    const v = JSON.parse(str(r['depends'])) as unknown;
+    if (Array.isArray(v)) dependsOn = v.filter((x): x is string => typeof x === 'string');
+  } catch {
+    /* keep [] */
+  }
   return {
-    id: str(r['id']), planId: str(r['plan_id']), pos: Number(r['pos']), key: str(r['key']), title: str(r['title']), brief: str(r['brief']),
-    acceptance: str(r['acceptance']), dependsOn, status: str(r['status']) as TaskStatus,
-    ...(typeof a === 'string' ? { assignee: a } : {}), ...(typeof res === 'string' ? { result: res } : {}), attempts: Number(r['attempts'] ?? 0),
+    id: str(r['id']),
+    planId: str(r['plan_id']),
+    pos: Number(r['pos']),
+    key: str(r['key']),
+    title: str(r['title']),
+    brief: str(r['brief']),
+    acceptance: str(r['acceptance']),
+    dependsOn,
+    status: str(r['status']) as TaskStatus,
+    ...(typeof a === 'string' ? { assignee: a } : {}),
+    ...(typeof res === 'string' ? { result: res } : {}),
+    attempts: Number(r['attempts'] ?? 0),
   };
 }

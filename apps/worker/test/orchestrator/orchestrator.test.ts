@@ -6,11 +6,13 @@ import { room, team } from '../../src/testing/fixtures.js';
 import { createMemoryStore } from '../../src/testing/memoryStore.js';
 import { testConfig } from '../harness.js';
 
-function makeOrch(options: {
-  approvalMode?: 'manual' | 'auto';
-  script?: (call: FakeCall) => FakeReply;
-  budgetTokens?: number;
-} = {}) {
+function makeOrch(
+  options: {
+    approvalMode?: 'manual' | 'auto';
+    script?: (call: FakeCall) => FakeReply;
+    budgetTokens?: number;
+  } = {},
+) {
   const bots = team();
   const db = createMemoryStore({ room: { ...room, approvalMode: options.approvalMode ?? 'manual' }, bots });
   const llm = createFakeLlm(bots, { script: options.script });
@@ -34,20 +36,29 @@ describe('createOrchestrator', () => {
     expect(db.runs.get(run.id)?.status).toBe('awaiting_approval');
 
     const [t1] = await db.store.listTasks(run.id);
-    await orch.approve(run.id, [{
-      id: t1!.id,
-      title: 'Bad',
-      brief: 'b',
-      acceptance: 'a',
-      dependsOn: [],
-      assigneeBotId: 'nonexistent-bot',
-    }]);
+    await orch.approve(run.id, [
+      {
+        id: t1!.id,
+        title: 'Bad',
+        brief: 'b',
+        acceptance: 'a',
+        dependsOn: [],
+        assigneeBotId: 'nonexistent-bot',
+      },
+    ]);
     expect(db.runs.get(run.id)?.status).toBe('awaiting_approval');
     expect(db.messages.some((m) => m.text.includes('edited plan was not accepted'))).toBe(true);
 
     await orch.approve(run.id, [
       { id: t1!.id, title: 'Updated task', brief: 'b', acceptance: 'a', dependsOn: [], assigneeBotId: 'bot-editor' },
-      { id: 'new-1', title: 'Added task', brief: 'b2', acceptance: 'a2', dependsOn: [t1!.id], assigneeBotId: 'bot-coder' },
+      {
+        id: 'new-1',
+        title: 'Added task',
+        brief: 'b2',
+        acceptance: 'a2',
+        dependsOn: [t1!.id],
+        assigneeBotId: 'bot-coder',
+      },
     ]);
     expect(db.runs.get(run.id)?.status).toBe('done');
     const tasks = await db.store.listTasks(run.id);
@@ -64,8 +75,22 @@ describe('createOrchestrator', () => {
           return {
             text: JSON.stringify({
               tasks: [
-                { key: 't1', title: 'First task', brief: 'do First', acceptance: 'First exists', dependsOn: [], botId: 'bot-lead' },
-                { key: 't2', title: 'Second task', brief: 'do Second', acceptance: 'Second exists', dependsOn: ['t1'], botId: 'bot-coder' },
+                {
+                  key: 't1',
+                  title: 'First task',
+                  brief: 'do First',
+                  acceptance: 'First exists',
+                  dependsOn: [],
+                  botId: 'bot-lead',
+                },
+                {
+                  key: 't2',
+                  title: 'Second task',
+                  brief: 'do Second',
+                  acceptance: 'Second exists',
+                  dependsOn: ['t1'],
+                  botId: 'bot-coder',
+                },
               ],
             }),
           };
@@ -74,7 +99,13 @@ describe('createOrchestrator', () => {
           return {
             toolCalls: [{ id: 'call_budget_1', name: 'submit_result', input: { summary: 'done' } }],
             stopReason: 'tool_use',
-            usage: { inputTokens: 20_000, outputTokens: 5_000, cacheReadTokens: 0, cacheWriteTokens: 0, webSearches: 0 },
+            usage: {
+              inputTokens: 20_000,
+              outputTokens: 5_000,
+              cacheReadTokens: 0,
+              cacheWriteTokens: 0,
+              webSearches: 0,
+            },
           };
         }
         return undefined;

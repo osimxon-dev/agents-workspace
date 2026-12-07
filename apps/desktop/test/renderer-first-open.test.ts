@@ -7,7 +7,12 @@ import type { Bridge } from '../src/renderer/ipc/bridge';
 
 function memoryStorage(initial: Record<string, string> = {}): Pick<Storage, 'getItem' | 'setItem'> {
   const m = new Map(Object.entries(initial));
-  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { m.set(k, String(v)); } };
+  return {
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => {
+      m.set(k, String(v));
+    },
+  };
 }
 
 function fakeBridge(demo: boolean, agents: number, projects: number) {
@@ -29,7 +34,9 @@ function page(search: string, storage: Pick<Storage, 'getItem' | 'setItem'>): vo
   vi.stubGlobal('localStorage', storage);
 }
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('first-open gate', () => {
   it('a new user (no flag, no workers, no folders) sees it; the flag is set only when it closes', async () => {
@@ -44,7 +51,10 @@ describe('first-open gate', () => {
   });
 
   it('someone with a worker or a folder never sees it, now or later', async () => {
-    for (const [agents, projects] of [[1, 0], [0, 2]] as const) {
+    for (const [agents, projects] of [
+      [1, 0],
+      [0, 2],
+    ] as const) {
       const storage = memoryStorage();
       page('', storage);
       const w = fakeWelcome();
@@ -64,7 +74,11 @@ describe('first-open gate', () => {
   });
 
   it('demo: only with ?welcome, never sets the flag, never asks main', async () => {
-    for (const [search, shown] of [['', false], ['?welcome', true], ['?still&welcome', true]] as const) {
+    for (const [search, shown] of [
+      ['', false],
+      ['?welcome', true],
+      ['?still&welcome', true],
+    ] as const) {
       const storage = memoryStorage({ [WELCOME_FLAG]: '1' });
       page(search, storage);
       const { bridge, invoke } = fakeBridge(true, 0, 0);
@@ -80,7 +94,14 @@ describe('first-open gate', () => {
     page('', storage);
     setWelcomed();
     expect(storage.getItem(WELCOME_FLAG)).toBe('1');
-    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } });
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('denied');
+      },
+    });
     expect(() => setWelcomed()).not.toThrow();
   });
 });

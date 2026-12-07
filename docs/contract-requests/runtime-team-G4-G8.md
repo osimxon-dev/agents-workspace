@@ -3,6 +3,7 @@
 Shartnoma (`packages/shared/src/agents.ts`) ni UI sessiyasi oldin yozgan (`plan.approve`, `team.stop`, `plan.updated`, `team.notice`, `chatMessage.kind`, `pnpm_installed`); Runtime shu nomlarni o'zgartirmasdan amalga oshirdi. Runtime qo'shgani: faqat `AgentTask`, `PlanInfo`, `TeamNotice` tiplari eksporti.
 
 ## Ma'nolar (UI shunga tayanishi mumkin)
+
 - **Koordinator** = `agent.spawn` da `role: 'coordinator'` (katta-kichik harf farqsiz) → `isCoordinator: true`.
 - `chat.send {mode:'command'}`: koordinator bo'lmasa `validation`; ishlamayotgan bo'lsa `conflict`; faol reja bo'lsa `conflict` (matn: "a plan is already active..."). `to` bo'sh/`all`/koordinator id. Xabar `to = koordinator`, `kind: 'command'` bilan saqlanadi; `plan.updated {status:'draft', tasks: []}` chiqadi.
 - Reja holatlari: `draft` (buyruq berildi) → `proposed` (koordinator `team_task_create` chaqirdi) → `approved` (`plan.approve`) → `done`. `stopped` (To'xtat). `cancelled` ishlatilmaydi.
@@ -17,4 +18,5 @@ Shartnoma (`packages/shared/src/agents.ts`) ni UI sessiyasi oldin yozgan (`plan.
 - `agent.spawn` natijasi: `isCoordinator` endi `role` ga qarab.
 
 ## Xato jurnali
+
 `<userData>/logs/agentlounge.log` (JSON qatorlar, 1 MB da `.1` ga aylanadi, 0600). Faqat bizning qisqa matnlarimiz (soha + xabar), chat matni, fayl mazmuni, terminal chiqishi, muhit qiymatlari yozilmaydi; kalit/token/email/uy papkasi niqoblanadi. UI uchun "jurnalni ko'rsatish" buyrug'i hali yo'q (kerak bo'lsa so'rang).

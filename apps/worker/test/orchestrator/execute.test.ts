@@ -74,7 +74,9 @@ describe('executeTasks and failTask', () => {
       maxAttempts: 2,
       script: ({ stage }) => (stage === 'review' ? json({ verdict: 'reject', issues: ['needs tests'] }) : undefined),
     });
-    await db.store.createTasks([{ id: 't1', runId: run.id, title: 'Task 1', brief: '', acceptance: '', dependsOn: [] }]);
+    await db.store.createTasks([
+      { id: 't1', runId: run.id, title: 'Task 1', brief: '', acceptance: '', dependsOn: [] },
+    ]);
     await db.store.claimTask('t1', 'bot-coder');
 
     let attempts = 0;

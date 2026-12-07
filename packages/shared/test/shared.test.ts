@@ -1,8 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  RUN_MOVES, TASK_MOVES, TERMINAL_RUN, TERMINAL_TASK, canTransitionRun, canTransitionTask,
-  channels, ephemeralEvent, roomEvent, runStatus, taskStatus, toolInputs,
+  RUN_MOVES,
+  TASK_MOVES,
+  TERMINAL_RUN,
+  TERMINAL_TASK,
+  canTransitionRun,
+  canTransitionTask,
+  channels,
+  ephemeralEvent,
+  roomEvent,
+  runStatus,
+  taskStatus,
+  toolInputs,
 } from '../src/index.js';
 
 // Written out by hand on purpose: this is the contract the tables must match.
@@ -11,13 +21,17 @@ planning>awaiting_approval planning>running planning>failed planning>cancelled
 awaiting_approval>running awaiting_approval>failed awaiting_approval>cancelled
 running>summarizing running>paused running>failed running>cancelled
 summarizing>done summarizing>paused summarizing>failed summarizing>cancelled
-paused>running paused>summarizing paused>failed paused>cancelled`.trim().split(/\s+/);
+paused>running paused>summarizing paused>failed paused>cancelled`
+  .trim()
+  .split(/\s+/);
 
 const TASK_ALLOWED = `
 proposed>claimed proposed>cancelled proposed>blocked
 claimed>running claimed>proposed claimed>cancelled claimed>blocked claimed>failed
 running>review running>failed running>cancelled running>blocked
-review>done review>running review>failed review>cancelled review>blocked`.trim().split(/\s+/);
+review>done review>running review>failed review>cancelled review>blocked`
+  .trim()
+  .split(/\s+/);
 
 describe('state machines', () => {
   it('allows exactly the contract run transitions', () => {
@@ -76,7 +90,10 @@ describe('demo run fixture', () => {
   it('covers a whole run including permission, file changes and undo', () => {
     const parsed = events();
     for (const type of ['permission.requested', 'permission.resolved', 'file.changed', 'file.reverted'] as const) {
-      expect(parsed.some((e) => e.type === type), type).toBe(true);
+      expect(
+        parsed.some((e) => e.type === type),
+        type,
+      ).toBe(true);
     }
     const statuses = parsed.flatMap((e) => (e.type === 'run.updated' ? [e.payload.status] : []));
     expect(statuses.at(-1)).toBe('done');

@@ -11,7 +11,8 @@ export function errorText(e: AgentErrorInfo): string {
     const key = `err.${e.reason}`;
     const template = DICTS.en[key];
     // A text that needs the detail is only used when main sent it; otherwise fall back to the code.
-    if (template && (!template.includes('{detail}') || (e.detail !== undefined && e.detail !== ''))) return t(key, { detail: e.detail ?? '' });
+    if (template && (!template.includes('{detail}') || (e.detail !== undefined && e.detail !== '')))
+      return t(key, { detail: e.detail ?? '' });
   }
   return t(CODES.has(e.code) ? `err.code.${e.code}` : 'err.code.other', { msg: e.message });
 }

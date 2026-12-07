@@ -100,8 +100,19 @@ describe('tokens.css synchronization', () => {
 describe('WCAG 2.2 contrast pairs', () => {
   const surfaces = ['bg', 'surface', 'surface2'] as const;
   const textOnSurfaces = [
-    'text', 'textMuted', 'accent', 'danger', 'warning', 'success', 'info',
-    'statusIdle', 'statusThinking', 'statusTalking', 'statusWorking', 'statusReviewing', 'statusBlocked',
+    'text',
+    'textMuted',
+    'accent',
+    'danger',
+    'warning',
+    'success',
+    'info',
+    'statusIdle',
+    'statusThinking',
+    'statusTalking',
+    'statusWorking',
+    'statusReviewing',
+    'statusBlocked',
   ] as const;
 
   const pairs: ReadonlyArray<readonly [keyof typeof light, keyof typeof light, number]> = [

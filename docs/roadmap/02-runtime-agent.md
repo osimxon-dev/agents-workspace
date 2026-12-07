@@ -4,9 +4,11 @@ Avval `docs/roadmap/00-yagona-reja.md` (§3 spike natijalari; u `docs/CONTRACT.m
 Egalik: `apps/desktop/src/main`, `apps/desktop/src/preload`, `apps/worker`, `packages/shared`. Branch: `agent/runtime-core`.
 
 ## Boshlang'ich kod
+
 Spike allaqachon bajarilgan (**qayta qilma**; batafsil `docs/roadmap/00-yagona-reja.md` §3 va PR #9 git tarixida). Ishlaydigan qismlar (`session.js`, `ptyhost.js`, `mcp-team.js`) TypeScript'ga o'tkazilib `apps/desktop/src/main` ga ko'chirildi.
 
 ## Spike'dan o'rganilganlar (majburiy)
+
 1. Hook'lar `--settings` bilan; foydalanuvchining global sozlamasiga tegilmaydi.
 2. Muhitdan `CLAUDE_CODE_*`, `CLAUDECODE`, `AI_AGENT` olib tashlanadi, aks holda transkript yozilmaydi.
 3. Xabar faqat `Stop`/idle'da terminalga yoziladi; navbatni o'zing yuritasan; ruxsat so'rovi ochiqda yozilmaydi.
@@ -17,9 +19,11 @@ Spike allaqachon bajarilgan (**qayta qilma**; batafsil `docs/roadmap/00-yagona-r
 8. Standart: umumiy papka; `claude -w` ixtiyoriy, "trust" va tozalash muammolari bilan.
 
 ## Hali javobsiz (qurishdan oldin kichik sinov, natijani `docs/reports/runtime-open-questions.md` ga yoz)
+
 Hook orqali ruxsatga javob berish mumkinmi? `--resume`; 2-3 parallel sessiya va 7 GB xotira; `SessionEnd`; Pixel Agents hook'lari bilan birga; foydalanuvchining global hook'lari (masalan ecc "Fact-Forcing Gate") xalaqit beradimi.
 
 ## Bosqichlar
+
 1. **Interfeys:** `packages/shared/src/agents.ts` (zod) va `fixtures/agents-demo.json`. **Birinchi commit**, UI kutmasin.
 2. **A:** ishchi qo'shish, `terminal.data/input/resize`, `agent.kill`.
 3. **B:** hook → `AgentSession.status` (00 dagi jadval), JSONL zaxira, terminalda boshqa joyda boshlangan sessiyalarni aniqlash.
@@ -29,7 +33,9 @@ Hook orqali ruxsatga javob berish mumkinmi? `--resume`; 2-3 parallel sessiya va 
 7. Adapter interfeysi (boshqa CLI, Ollama): faqat interfeys.
 
 ## Qoidalar
+
 Ruxsatsiz buyruq ishga tushirilmaydi; `--dangerously-skip-permissions` yoqilmaydi; telemetriya yo'q; ish `main` ga Pull Request bilan; `git add -A` yo'q; sinalmagan narsa "tayyor" deb yozilmaydi.
 
 ## Tayyor mezoni
+
 A: tugma → ~2 s da haqiqiy sessiya, terminal yopilsa `agent.removed`. B: tahrir → `typing`, so'rov → `waiting_permission`, tugash → `idle`, **haqiqiy `claude` bilan**. C: qayta ochilganda sessiyalar va `--resume`. D: 3 agent bilan koordinator vazifa qo'yadi, boshqalar oladi, tsikl chegaradan oshmaydi. Har bosqichda test; hisobot `docs/reports/runtime-<bosqich>.md`.

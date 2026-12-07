@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
-  BudgetExceeded, MAX_OUTPUT_TOKENS, createMeteredLlm, estimateTokens, moreRoom, raceAbort,
+  BudgetExceeded,
+  MAX_OUTPUT_TOKENS,
+  createMeteredLlm,
+  estimateTokens,
+  moreRoom,
+  raceAbort,
 } from '../../src/llm/metered.js';
 import { totalTokens } from '../../src/pricing.js';
 import { LlmError, type LlmProvider, type LlmRequest, type LlmResponse } from '../../src/ports.js';
@@ -84,11 +89,17 @@ describe('createMeteredLlm', () => {
 
     const refusalLlm = createMeteredLlm({
       store: db.store,
-      provider: { async complete() { return okResp({ stopReason: 'refusal' }); } },
+      provider: {
+        async complete() {
+          return okResp({ stopReason: 'refusal' });
+        },
+      },
       config: testConfig(),
       scope: { runId: run.id },
     });
-    await expect(refusalLlm.complete(baseReq, new AbortController().signal, meta)).rejects.toMatchObject({ kind: 'refusal' });
+    await expect(refusalLlm.complete(baseReq, new AbortController().signal, meta)).rejects.toMatchObject({
+      kind: 'refusal',
+    });
   });
 
   it('throws BudgetExceeded when reservation fails with nothing in flight', async () => {
@@ -96,11 +107,17 @@ describe('createMeteredLlm', () => {
     const run = db.addCommand('tiny', { budgetTokens: 10 });
     const llm = createMeteredLlm({
       store: db.store,
-      provider: { async complete() { return okResp(); } },
+      provider: {
+        async complete() {
+          return okResp();
+        },
+      },
       config: testConfig(),
       scope: { runId: run.id },
     });
-    await expect(llm.complete(baseReq, new AbortController().signal, { ...meta, runId: run.id })).rejects.toBeInstanceOf(BudgetExceeded);
+    await expect(
+      llm.complete(baseReq, new AbortController().signal, { ...meta, runId: run.id }),
+    ).rejects.toBeInstanceOf(BudgetExceeded);
   });
 
   it('repairs invalid JSON / check failure once and throws invalid_output after two bad replies', async () => {
@@ -123,12 +140,18 @@ describe('createMeteredLlm', () => {
 
     const alwaysBad = createMeteredLlm({
       store: db.store,
-      provider: { async complete() { return okResp({ text: JSON.stringify({ n: -1 }) }); } },
+      provider: {
+        async complete() {
+          return okResp({ text: JSON.stringify({ n: -1 }) });
+        },
+      },
       config: testConfig(),
       scope: { runId: run.id },
     });
     await expect(
-      alwaysBad.json(baseReq, z.object({ n: z.number() }), new AbortController().signal, meta, (v) => (v.n < 0 ? 'must be non-negative' : undefined)),
+      alwaysBad.json(baseReq, z.object({ n: z.number() }), new AbortController().signal, meta, (v) =>
+        v.n < 0 ? 'must be non-negative' : undefined,
+      ),
     ).rejects.toMatchObject({ kind: 'invalid_output', message: 'must be non-negative' });
   });
 });
@@ -180,7 +203,10 @@ describe('createMeteredLlm: parallel calls near the budget limit', () => {
     const call = () => {
       const p = llm.complete(baseReq, new AbortController().signal, { ...meta, runId: run.id });
       // Capture the outcome now so a premature rejection is not reported as unhandled.
-      return p.then((r) => ({ ok: true as const, r }), (e: unknown) => ({ ok: false as const, e }));
+      return p.then(
+        (r) => ({ ok: true as const, r }),
+        (e: unknown) => ({ ok: false as const, e }),
+      );
     };
     return { db, run, gate, firstSettleEntered, reserveResults, answers, call };
   }
@@ -239,7 +265,11 @@ describe('createMeteredLlm: parallel calls near the budget limit', () => {
     };
     const llm = createMeteredLlm({
       store,
-      provider: { async complete() { return okResp(); } },
+      provider: {
+        async complete() {
+          return okResp();
+        },
+      },
       config: testConfig(),
       scope: { runId: run.id },
     });

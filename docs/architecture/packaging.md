@@ -17,12 +17,14 @@ Hozirgi bosqichda AgentLounge faqat **Linux x86_64 AppImage** sifatida yig'iladi
 ## 2. `asarUnpack` tarkibi
 
 `apps/desktop/package.json` da `asar: true` yoqilgan, lekin ikki komponent tashqi jarayon yoki native modul bo'lgani uchun `app.asar.unpacked` ga ochiladi:
+
 - `resources/team-mcp.cjs` — `claude` CLI uni tashqi jarayon (`ELECTRON_RUN_AS_NODE=1`) sifatida ishga tushiradi;
 - `**/node_modules/node-pty/**` — native `.node` ikkilik fayllar (`pty.node`) `asar` arxividan to'g'ridan-to'g'ri `dlopen` qilinmaydi.
 
 ## 3. `node-pty` ni Electron ABI uchun yig'ish
 
 `apps/desktop/package.json` da `npmRebuild: false` va `nodeGypRebuild: false` qo'yilgan, `pnpm-workspace.yaml` da esa `node-pty: false` (`allowBuilds`). Sababi:
+
 - pnpm `@electron/rebuild` ni (git sub-dependency tufayli) bloklaydi va `node-pty` ni oddiy Node ABI uchun yig'ib qo'ymasligi kerak;
 - buning o'rniga `apps/desktop/scripts/rebuild-pty.mjs` to'g'ridan-to'g'ri `node-gyp rebuild` ni Electron versiyasi va `--dist-url=https://electronjs.org/headers` ("www" siz) bilan chaqiradi.
 - `postinstall` uni `--soft` bilan ishlatadi (C++ toolchain/tarmoq yo'q muhitda o'rnatish yiqilmasligi uchun); CI esa qat'iy (`rebuild:pty` va `pty.node` mavjudligini tekshirish) ishga tushiradi.
@@ -30,6 +32,7 @@ Hozirgi bosqichda AgentLounge faqat **Linux x86_64 AppImage** sifatida yig'iladi
 ## 4. CI va qoralama relizlar (`.github/workflows/release.yml`)
 
 `release.yml` workflow'i `ubuntu-24.04` da ishlaydi:
+
 - **Triggerlar:** `apps/**`, `packages/**`, lockfile/workspace o'zgarishlaridagi PR'lar, `workflow_dispatch`, hamda `v*` teglariga push.
 - **Versiya:** tegda (`refs/tags/v*`) tegdan olinadi (`v0.1.0` → `0.1.0`); PR'da `apps/desktop/package.json` dagi `version` maydonidan olinadi.
 - **Bosqichlar:** `pnpm install --frozen-lockfile` → `typecheck` → `test` → `rebuild:pty` → `electron-vite build` → `electron-builder --linux AppImage --publish never` → `sha256sum` bilan `SHA256SUMS` yaratish.

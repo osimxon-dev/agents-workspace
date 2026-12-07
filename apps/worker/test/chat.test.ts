@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { setup } from './harness.js';
 
-async function say(t: ReturnType<typeof setup>, text: string, extra: { mentions?: string[]; voice?: boolean; authorType?: 'user' | 'bot' } = {}) {
+async function say(
+  t: ReturnType<typeof setup>,
+  text: string,
+  extra: { mentions?: string[]; voice?: boolean; authorType?: 'user' | 'bot' } = {},
+) {
   const message = await t.db.store.createMessage({
-    roomId: t.db.room.id, authorType: extra.authorType ?? 'user', authorId: 'user-1', kind: 'chat', text, mentions: extra.mentions ?? [],
+    roomId: t.db.room.id,
+    authorType: extra.authorType ?? 'user',
+    authorId: 'user-1',
+    kind: 'chat',
+    text,
+    mentions: extra.mentions ?? [],
   });
   await t.main.handle('chat.reply', { roomId: t.db.room.id, messageId: message.id, voice: extra.voice });
   return t.db.messages.filter((m) => m.replyToId === message.id);

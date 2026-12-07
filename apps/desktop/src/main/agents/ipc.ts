@@ -1,5 +1,12 @@
 // IPC for agents: every request is validated with the shared zod schema; every reply is {ok, data|error}.
-import { agentCommands, AGENT_EVENT_CHANNEL, type AgentCommand, type AgentErrorInfo, type AgentEvent, type WorkerPermissionMode } from '@agentlounge/shared';
+import {
+  agentCommands,
+  AGENT_EVENT_CHANNEL,
+  type AgentCommand,
+  type AgentErrorInfo,
+  type AgentEvent,
+  type WorkerPermissionMode,
+} from '@agentlounge/shared';
 import { basename } from 'node:path';
 import type { Logger } from '../log.js';
 import type { SqliteStore } from '../store.js';
@@ -8,13 +15,21 @@ import { AgentError, resolveFolder, type AgentManager } from './manager.js';
 export interface IpcLike {
   handle(channel: string, listener: (event: { senderFrame?: { url: string } | null }, input: unknown) => unknown): void;
 }
-export interface Broadcaster { send(channel: string, event: AgentEvent): void }
+export interface Broadcaster {
+  send(channel: string, event: AgentEvent): void;
+}
 
 type Result = { ok: true; data: unknown } | { ok: false; error: AgentErrorInfo };
 const fail = (code: string, message: string): Result => ({ ok: false, error: { code, message } });
 /** An AgentError as the renderer sees it: `reason` and `detail` only when set, so old callers see the same shape. */
 const failWith = (e: AgentError): Result => ({
-  ok: false, error: { code: e.code, message: e.message, ...(e.reason ? { reason: e.reason } : {}), ...(e.detail !== undefined ? { detail: e.detail } : {}) },
+  ok: false,
+  error: {
+    code: e.code,
+    message: e.message,
+    ...(e.reason ? { reason: e.reason } : {}),
+    ...(e.detail !== undefined ? { detail: e.detail } : {}),
+  },
 });
 
 /** Our packaged page (file:) or, in dev, exactly the dev server origin. A prefix match would accept localhost:5173.evil.test. */
@@ -24,7 +39,9 @@ export const isOwnFrame = (url: string | undefined, devUrl: string | undefined):
     const u = new URL(url);
     if (u.protocol === 'file:') return true;
     return !!devUrl && u.origin === new URL(devUrl).origin;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 };
 
 export interface IpcOptions {
@@ -41,21 +58,44 @@ export interface IpcOptions {
 
 export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcOptions = {}): void {
   const store = opts.store;
-  const needStore = (): SqliteStore => { if (!store) throw new AgentError('internal', 'storage is not available'); return store; };
+  const needStore = (): SqliteStore => {
+    if (!store) throw new AgentError('internal', 'storage is not available');
+    return store;
+  };
   const run: { [C in AgentCommand]?: (input: never) => Promise<unknown> | unknown } = {
     'agent.spawn': (i: { projectPath: string }) => manager.spawn(i),
     'agents.list': () => manager.list(),
     'agent.resume': (i: { sessionId: string }) => manager.resume(i.sessionId),
-    'agent.kill': (i: { id: string }) => { manager.kill(i.id); return {}; },
-    'terminal.input': (i: { id: string; data: string }) => { manager.input(i.id, i.data); return {}; },
-    'terminal.resize': (i: { id: string; cols: number; rows: number }) => { manager.resize(i.id, i.cols, i.rows); return {}; },
+    'agent.kill': (i: { id: string }) => {
+      manager.kill(i.id);
+      return {};
+    },
+    'terminal.input': (i: { id: string; data: string }) => {
+      manager.input(i.id, i.data);
+      return {};
+    },
+    'terminal.resize': (i: { id: string; cols: number; rows: number }) => {
+      manager.resize(i.id, i.cols, i.rows);
+      return {};
+    },
     'terminal.replay': (i: { id: string }) => manager.replay(i.id),
-    'chat.send': (i: { text: string; mode: 'chat' | 'command'; to?: string }) => manager.sendChat(i.text, i.to ?? 'all', i.mode),
-    'plan.approve': (i: { planId: string }) => { manager.approvePlan(i.planId); return {}; },
-    'team.stop': (i: { kill?: boolean }) => { manager.stopTeam(i.kill === true); return {}; },
-    'permission.answer': (i: { requestId: string; allow: boolean }) => { manager.answerPermission(i.requestId, i.allow); return {}; },
+    'chat.send': (i: { text: string; mode: 'chat' | 'command'; to?: string }) =>
+      manager.sendChat(i.text, i.to ?? 'all', i.mode),
+    'plan.approve': (i: { planId: string }) => {
+      manager.approvePlan(i.planId);
+      return {};
+    },
+    'team.stop': (i: { kill?: boolean }) => {
+      manager.stopTeam(i.kill === true);
+      return {};
+    },
+    'permission.answer': (i: { requestId: string; allow: boolean }) => {
+      manager.answerPermission(i.requestId, i.allow);
+      return {};
+    },
     'change.list': (i: { sessionId?: string }) => manager.changeList(i.sessionId),
-    'change.revert': (i: { sessionId: string; paths?: string[]; force: boolean }) => manager.changeRevert(i.sessionId, i.paths, i.force),
+    'change.revert': (i: { sessionId: string; paths?: string[]; force: boolean }) =>
+      manager.changeRevert(i.sessionId, i.paths, i.force),
     'doctor.run': async () => {
       if (!opts.doctor) throw new AgentError('internal', 'doctor is not available');
       return { checks: await opts.doctor() };
@@ -73,10 +113,20 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
       return picked ? resolveFolder(picked) : null;
     },
     'settings.get': () => needStore().getSettings(),
-    'settings.set': (i: { locale?: 'uz' | 'en' | 'ru'; skipPermissions?: boolean; permissionMode?: WorkerPermissionMode; notifications?: boolean }) => {
+    'settings.set': (i: {
+      locale?: 'uz' | 'en' | 'ru';
+      skipPermissions?: boolean;
+      permissionMode?: WorkerPermissionMode;
+      notifications?: boolean;
+    }) => {
       // `--dangerously-skip-permissions` is never enabled (project rule), so turning it on is refused instead of silently ignored.
       // Modes without prompts (bypassPermissions, auto, dontAsk) are not in the schema: they fail validation before this runs.
-      if (i.skipPermissions === true) throw new AgentError('validation', 'skipPermissions cannot be enabled: AgentLounge never starts Claude without permission prompts', 'unsafe_permissions');
+      if (i.skipPermissions === true)
+        throw new AgentError(
+          'validation',
+          'skipPermissions cannot be enabled: AgentLounge never starts Claude without permission prompts',
+          'unsafe_permissions',
+        );
       needStore().setSettings({
         ...(i.locale ? { locale: i.locale } : {}),
         ...(i.skipPermissions === false ? { skipPermissions: false } : {}),
@@ -110,4 +160,7 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
   }
 }
 
-export const broadcast = (target: Broadcaster) => (event: AgentEvent): void => target.send(AGENT_EVENT_CHANNEL, event);
+export const broadcast =
+  (target: Broadcaster) =>
+  (event: AgentEvent): void =>
+    target.send(AGENT_EVENT_CHANNEL, event);

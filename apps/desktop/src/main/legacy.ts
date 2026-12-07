@@ -20,7 +20,10 @@ export function applyLegacyEnv(env: NodeJS.ProcessEnv): string[] {
   for (const key of Object.keys(env)) {
     if (!key.startsWith('OLAM_')) continue;
     const next = `AGENTLOUNGE_${key.slice('OLAM_'.length)}`;
-    if (env[next] === undefined && env[key] !== undefined) { env[next] = env[key]; taken.push(key); }
+    if (env[next] === undefined && env[key] !== undefined) {
+      env[next] = env[key];
+      taken.push(key);
+    }
   }
   return taken;
 }
@@ -60,11 +63,15 @@ export function migrateUserData(userData: string, legacyDirs: readonly string[])
     const newPath = join(target, newName);
     if (!existsSync(oldPath) || existsSync(newPath)) return false;
     mkdirSync(dirname(newPath), { recursive: true });
-    if (result.copiedFrom) renameSync(oldPath, newPath); else copyFileSync(oldPath, newPath);
+    if (result.copiedFrom) renameSync(oldPath, newPath);
+    else copyFileSync(oldPath, newPath);
     result.renamed.push(oldName);
     return true;
   };
-  if (take(LEGACY_DB_FILE, DB_FILE)) { take(`${LEGACY_DB_FILE}-wal`, `${DB_FILE}-wal`); take(`${LEGACY_DB_FILE}-shm`, `${DB_FILE}-shm`); }
+  if (take(LEGACY_DB_FILE, DB_FILE)) {
+    take(`${LEGACY_DB_FILE}-wal`, `${DB_FILE}-wal`);
+    take(`${LEGACY_DB_FILE}-shm`, `${DB_FILE}-shm`);
+  }
   take(LEGACY_LOG_FILE, LOG_FILE);
   return result;
 }

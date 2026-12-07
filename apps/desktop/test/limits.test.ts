@@ -9,7 +9,8 @@ import { idle, runCleanups, setup } from './harness.js';
 
 afterEach(runCleanups);
 
-const usageEvents = (events: AgentEvent[]) => events.filter((e): e is Extract<AgentEvent, { type: 'usage.updated' }> => e.type === 'usage.updated');
+const usageEvents = (events: AgentEvent[]) =>
+  events.filter((e): e is Extract<AgentEvent, { type: 'usage.updated' }> => e.type === 'usage.updated');
 
 describe('main: per-window limits from the status line', () => {
   it('reports each window with its reset time as ISO, keeps limitLeftPct as the lower one', async () => {
@@ -17,7 +18,13 @@ describe('main: per-window limits from the status line', () => {
     const w = await t.manager.spawn({ projectPath: t.proj });
     const pty = t.sp.ptys[0]!;
     await idle(t, pty, w.id);
-    await t.hook(pty, w.id, 'StatusLine', { context_window: { used_percentage: 10, total_input_tokens: 5, total_output_tokens: 1 }, rate_limits: { five_hour: { used_percentage: 23.5, resets_at: 1738425600 }, seven_day: { used_percentage: 41.2, resets_at: 1738857600 } } });
+    await t.hook(pty, w.id, 'StatusLine', {
+      context_window: { used_percentage: 10, total_input_tokens: 5, total_output_tokens: 1 },
+      rate_limits: {
+        five_hour: { used_percentage: 23.5, resets_at: 1738425600 },
+        seven_day: { used_percentage: 41.2, resets_at: 1738857600 },
+      },
+    });
     const u = usageEvents(t.events).at(-1)!;
     expect(agentEvent.safeParse(u).success).toBe(true);
     expect(u.payload.limitLeftPct).toBe(59);
@@ -32,9 +39,18 @@ describe('main: per-window limits from the status line', () => {
     const w = await t.manager.spawn({ projectPath: t.proj });
     const pty = t.sp.ptys[0]!;
     await idle(t, pty, w.id);
-    await t.hook(pty, w.id, 'StatusLine', { context_window: { total_input_tokens: 5, total_output_tokens: 1 }, rate_limits: { five_hour: { used_percentage: 10 } } });
+    await t.hook(pty, w.id, 'StatusLine', {
+      context_window: { total_input_tokens: 5, total_output_tokens: 1 },
+      rate_limits: { five_hour: { used_percentage: 10 } },
+    });
     expect(usageEvents(t.events).at(-1)!.payload.limits).toEqual({ fiveHour: { leftPct: 90 } });
-    await t.hook(pty, w.id, 'StatusLine', { context_window: { total_input_tokens: 6, total_output_tokens: 1 }, rate_limits: { seven_day: { used_percentage: 'x', resets_at: -5 }, five_hour: { used_percentage: 12, resets_at: 'soon' } } });
+    await t.hook(pty, w.id, 'StatusLine', {
+      context_window: { total_input_tokens: 6, total_output_tokens: 1 },
+      rate_limits: {
+        seven_day: { used_percentage: 'x', resets_at: -5 },
+        five_hour: { used_percentage: 12, resets_at: 'soon' },
+      },
+    });
     expect(usageEvents(t.events).at(-1)!.payload.limits).toEqual({ fiveHour: { leftPct: 88 } });
     await t.hook(pty, w.id, 'StatusLine', { context_window: { total_input_tokens: 7, total_output_tokens: 1 } });
     expect('limits' in usageEvents(t.events).at(-1)!.payload).toBe(false);
@@ -45,7 +61,10 @@ describe('main: per-window limits from the status line', () => {
     const w = await t.manager.spawn({ projectPath: t.proj });
     const pty = t.sp.ptys[0]!;
     await idle(t, pty, w.id);
-    const line = (at: number) => ({ context_window: { total_input_tokens: 5, total_output_tokens: 1 }, rate_limits: { five_hour: { used_percentage: 10, resets_at: at } } });
+    const line = (at: number) => ({
+      context_window: { total_input_tokens: 5, total_output_tokens: 1 },
+      rate_limits: { five_hour: { used_percentage: 10, resets_at: at } },
+    });
     await t.hook(pty, w.id, 'StatusLine', line(1738425600));
     await t.hook(pty, w.id, 'StatusLine', line(1738425600));
     expect(usageEvents(t.events)).toHaveLength(1);
@@ -58,11 +77,23 @@ describe('renderer: limit line', () => {
   const now = new Date('2026-12-05T10:00:00.000Z');
   const inTwoHours = '2026-12-05T12:00:00.000Z';
   const inFourDays = '2026-12-09T10:00:00.000Z';
-  const withLocale = (l: 'uz' | 'en' | 'ru', fn: () => void): void => { const b = getLocale(); setLocale(l); try { fn(); } finally { setLocale(b); } };
+  const withLocale = (l: 'uz' | 'en' | 'ru', fn: () => void): void => {
+    const b = getLocale();
+    setLocale(l);
+    try {
+      fn();
+    } finally {
+      setLocale(b);
+    }
+  };
 
   it('shows both windows with reset times (clock time today, date later)', () => {
     withLocale('en', () => {
-      const r = limitLine({ fiveHour: { leftPct: 77, resetsAt: inTwoHours }, weekly: { leftPct: 59.4, resetsAt: inFourDays } }, 59, now);
+      const r = limitLine(
+        { fiveHour: { leftPct: 77, resetsAt: inTwoHours }, weekly: { leftPct: 59.4, resetsAt: inFourDays } },
+        59,
+        now,
+      );
       expect(r.text).toMatch(/^Limit left: 5 h 77% \(resets \d{2}:\d{2}\) · week 59% \(resets 9 Dec\)$/);
       expect(r.hint).toBe('As reported by Claude. No number is guessed.');
     });
@@ -82,22 +113,42 @@ describe('renderer: limit line', () => {
   });
 
   it('uz and ru texts', () => {
-    withLocale('uz', () => { expect(limitLine({ fiveHour: { leftPct: 77 } }, 77, now).text).toBe('Qolgan limit: 5 soat 77%'); });
-    withLocale('ru', () => { expect(limitLine({ fiveHour: { leftPct: 77 }, weekly: { leftPct: 50 } }, 50, now).text).toBe('Остаток лимита: 5 ч 77% · неделя 50%'); });
-    withLocale('uz', () => { expect(resetText(inFourDays, now)).toBe('9-dek'); });
-    withLocale('ru', () => { expect(resetText(inFourDays, now)).toBe('9 дек'); });
-    withLocale('uz', () => { expect(resetText(inTwoHours, now)).toMatch(/^\d{2}:\d{2}$/); });
+    withLocale('uz', () => {
+      expect(limitLine({ fiveHour: { leftPct: 77 } }, 77, now).text).toBe('Qolgan limit: 5 soat 77%');
+    });
+    withLocale('ru', () => {
+      expect(limitLine({ fiveHour: { leftPct: 77 }, weekly: { leftPct: 50 } }, 50, now).text).toBe(
+        'Остаток лимита: 5 ч 77% · неделя 50%',
+      );
+    });
+    withLocale('uz', () => {
+      expect(resetText(inFourDays, now)).toBe('9-dek');
+    });
+    withLocale('ru', () => {
+      expect(resetText(inFourDays, now)).toBe('9 дек');
+    });
+    withLocale('uz', () => {
+      expect(resetText(inTwoHours, now)).toMatch(/^\d{2}:\d{2}$/);
+    });
   });
 
   it('the store keeps the latest reported windows', () => {
     const s = new AgentStore();
     let seq = 0;
-    const ev = (payload: object): AgentEvent => ({ v: 1, seq: ++seq, ts: now.toISOString(), type: 'usage.updated', payload } as AgentEvent);
+    const ev = (payload: object): AgentEvent =>
+      ({ v: 1, seq: ++seq, ts: now.toISOString(), type: 'usage.updated', payload }) as AgentEvent;
     expect(s.limits()).toBeUndefined();
     s.apply(ev({ inputTokens: 1, outputTokens: 1, limitLeftPct: 70, limits: { fiveHour: { leftPct: 70 } } }));
     s.apply(ev({ inputTokens: 1, outputTokens: 1 })); // a session without limit data does not erase it
     expect(s.limits()).toEqual({ fiveHour: { leftPct: 70 } });
-    s.apply(ev({ inputTokens: 1, outputTokens: 1, limitLeftPct: 60, limits: { fiveHour: { leftPct: 60 }, weekly: { leftPct: 80 } } }));
+    s.apply(
+      ev({
+        inputTokens: 1,
+        outputTokens: 1,
+        limitLeftPct: 60,
+        limits: { fiveHour: { leftPct: 60 }, weekly: { leftPct: 80 } },
+      }),
+    );
     expect(s.limits()).toEqual({ fiveHour: { leftPct: 60 }, weekly: { leftPct: 80 } });
   });
 });

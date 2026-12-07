@@ -19,8 +19,7 @@ function devCsp(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(html) {
-        return html
-          .replace("connect-src 'none'", "connect-src 'self' ws://localhost:* http://localhost:*");
+        return html.replace("connect-src 'none'", "connect-src 'self' ws://localhost:* http://localhost:*");
       },
     },
   };
@@ -37,21 +36,33 @@ const PROTO: Record<string, string> = {
   'shadow.png': 'metrocity-1/MetroCity/CharacterModel/Shadow.png',
   'hairs.png': 'metrocity-1/MetroCity/Hair/Hairs.png',
   'hairs2.png': 'metrocity-2/MetroCity 2.0/Hair.png',
-  ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`outfit${n}.png`, `metrocity-1/MetroCity/Outfits/Outfit${n}.png`])),
+  ...Object.fromEntries(
+    [1, 2, 3, 4, 5, 6].map((n) => [`outfit${n}.png`, `metrocity-1/MetroCity/Outfits/Outfit${n}.png`]),
+  ),
 };
 
 function protoAssets(): Plugin {
-  const dir = (): string => resolve(process.env['AGENTLOUNGE_PROTO_DIR'] ?? process.env['OLAM_PROTO_DIR'] ?? join(process.cwd(), '../../packages/assets/prototype'));
+  const dir = (): string =>
+    resolve(
+      process.env['AGENTLOUNGE_PROTO_DIR'] ??
+        process.env['OLAM_PROTO_DIR'] ??
+        join(process.cwd(), '../../packages/assets/prototype'),
+    );
   let outDir = '';
   return {
     name: 'agentlounge-proto-assets',
-    configResolved(cfg) { outDir = resolve(cfg.root, cfg.build.outDir); },
+    configResolved(cfg) {
+      outDir = resolve(cfg.root, cfg.build.outDir);
+    },
     configureServer(server) {
       server.middlewares.use('/proto', (req, res, next) => {
         const name = (req.url ?? '').split('?')[0]!.replace(/^\//, '');
         const rel = PROTO[name];
         const file = rel ? join(dir(), rel) : '';
-        if (!rel || !existsSync(file)) { next(); return; }
+        if (!rel || !existsSync(file)) {
+          next();
+          return;
+        }
         res.setHeader('Content-Type', 'image/png');
         res.end(readFileSync(file));
       });
