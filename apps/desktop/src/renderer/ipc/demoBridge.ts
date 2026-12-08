@@ -133,7 +133,7 @@ export function createDemoBridge(): Bridge {
       // ?pick=cancel plays a cancelled folder dialog (the field must not change).
       case 'projects.pick': return out(params.get('pick') === 'cancel' ? null : '/home/demo/agentlounge-project');
       case 'logs.open': return out({});
-      case 'settings.get': return out({ locale: 'uz' as const, skipPermissions: false, permissionMode: 'default' as const, notifications: true });
+      case 'settings.get': return out({ locale: 'uz' as const, skipPermissions: false, permissionMode: 'default' as const, notifications: true, sounds: false });
       case 'settings.set': return out({});
       default:
         return { ok: false, error: { code: 'internal', message: `${command} is not available in demo mode` } };

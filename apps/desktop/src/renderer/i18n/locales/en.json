@@ -136,6 +136,7 @@
   "menu.doctor": "Check",
   "menu.about": "About",
   "menu.notifications": "Notifications",
+  "menu.sounds": "Sound cues",
   "welcome.title": "Welcome",
   "welcome.intro": "Workers run through Claude Code. Three steps before you start.",
   "welcome.install": "1. Claude Code is installed",
