@@ -13,6 +13,10 @@ export function setupMenu(
     setMenu(false);
     panels.open('changes');
   });
+  $('#menu-timeline').addEventListener('click', () => {
+    setMenu(false);
+    panels.open('timeline');
+  });
   $('#menu-doctor').addEventListener('click', () => {
     setMenu(false);
     panels.open('doctor');

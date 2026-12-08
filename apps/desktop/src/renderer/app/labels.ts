@@ -25,6 +25,7 @@ export function applyLabels(
   $('#btn-add').textContent = t('bar.add');
   $('#btn-stop').textContent = t('bar.stop');
   $('#menu-changes').textContent = t('menu.changes');
+  $('#menu-timeline').textContent = t('menu.timeline');
   $('#menu-doctor').textContent = t('menu.doctor');
   $('#menu-about').textContent = t('menu.about');
   $('#btn-menu').setAttribute('aria-label', t('bar.menu'));

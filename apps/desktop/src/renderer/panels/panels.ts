@@ -1,11 +1,13 @@
 // One dialog, three views: permissions, changes, system check. Everything the user decides here lives in one place, not in the chat.
 // This file is the shell (which view is open, the dialog itself); each view keeps its own state in its own file.
+import type { AgentEvent } from '@agentlounge/shared';
 import type { Bridge } from '../ipc/bridge';
 import type { AgentStore } from '../state/store';
 import { t } from '../i18n';
 import type { PanelContext, PanelKind } from './context';
 import { createPermissionsView } from './permissions';
 import { createChangesView } from './changes';
+import { createTimelineView } from './timeline';
 import { createDoctorView } from './doctor';
 import { renderAbout } from './about';
 import { renderGuest } from './guest';
@@ -19,6 +21,8 @@ export interface Panels {
   close(): void;
   /** Called by main.ts after every store change so an open view stays current. */
   refresh(): void;
+  /** Forwards live events to views that track them (e.g. timeline). */
+  handleEvent(e: AgentEvent): void;
   relabel(): void;
   current(): PanelKind | null;
 }
@@ -37,6 +41,7 @@ export function createPanels(
   const ctx: PanelContext = { title, body, bridge, store, nameOf, kind: () => kind, render: () => render() };
   const permissions = createPermissionsView(ctx);
   const changes = createChangesView(ctx);
+  const timeline = createTimelineView(ctx);
   const doctor = createDoctorView(ctx);
 
   closeBtn.addEventListener('click', () => api.close());
@@ -51,6 +56,7 @@ export function createPanels(
     closeBtn.setAttribute('aria-label', t('panel.close'));
     if (kind === 'permissions') permissions.render();
     else if (kind === 'changes') changes.render();
+    else if (kind === 'timeline') timeline.render();
     else if (kind === 'doctor') doctor.render();
     else if (kind === 'about') renderAbout(ctx);
     else if (kind === 'guest') renderGuest(ctx, guestId);
@@ -62,6 +68,7 @@ export function createPanels(
       dlg.dataset['kind'] = k;
       if (!dlg.open) dlg.showModal();
       if (k === 'changes') changes.open();
+      if (k === 'timeline') timeline.open();
       if (k === 'doctor') doctor.open();
       render();
     },
@@ -76,6 +83,9 @@ export function createPanels(
     refresh() {
       if (kind === 'permissions' || kind === 'guest') render();
       if (kind === 'changes') changes.refresh();
+    },
+    handleEvent(e) {
+      timeline.handleEvent(e);
     },
     relabel() {
       if (kind) render();

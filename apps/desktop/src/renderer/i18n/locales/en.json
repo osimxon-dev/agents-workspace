@@ -129,6 +129,7 @@
   "conn.stale": "The data may be out of date.",
   "panel.close": "Close",
   "menu.changes": "Changes",
+  "menu.timeline": "Timeline",
   "menu.doctor": "Check",
   "menu.about": "About",
   "menu.notifications": "Notifications",
@@ -215,5 +216,19 @@
   "doctor.id.global_hooks": "Global hooks",
   "doctor.global.what": "Your global Claude settings contain other hooks. AgentLounge does not touch them.",
   "doctor.global.effect": "A blocking hook can slow every action, cause extra status changes or retries.",
-  "doctor.global.todo": "Usually you need to do nothing. If agents feel slow or show wrong states, review those hooks yourself."
+  "doctor.global.todo": "Usually you need to do nothing. If agents feel slow or show wrong states, review those hooks yourself.",
+  "timeline.title": "Timeline",
+  "timeline.allWorkers": "All workers",
+  "timeline.allKinds": "All types",
+  "timeline.filterWorker": "Filter by worker",
+  "timeline.filterKind": "Filter by type",
+  "timeline.empty": "No events yet.",
+  "timeline.emptyFiltered": "No events match this filter.",
+  "timeline.kind.task": "Task",
+  "timeline.kind.file": "File",
+  "timeline.kind.chat": "Chat",
+  "timeline.kind.permission": "Permission",
+  "timeline.file.create": "created",
+  "timeline.file.edit": "edited",
+  "timeline.file.delete": "deleted"
 }
