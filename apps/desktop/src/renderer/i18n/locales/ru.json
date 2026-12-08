@@ -230,5 +230,6 @@
   "timeline.kind.permission": "Разрешение",
   "timeline.file.create": "создан",
   "timeline.file.edit": "изменён",
-  "timeline.file.delete": "удалён"
+  "timeline.file.delete": "удалён",
+  "timeline.unassigned": "Не назначена"
 }

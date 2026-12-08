@@ -89,6 +89,7 @@ export function createTimelineView(ctx: PanelContext): TimelineView {
       nameOf,
       userLabel: t('chat.from.user'),
       systemLabel: t('chat.from.system'),
+      unassignedLabel: t('timeline.unassigned'),
       translate: (key, vars) => t(key as Parameters<typeof t>[0], vars),
     });
 

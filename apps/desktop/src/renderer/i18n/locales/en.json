@@ -230,5 +230,6 @@
   "timeline.kind.permission": "Permission",
   "timeline.file.create": "created",
   "timeline.file.edit": "edited",
-  "timeline.file.delete": "deleted"
+  "timeline.file.delete": "deleted",
+  "timeline.unassigned": "Unassigned"
 }

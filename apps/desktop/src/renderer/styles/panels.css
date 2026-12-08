@@ -166,7 +166,7 @@ details > summary {
     display: none;
   }
 }
-/* Timeline: flat filter bar and single-line kind tag with amber accent. */
+/* Timeline: flat filter bar and single-line kind tag in the accent colour (--color-accent). */
 .timeline-filters {
   display: flex;
   flex-wrap: wrap;
