@@ -43,6 +43,7 @@ import {
   type TeamServer,
 } from './team.js';
 import { BoardError, TaskBoard } from './teamBoard.js';
+import { SubagentTracker, subagentSignal } from './subagents.js';
 import { LIMITS, TeamGuard, type NoticeKind } from './teamLimits.js';
 
 /**
@@ -202,6 +203,8 @@ export class AgentManager {
    * while its hooks still come to its own URL). Owned too, so such a transcript is never shown as a guest.
    */
   private readonly aliases = new Set<string>();
+  /** Sub-agents (Agent tool) of live workers, shown next to them in the office (`subagents.updated`). */
+  private readonly subagents = new SubagentTracker();
 
   private readonly t: typeof DEFAULT_TIMING;
   constructor(private readonly opts: ManagerOptions) {
@@ -328,6 +331,15 @@ export class AgentManager {
   /** Terminal sessions for the office (`guests.updated`). Never part of `list()`: the team tools and chat must not see them. */
   guestsEvent(guests: GuestSession[]): AgentEvent {
     return this.build('guests.updated', { guests });
+  }
+
+  /** Current sub-agents of every worker that has some (sent after a page reload; empty lists are not sent). */
+  subagentEvents(): AgentEvent[] {
+    return this.subagents.parents().map((parentId) => this.subagentsEvent(parentId));
+  }
+
+  private subagentsEvent(parentId: string): AgentEvent {
+    return this.build('subagents.updated', { parentId, subagents: this.subagents.list(parentId) });
   }
 
   /** True for every session AgentLounge started: live, saved, and ended ones still in the database. */
@@ -730,6 +742,8 @@ export class AgentManager {
     // Closing the app is not the user removing a worker: the row stays active and the worker returns next start.
     this.team?.unregister(entry.session.id);
     this.lastUsageKey.delete(entry.session.id);
+    // Its sub-agents go with it, also when the row stays (Stop with kill emits `agent.updated`, not `agent.removed`).
+    if (this.subagents.clear(entry.session.id)) this.opts.emit(this.subagentsEvent(entry.session.id));
     for (const p of [...this.pending.values()]) if (p.ask.sessionId === entry.session.id) p.settle('none', 'terminal');
     if (entry.keepOnRemove && !this.disposing) {
       // Stop with kill: the process ended but the worker stays in the list, resumable.
@@ -769,7 +783,13 @@ export class AgentManager {
       clearTimeout(entry.retry);
     }
     // Anything but a new permission request means the worker moved on: an open request was answered in the terminal.
-    if (event !== 'PermissionRequest' && event !== 'Notification' && event !== 'SubagentStop')
+    // Sub-agent start/stop is not an answer: a parallel sub-agent may start while another one waits for permission.
+    if (
+      event !== 'PermissionRequest' &&
+      event !== 'Notification' &&
+      event !== 'SubagentStart' &&
+      event !== 'SubagentStop'
+    )
       this.resolveFor(sessionId, event === 'PostToolUse' ? 'allow' : 'none', 'terminal');
     const status = statusForHook(event, payload);
     const patch: Partial<Omit<AgentSession, 'id'>> = {};
@@ -785,6 +805,12 @@ export class AgentManager {
       if (patch.activity === undefined && 'activity' in patch) delete entry.session.activity;
       this.opts.emit(this.build('agent.updated', { id: sessionId, patch }));
     }
+    try {
+      if (this.subagents.apply(sessionId, subagentSignal(event, payload)))
+        this.opts.emit(this.subagentsEvent(sessionId));
+    } catch (e) {
+      this.opts.log?.warn('subagents', `tracking failed: ${e instanceof Error ? e.name : 'error'}`);
+    } // a malformed hook must never block the worker
     if (event === 'PreToolUse')
       await this.trackChange(() => this.changes?.before(sessionId, payload.tool_name, payload.tool_input));
     if (event === 'PostToolUse')

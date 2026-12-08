@@ -46,6 +46,7 @@ describe('statusForHook (table in 00-yagona-reja.md §6)', () => {
   ] as const)('%s %j -> %s', (event, payload, status) => expect(statusForHook(event, payload)).toBe(status));
   it('SubagentStop and permission_prompt notifications change nothing', () => {
     expect(statusForHook('SubagentStop')).toBeNull();
+    expect(statusForHook('SubagentStart')).toBeNull();
     expect(statusForHook('Notification', { notification_type: 'permission_prompt' })).toBeNull();
   });
 });

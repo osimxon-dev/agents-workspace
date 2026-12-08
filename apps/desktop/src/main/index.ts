@@ -189,6 +189,7 @@ void app.whenReady().then(async () => {
     const plan = m.currentPlan();
     if (plan) send(m.planEvent(plan));
     for (const e of m.pendingPermissionEvents()) send(e); // requests still waiting for an answer (page reload)
+    for (const e of m.subagentEvents()) send(e); // sub-agents still running (page reload)
     // First-open check (Claude installed and logged in, pnpm, hooks, pty). Results arrive as `doctor.result` a moment later.
     if (!agentSmoke && !reopenSmoke) {
       void doctorChecks()

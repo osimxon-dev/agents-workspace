@@ -102,7 +102,7 @@ describe('session settings', () => {
     });
     const text = await readFile(settingsPath, 'utf8');
     const json = JSON.parse(text) as { hooks: Record<string, { hooks: { command: string }[] }[]> };
-    expect(Object.keys(json.hooks)).toHaveLength(9);
+    expect(Object.keys(json.hooks)).toHaveLength(10);
     expect(text).not.toContain('secrettoken123');
     expect(json.hooks['PreToolUse']?.[0]?.hooks[0]?.command).toContain(`http://127.0.0.1:4567/${SID}/PreToolUse`);
     const header = join(sdir, 'hook-header.txt');

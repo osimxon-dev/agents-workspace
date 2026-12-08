@@ -8,8 +8,10 @@ import {
   type BoardTask,
   type Layout,
 } from '@agentlounge/world';
-import type { AgentSession, GuestSession } from '@agentlounge/shared';
+import type { AgentSession, GuestSession, SubAgent } from '@agentlounge/shared';
 import { loadAssets } from './assets';
+import { createSubagentPainter, subagentAt, type SubagentHit } from './subagents';
+import { createSubagentTip } from './subagentTip';
 
 /** Diagnostics for `?perf` (frame times, status-change latency). Off unless the URL asks for it. */
 export interface PerfLog {
@@ -44,6 +46,8 @@ export interface OfficeView {
   setGuestLabel(label: string): void;
   setSelected(id: string | null): void;
   setTasks(tasks: readonly BoardTask[]): void;
+  /** Sub-agents per worker id, drawn small next to their worker. */
+  setSubagents(subagents: ReadonlyMap<string, readonly SubAgent[]>): void;
   destroy(): void;
 }
 
@@ -57,6 +61,11 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
   let tasks: readonly BoardTask[] = [];
   let guestIds: ReadonlySet<string> = new Set();
   let guestLabel = '';
+  let subagents: ReadonlyMap<string, readonly SubAgent[]> = new Map();
+  let subHits: SubagentHit[] = [];
+  let pinned = false;
+  const subPainter = createSubagentPainter();
+  const tip = createSubagentTip(canvas.parentElement ?? document.body);
   const renderer = new OfficeRenderer();
   let layout: Layout = layoutFor(scene, 1, 1);
   let raf = 0;
@@ -98,6 +107,7 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
       guests: guestIds,
       guestLabel,
     });
+    subHits = subPainter.paint(ctx, scene, layout, now, { subagents, assets, reducedMotion: motion.matches, font });
     if (perf) {
       if (prevNow) log.frames.push(now - prevNow);
       if (log.frames.length > 6000) log.frames.shift();
@@ -118,11 +128,30 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
   resize();
   raf = requestAnimationFrame(frame);
 
+  // A small sub-agent is tested before the desk under it: clicking one pins its description, not the worker's terminal.
   const pick = (e: MouseEvent): void => {
     const r = canvas.getBoundingClientRect();
-    onSelect(hitTest(scene, layout, e.clientX - r.left, e.clientY - r.top));
+    const x = e.clientX - r.left,
+      y = e.clientY - r.top;
+    const sub = subagentAt(subHits, x, y);
+    pinned = !!sub;
+    if (sub) return tip.show(sub, x, y);
+    tip.hide();
+    onSelect(hitTest(scene, layout, x, y));
+  };
+  const hover = (e: MouseEvent): void => {
+    if (pinned) return;
+    const r = canvas.getBoundingClientRect();
+    const sub = subagentAt(subHits, e.clientX - r.left, e.clientY - r.top);
+    if (sub) tip.show(sub, e.clientX - r.left, e.clientY - r.top);
+    else tip.hide();
+  };
+  const leave = (): void => {
+    if (!pinned) tip.hide();
   };
   canvas.addEventListener('click', pick);
+  canvas.addEventListener('mousemove', hover);
+  canvas.addEventListener('mouseleave', leave);
 
   return {
     setAgents: (workers, guests = []) => {
@@ -149,10 +178,20 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
     setGuestLabel: (label) => {
       guestLabel = label;
     },
+    setSubagents: (s) => {
+      subagents = s;
+      if (s.size === 0) {
+        pinned = false;
+        tip.hide();
+      }
+    },
     destroy: () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      tip.destroy();
       canvas.removeEventListener('click', pick);
+      canvas.removeEventListener('mousemove', hover);
+      canvas.removeEventListener('mouseleave', leave);
     },
   };
 }

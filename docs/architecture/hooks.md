@@ -33,6 +33,7 @@ Manba: `packages/shared/src/agents.ts` (`statusForHook`).
 | `PermissionRequest` | —                                            | `waiting_permission` | Ruxsat pufagi                                                        |
 | `Notification`      | `notification_type === 'idle_prompt'`        | `waiting_input`      | Savol pufagi                                                         |
 | `Stop`              | —                                            | `idle`               | Dam oladi (pufak yo'q)                                               |
+| `SubagentStart`     | —                                            | `null` (o'zgarmaydi) | Ishchi yonida kichik sub-agent chiqadi (pastdagi bo'lim)             |
 | `SubagentStop`      | —                                            | `null` (o'zgarmaydi) | Spike topilmasi: sub-agent to'xtashi asosiy agent `idle` degani emas |
 | `SessionEnd`        | —                                            | `exited`             | Ishchi ro'yxatdan o'chiriladi (`agent.removed`)                      |
 
@@ -64,3 +65,31 @@ Claude yangi papkada "Do you trust this folder?" yoki toza profilda mavzu/kirish
 - `context_window.used_percentage` → `contextLeftPct` (`100 - used`);
 - `context_window.total_input_tokens`, `total_output_tokens` → `usage.updated`;
 - `rate_limits.five_hour` va `rate_limits.seven_day` (`used_percentage`, `resets_at` Unix soniyalari) → `limits.fiveHour`, `limits.weekly` va `limitLeftPct` (ikkalasidan kami). Ma'lumot kelmasa hech qanday qiymat o'ylab topilmaydi.
+
+## Sub-agentlar (Agent/Task asbobi)
+
+Ishchi `Agent` (2.1 dan oldin `Task`) asbobi bilan sub-agent ishga tushirsa, ofisda u ishchi stolining oldida kichik personaj bo'lib turadi va tugaganda yo'qoladi. Sub-agent ishchi emas: `list()`, chat, jamoa asboblari, terminal va `agent.kill` uni ko'rmaydi.
+
+**Nega uchta hook kerak** (`claude` 2.1.339, `docs/reports/subagents.md`):
+
+- `SubagentStart` faqat `agent_id`, `agent_type` beradi: tavsif yo'q.
+- `SubagentStop`: `agent_id`, `agent_type`, `agent_transcript_path`.
+- `PreToolUse` (`tool_name` `Agent`/`Task`): `tool_input.description` va `tool_use_id` bor, lekin `agent_id` yo'q.
+- Fondagi (background) sub-agentning `PostToolUse` hodisasi ishga tushgan zahoti keladi, sub-agent esa ishlashda davom etadi.
+
+**Qoidalar** (sof funksiya `subagentSignal` + `SubagentTracker`, `apps/desktop/src/main/agents/subagents.ts`):
+
+| Hook                                     | Nima bo'ladi                                                                                                                                        |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PreToolUse`, `tool_name` `Agent`/`Task` | Yozuv ochiladi: `id` = `tool_use_id`, tavsif = `tool_input.description` (bo'lmasa `prompt`, keyin `subagent_type`), 80 belgigacha, `starting`       |
+| `SubagentStart`                          | Eng eski bog'lanmagan yozuvga bog'lanadi (avval bir xil `agent_type`, keyin tartib bo'yicha), `running`. Yozuv bo'lmasa `agent:<agent_id>` ochiladi |
+| `SubagentStop`                           | Shu `agent_id` li yozuv o'chadi                                                                                                                     |
+| `PostToolUse` (shu `tool_use_id`)        | Yozuv faqat **bog'lanmagan** bo'lsa o'chadi (SubagentStart'siz eski `claude`, muvaffaqiyatsiz chaqiruv). Bog'langani fonda yashaydi                 |
+| `Stop`                                   | Bog'lanmagan yozuvlar o'chadi (navbat tugadi, ular boshlanmagan)                                                                                    |
+| Ishchi to'xtaydi (`remove()`)            | Barcha sub-agentlari o'chadi, bo'sh ro'yxat yuboriladi (Stop+kill holatida ham, u yerda `agent.removed` kelmaydi)                                   |
+
+- Bitta ishchida ko'pi bilan 20 yozuv saqlanadi; noto'g'ri yoki uzun (`> 100` belgi) `id` lar e'tiborsiz qoldiriladi, hech qachon xato otilmaydi.
+- `SubagentStart`/`SubagentStop` ochiq ruxsat so'rovini "terminalda javob berildi" deb yopmaydi: parallel sub-agent boshqasi ruxsat kutayotganda boshlanishi mumkin.
+- Hodisa: `subagents.updated { parentId, subagents[] }` — bitta ishchining to'liq ro'yxati (`[]` = qolmadi). Sahifa qayta yuklansa `did-finish-load` da yana yuboriladi.
+- Renderer (`office/subagents.ts`): ishchi bilan bir xil ko'rinish (o'sha `Wardrobe` tartibi), yarim o'lcham, ko'pi bilan 4 ta, qolgani `+N`. Ustiga olib borilsa yoki bosilsa tavsif kartasi chiqadi; bosish ishchining terminalini ochmaydi.
+- Juftlash (bir nechta parallel ishga tushirishda `SubagentStart` → qaysi `PreToolUse`) taxminiy: xato bo'lsa tavsiflar almashib qolishi mumkin, soni esa doim to'g'ri.
