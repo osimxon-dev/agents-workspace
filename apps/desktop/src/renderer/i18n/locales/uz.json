@@ -129,6 +129,7 @@
   "conn.stale": "Maʼlumot eskirgan bo‘lishi mumkin.",
   "panel.close": "Yopish",
   "menu.changes": "O‘zgarishlar",
+  "menu.timeline": "Vaqt chizig‘i",
   "menu.doctor": "Tekshiruv",
   "menu.about": "Maʼlumot",
   "menu.notifications": "Bildirishnomalar",
@@ -215,5 +216,19 @@
   "doctor.id.global_hooks": "Umumiy hooklar",
   "doctor.global.what": "Sizning umumiy Claude sozlamangizda boshqa hooklar bor. AgentLounge ularga tegmaydi.",
   "doctor.global.effect": "Toʻsib turuvchi hook har bir amalni sekinlashtirishi, ortiqcha holat oʻzgarishlari yoki qayta urinishlar chiqarishi mumkin.",
-  "doctor.global.todo": "Odatda hech narsa qilish shart emas. Agentlar sekin yoki notoʻgʻri holat koʻrsatsa, oʻsha hooklarni oʻzingiz koʻrib chiqing."
+  "doctor.global.todo": "Odatda hech narsa qilish shart emas. Agentlar sekin yoki notoʻgʻri holat koʻrsatsa, oʻsha hooklarni oʻzingiz koʻrib chiqing.",
+  "timeline.title": "Vaqt chizig‘i",
+  "timeline.allWorkers": "Barcha ishchilar",
+  "timeline.allKinds": "Barcha turlar",
+  "timeline.filterWorker": "Ishchi bo‘yicha filtr",
+  "timeline.filterKind": "Tur bo‘yicha filtr",
+  "timeline.empty": "Hali hodisalar yo‘q.",
+  "timeline.emptyFiltered": "Tanlangan filtrga mos hodisa yo‘q.",
+  "timeline.kind.task": "Vazifa",
+  "timeline.kind.file": "Fayl",
+  "timeline.kind.chat": "Chat",
+  "timeline.kind.permission": "Ruxsat",
+  "timeline.file.create": "yaratildi",
+  "timeline.file.edit": "tahrirlandi",
+  "timeline.file.delete": "o‘chirildi"
 }

@@ -129,6 +129,7 @@
   "conn.stale": "Данные могли устареть.",
   "panel.close": "Закрыть",
   "menu.changes": "Изменения",
+  "menu.timeline": "Лента событий",
   "menu.doctor": "Проверка",
   "menu.about": "О программе",
   "menu.notifications": "Уведомления",
@@ -215,5 +216,19 @@
   "doctor.id.global_hooks": "Глобальные хуки",
   "doctor.global.what": "В ваших глобальных настройках Claude есть другие хуки. AgentLounge их не трогает.",
   "doctor.global.effect": "Блокирующий хук может замедлять каждое действие, вызывать лишние смены состояния или повторные попытки.",
-  "doctor.global.todo": "Обычно ничего делать не нужно. Если агенты медленные или показывают неверное состояние, просмотрите эти хуки сами."
+  "doctor.global.todo": "Обычно ничего делать не нужно. Если агенты медленные или показывают неверное состояние, просмотрите эти хуки сами.",
+  "timeline.title": "Лента событий",
+  "timeline.allWorkers": "Все работники",
+  "timeline.allKinds": "Все типы",
+  "timeline.filterWorker": "Фильтр по работнику",
+  "timeline.filterKind": "Фильтр по типу",
+  "timeline.empty": "Событий пока нет.",
+  "timeline.emptyFiltered": "Нет событий для выбранного фильтра.",
+  "timeline.kind.task": "Задача",
+  "timeline.kind.file": "Файл",
+  "timeline.kind.chat": "Чат",
+  "timeline.kind.permission": "Разрешение",
+  "timeline.file.create": "создан",
+  "timeline.file.edit": "изменён",
+  "timeline.file.delete": "удалён"
 }

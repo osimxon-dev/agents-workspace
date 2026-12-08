@@ -123,6 +123,7 @@ const statusBefore = new Map<string, string>();
 function onEvent(e: AgentEvent): void {
   if (e.type === 'terminal.data') { term.handleEvent(e); return; }
   chat.handleEvent(e);
+  panels.handleEvent(e);
   store.apply(e);
   if (e.type === 'agent.added') announce(t('live.added', { name: e.payload.name }));
   if (e.type === 'agent.removed') announce(t('live.removed', { name: statusBefore.get(e.payload.id) ?? '' }));
@@ -152,7 +153,7 @@ void (async () => {
   void maybeWelcome(bridge, welcome);
   // Demo/screenshot helper: ?panel=permissions|changes|doctor opens a view at start.
   const want = new URLSearchParams(location.search).get('panel');
-  if (bridge.demo && (want === 'permissions' || want === 'changes' || want === 'doctor' || want === 'about')) {
+  if (bridge.demo && (want === 'permissions' || want === 'changes' || want === 'timeline' || want === 'doctor' || want === 'about')) {
     panels.open(want);
     // Screenshot helpers (demo only): ?confirm opens the revert confirmation, ?explain opens the hook explanation.
     const q = new URLSearchParams(location.search);
