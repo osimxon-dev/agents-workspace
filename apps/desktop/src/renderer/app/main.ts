@@ -25,6 +25,7 @@ import { createPanels } from '../panels/panels';
 import { mountChat } from '../chat/chatView';
 import { createWelcome } from '../dialogs/welcome';
 import { limitLine } from '../agents/limits';
+import { SubagentBoard } from '../agents/subagents';
 import { $ } from '../utils/dom';
 import { applyLabels } from './labels';
 import { setupMenu } from './menu';
@@ -37,6 +38,7 @@ const app = $('#app');
 
 const bridge = getBridge();
 const store = new AgentStore();
+const subagents = new SubagentBoard(); // small characters next to their worker (`subagents.updated`)
 let selectedId: string | null = null;
 
 // A guest (terminal session) only opens its info view: never the terminal, Stop or chat.
@@ -70,6 +72,7 @@ function paint(): void {
   office.setGuestLabel(t('guest.tag'));
   office.setAgents(agents, store.guests());
   office.setTasks(store.tasks());
+  office.setSubagents(subagents.all());
   list.render(agents, selectedId, store.guests());
   const a = selectedId ? store.get(selectedId) : undefined;
   $<HTMLButtonElement>('#btn-stop').hidden = !a;
@@ -125,6 +128,7 @@ function onEvent(e: AgentEvent): void {
   chat.handleEvent(e);
   panels.handleEvent(e);
   store.apply(e);
+  subagents.apply(e);
   if (e.type === 'agent.added') announce(t('live.added', { name: e.payload.name }));
   if (e.type === 'agent.removed') announce(t('live.removed', { name: statusBefore.get(e.payload.id) ?? '' }));
   if (e.type === 'agent.updated' && e.payload.patch.status) {

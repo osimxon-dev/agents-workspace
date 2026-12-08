@@ -68,6 +68,25 @@ export const guestSession = z.strictObject({
 });
 export type GuestSession = z.infer<typeof guestSession>;
 
+/** Longest sub-agent description sent to the UI (cut with `…`, which counts). */
+export const SUBAGENT_DESCRIPTION_MAX = 80;
+/**
+ * A sub-agent a worker started with its Agent (formerly Task) tool. Shown in the office next to its worker, never a
+ * worker itself: not in `list()`, not a chat recipient, no terminal. Lives from PreToolUse/SubagentStart until
+ * SubagentStop (see docs/architecture/hooks.md). Strict, so a field added by mistake fails the contract tests.
+ */
+export const subAgent = z.strictObject({
+  /** The Agent tool call's `tool_use_id`, or `agent:<agent_id>` when Claude reported a start without that call. */
+  id: z.string().min(1).max(100),
+  /** The worker that started it (same meaning as `AgentSession.parentId`). */
+  parentId: sessionId,
+  /** `tool_input.description` of the Agent call (or the agent type), at most 80 characters. */
+  description: z.string().max(SUBAGENT_DESCRIPTION_MAX),
+  /** `starting` = the tool call was seen, `running` = Claude reported SubagentStart. */
+  status: z.enum(['starting', 'running']),
+});
+export type SubAgent = z.infer<typeof subAgent>;
+
 /** Hook event -> status (table in 00-yagona-reja.md §6). `null` = no change. */
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const READ_TOOLS = new Set(['Read', 'Grep', 'Glob', 'LS']);
@@ -97,7 +116,7 @@ export function statusForHook(
     case 'SessionEnd':
       return 'exited';
     default:
-      return null; // SubagentStop is not idle (spike finding)
+      return null; // SubagentStart/SubagentStop say nothing about the worker itself (SubagentStop is not idle: spike finding)
   }
 }
 
@@ -227,6 +246,8 @@ export const agentEvent = z.discriminatedUnion('type', [
   ev('doctor.result', z.object({ checks: z.array(doctorCheck) })),
   /** Every terminal session active lately, full list each time (empty = none). Shown in the office only, never sent to any agent. */
   ev('guests.updated', z.object({ guests: z.array(guestSession) })),
+  /** Every sub-agent of one worker, full list each time (empty = none left). Sent again with `[]` when the worker stops. */
+  ev('subagents.updated', z.object({ parentId: sessionId, subagents: z.array(subAgent) })),
 ]);
 export type AgentEvent = z.infer<typeof agentEvent>;
 
