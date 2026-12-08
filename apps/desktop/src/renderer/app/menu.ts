@@ -8,6 +8,7 @@ export function setupMenu(
   panels: Panels,
   chooseLocale: (l: Locale) => void,
   toggleNotifications?: (enabled: boolean) => void,
+  toggleSounds?: (enabled: boolean) => void,
 ): void {
   $('#menu-changes').addEventListener('click', () => {
     setMenu(false);
@@ -40,6 +41,9 @@ export function setupMenu(
     });
   $<HTMLInputElement>('#menu-notifications').addEventListener('change', (e) => {
     toggleNotifications?.((e.currentTarget as HTMLInputElement).checked);
+  });
+  $<HTMLInputElement>('#menu-sounds').addEventListener('change', (e) => {
+    toggleSounds?.((e.currentTarget as HTMLInputElement).checked);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !menu.hidden) {

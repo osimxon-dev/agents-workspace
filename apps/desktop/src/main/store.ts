@@ -78,6 +78,7 @@ export interface Settings {
   skipPermissions: boolean;
   permissionMode: WorkerPermissionMode;
   notifications: boolean;
+  sounds: boolean;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -85,6 +86,7 @@ const DEFAULT_SETTINGS: Settings = {
   skipPermissions: false,
   permissionMode: 'default',
   notifications: true,
+  sounds: false,
 };
 
 type Row = Record<string, unknown>;
@@ -427,6 +429,7 @@ export class SqliteStore {
         if (m.success) out.permissionMode = m.data;
       }
       if (key === 'notifications') out.notifications = value !== 'false';
+      if (key === 'sounds') out.sounds = value === 'true';
     }
     return out;
   }
@@ -439,6 +442,7 @@ export class SqliteStore {
     if (patch.skipPermissions !== undefined) put.run('skipPermissions', String(patch.skipPermissions));
     if (patch.permissionMode !== undefined) put.run('permissionMode', workerPermissionMode.parse(patch.permissionMode));
     if (patch.notifications !== undefined) put.run('notifications', String(patch.notifications));
+    if (patch.sounds !== undefined) put.run('sounds', String(patch.sounds));
   }
 }
 

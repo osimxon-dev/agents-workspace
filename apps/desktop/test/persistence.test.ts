@@ -263,6 +263,7 @@ describe('projects and settings', () => {
       skipPermissions: false,
       permissionMode: 'default',
       notifications: true,
+      sounds: false,
     });
     expect((await a.call('settings.set', { locale: 'ru' })).ok).toBe(true);
     expect((await a.call('settings.set', {})).ok).toBe(true);
@@ -271,6 +272,7 @@ describe('projects and settings', () => {
       skipPermissions: false,
       permissionMode: 'default',
       notifications: true,
+      sounds: false,
     });
     const bad = await a.call('settings.set', { skipPermissions: true });
     expect(bad.ok).toBe(false);
@@ -281,6 +283,7 @@ describe('projects and settings', () => {
       skipPermissions: false,
       permissionMode: 'default',
       notifications: true,
+      sounds: false,
     });
     await a.close();
     const b = await appRun(d.db, d.data);
@@ -290,6 +293,7 @@ describe('projects and settings', () => {
       skipPermissions: false,
       permissionMode: 'default',
       notifications: true,
+      sounds: false,
     });
   });
   it('even if the database says skipPermissions=true, spawn and resume argv never carry a prompt-skipping flag', async () => {

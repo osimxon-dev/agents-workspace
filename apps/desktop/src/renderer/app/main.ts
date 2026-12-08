@@ -28,6 +28,7 @@ import { limitLine } from '../agents/limits';
 import { $ } from '../utils/dom';
 import { applyLabels } from './labels';
 import { setupMenu } from './menu';
+import { createSoundPlayer } from './sound';
 import { setupTabs } from './tabs';
 import { maybeWelcome, setWelcomed } from './firstOpen';
 
@@ -113,7 +114,16 @@ $('#btn-stop').addEventListener('click', () => {
 });
 $('#perm-bubble').addEventListener('click', () => panels.open('permissions'));
 $('#perm-bubble-list').addEventListener('click', () => panels.open('permissions'));
-setupMenu(panels, (l) => { void chooseLocale(l, true); }, (enabled) => { void bridge.invoke('settings.set', { notifications: enabled }); });
+const sound = createSoundPlayer();
+setupMenu(
+  panels,
+  (l) => { void chooseLocale(l, true); },
+  (enabled) => { void bridge.invoke('settings.set', { notifications: enabled }); },
+  (enabled) => {
+    sound.setEnabled(enabled);
+    void bridge.invoke('settings.set', { sounds: enabled });
+  },
+);
 
 const tabs = setupTabs(app, () => selectedId);
 setInterval(() => { if (store.guests().length > 0) paint(); }, 30_000); // keeps "N min ago" of guests current
@@ -122,6 +132,7 @@ setInterval(() => { if (store.guests().length > 0) paint(); }, 30_000); // keeps
 const statusBefore = new Map<string, string>();
 function onEvent(e: AgentEvent): void {
   if (e.type === 'terminal.data') { term.handleEvent(e); return; }
+  sound.handleEvent(e);
   chat.handleEvent(e);
   panels.handleEvent(e);
   store.apply(e);
@@ -144,6 +155,9 @@ void (async () => {
   if (s.ok) {
     if (!stored) locale = s.data.locale;
     $<HTMLInputElement>('#menu-notifications').checked = s.data.notifications ?? true;
+    const soundsEnabled = s.data.sounds ?? false;
+    sound.setEnabled(soundsEnabled);
+    $<HTMLInputElement>('#menu-sounds').checked = soundsEnabled;
   }
   setLocale(locale);
   tabs.syncTabs();

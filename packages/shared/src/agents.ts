@@ -336,6 +336,7 @@ export const agentCommands = {
       skipPermissions: z.boolean(),
       permissionMode: workerPermissionMode,
       notifications: z.boolean().optional(),
+      sounds: z.boolean().optional(),
     }),
   },
   /** `permissionMode` applies to workers started or resumed after the change. */
@@ -345,6 +346,7 @@ export const agentCommands = {
       skipPermissions: z.boolean().optional(),
       permissionMode: workerPermissionMode.optional(),
       notifications: z.boolean().optional(),
+      sounds: z.boolean().optional(),
     }),
     output: none,
   },
