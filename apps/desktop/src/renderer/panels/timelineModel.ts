@@ -23,6 +23,8 @@ export interface TimelineFormatters {
   nameOf: (id: string) => string;
   userLabel: string;
   systemLabel: string;
+  /** Shown for a task nobody has taken yet (not the same as AgentLounge itself). */
+  unassignedLabel: string;
   translate: (key: string, vars?: Record<string, string | number>) => string;
 }
 
@@ -65,8 +67,8 @@ export function eventToTimelineRow(event: unknown, fmt: TimelineFormatters): Tim
       const status = str(payload['status']);
       if (!id || !title) return null;
       const assigneeId = str(payload['assigneeId']);
-      const workerId = assigneeId || 'system';
-      const workerName = assigneeId ? fmt.nameOf(assigneeId) : fmt.systemLabel;
+      const workerId = assigneeId || 'unassigned';
+      const workerName = assigneeId ? fmt.nameOf(assigneeId) : fmt.unassignedLabel;
       const statusText = status ? trOr(fmt.translate, `task.${status}`, status) : '';
       const text = truncateTimelineText(statusText ? `${title} · ${statusText}` : title);
       return {

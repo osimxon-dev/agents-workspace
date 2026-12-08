@@ -230,5 +230,6 @@
   "timeline.kind.permission": "Ruxsat",
   "timeline.file.create": "yaratildi",
   "timeline.file.edit": "tahrirlandi",
-  "timeline.file.delete": "o‘chirildi"
+  "timeline.file.delete": "o‘chirildi",
+  "timeline.unassigned": "Tayinlanmagan"
 }

@@ -24,6 +24,7 @@ const fmt: TimelineFormatters = {
   nameOf: (id) => names[id] ?? id,
   userLabel: 'Siz',
   systemLabel: 'AgentLounge',
+  unassignedLabel: 'Tayinlanmagan',
   translate: (key, vars) => {
     let s = translations[key] ?? key;
     if (vars) {
@@ -92,6 +93,20 @@ describe('timelineModel', () => {
     });
     expect(chat).toMatchObject({ kind: 'chat', workerId: 'user', workerName: 'Siz', text: 'Salom jamoa' });
     expect(perm).toMatchObject({ kind: 'permission', workerId: 'a1', workerName: 'Ali', text: 'Bash: pnpm test' });
+  });
+
+  it('labels a task nobody has taken as unassigned, not as AgentLounge', () => {
+    const row = eventToTimelineRow(
+      {
+        v: 1,
+        seq: 1,
+        ts: '2026-12-03T10:00:00.000Z',
+        type: 'task.updated',
+        payload: { id: 't9', title: 'Docs', status: 'proposed' },
+      },
+      fmt,
+    );
+    expect(row).toMatchObject({ workerId: 'unassigned', workerName: 'Tayinlanmagan', kind: 'task' });
   });
 
   it('returns null and does not throw for unknown or malformed events', () => {
