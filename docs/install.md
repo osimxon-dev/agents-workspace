@@ -40,6 +40,8 @@ chmod +x AgentLounge-<versiya>-x86_64.AppImage
 ./AgentLounge-<versiya>-x86_64.AppImage
 ```
 
+AppImage ichida AgentLounge ikonkasi (16–512 px) va `agentlounge.desktop` yorlig'i bor; ochiq oyna shu yorliq bilan bog'lanishi uchun `StartupWMClass=agentlounge` yozilgan. Menyuga qo'shish (masalan, AppImageLauncher orqali) va panelda oyna-yorliq bog'lanishi hali haqiqiy ish stolida sinalmagan.
+
 Ma'lum muammolar:
 
 - **`libfuse2` yo'q.** AppImage `dlopen(): error loading libfuse.so.2` deb xato beradi. Yechim: `./AgentLounge-<versiya>-x86_64.AppImage --appimage-extract-and-run`, yoki `libfuse2` paketini o'rnating (Ubuntu 24.04+ da nomi `libfuse2t64`).
