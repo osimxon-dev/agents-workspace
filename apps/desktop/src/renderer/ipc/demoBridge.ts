@@ -1,6 +1,8 @@
 // Demo bridge: plays the fixtures when the page runs without Electron (browser, screenshots, tests).
 import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession, HistoryEntry } from '@agentlounge/shared';
 import type { PlanInfo } from '@agentlounge/shared';
+import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession } from '@agentlounge/shared';
+import type { LimitWindow, PlanInfo } from '@agentlounge/shared';
 import { demoGuests, DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from '../fixtures/demo';
 import type { ChatMsg } from '../chat/chatModel';
 import type { Bridge } from './bridge';
@@ -173,11 +175,27 @@ export function createDemoBridge(): Bridge {
         if (plan) l({ v: 1, seq: ++seq, ts: ts(), type: 'plan.updated', payload: plan } as AgentEvent);
         for (const t of DEMO_TASKS) l({ v: 1, seq: ++seq, ts: ts(), type: 'task.updated', payload: { ...t } });
         if (params.get('perms') !== 'none') for (const p of perms) l({ v: 1, seq: ++seq, ts: ts(), type: 'permission.requested', payload: { ...p } });
-        if (!params.has('nolimit')) l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000, limitLeftPct: 62, limits: { fiveHour: { leftPct: 77, resetsAt: new Date(Date.now() + 2 * 3600_000).toISOString() }, weekly: { leftPct: 62, resetsAt: new Date(Date.now() + 4 * 86_400_000).toISOString() } } } });
+        const lim = params.get('limit');
+        if (lim !== null) l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000, ...demoLimits(lim) } });
+        else if (!params.has('nolimit')) l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000, limitLeftPct: 62, limits: { fiveHour: { leftPct: 77, resetsAt: new Date(Date.now() + 2 * 3600_000).toISOString() }, weekly: { leftPct: 62, resetsAt: new Date(Date.now() + 4 * 86_400_000).toISOString() } } } });
         else l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000 } });
       });
       start();
       return () => { listeners.delete(l); };
     },
   };
+}
+
+/**
+ * `?limit=<5h>,<week>` for screenshots of each limit state, e.g. `?limit=20,8`. A window given as `-` is one Claude did
+ * not report. Reset times are demo values: in 2 hours and in 4 days.
+ */
+export function demoLimits(spec: string): { limitLeftPct?: number; limits?: { fiveHour?: LimitWindow; weekly?: LimitWindow } } {
+  const [a, b] = spec.split(',').map((x) => (x === undefined || x.trim() === '-' || x.trim() === '' ? undefined : Number(x)));
+  const ok = (n: number | undefined): n is number => n !== undefined && Number.isFinite(n) && n >= 0 && n <= 100;
+  const limits: { fiveHour?: LimitWindow; weekly?: LimitWindow } = {};
+  if (ok(a)) limits.fiveHour = { leftPct: a, resetsAt: new Date(Date.now() + 2 * 3600_000).toISOString() };
+  if (ok(b)) limits.weekly = { leftPct: b, resetsAt: new Date(Date.now() + 4 * 86_400_000).toISOString() };
+  const known = [limits.fiveHour?.leftPct, limits.weekly?.leftPct].filter(ok);
+  return known.length ? { limitLeftPct: Math.min(...known), limits } : {};
 }

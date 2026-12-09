@@ -13,7 +13,18 @@ const rel = (f: string): string => relative(renderer, f);
 const read = (f: string): string => readFileSync(f, 'utf8');
 
 // The old style.css, cut into contiguous parts. Later rules override earlier ones, so the order is part of the design.
-const STYLE_ORDER = ['base', 'layout', 'agents', 'terminal', 'dialogs', 'responsive', 'panels', 'chat', 'welcome'];
+const STYLE_ORDER = [
+  'base',
+  'layout',
+  'agents',
+  'terminal',
+  'dialogs',
+  'responsive',
+  'panels',
+  'chat',
+  'welcome',
+  'limit',
+];
 
 describe('renderer layout', () => {
   // The limit is for code and styles. The translations are one file per language by design (i18n/locales/*.json),
