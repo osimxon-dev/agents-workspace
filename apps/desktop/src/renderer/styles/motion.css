@@ -2,7 +2,6 @@
    Under prefers-reduced-motion responsive.css turns every animation and transition off, so nothing here is needed to read the page. */
 button,
 .agent-row,
-.tabs button::after,
 .view-tabs button::after {
   transition:
     transform var(--motion-duration-fast) var(--motion-ease-out),
@@ -12,7 +11,6 @@ button,
     color var(--motion-duration-fast),
     filter var(--motion-duration-fast);
 }
-.tabs button::after,
 .view-tabs button::after {
   transition-duration: var(--motion-duration-base);
 }
@@ -22,8 +20,8 @@ button,
     transform: translateY(8px);
   }
 }
-#pane-office,
-#pane-terminal,
+#app[data-tab='office'] #pane-office,
+#app[data-tab='terminal'] #pane-terminal,
 #app[data-tab='chat'] #pane-chat {
   animation: pane-in var(--motion-duration-base) var(--motion-ease-out);
 }

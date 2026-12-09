@@ -51,19 +51,16 @@ button.danger:hover:not(:disabled) {
   color: var(--color-danger);
 }
 /* tabs and the menu are flat: no shadow, a bar under the chosen one */
-.tabs button,
 .view-tabs button,
 [data-summary],
 .lang-row button {
   box-shadow: none;
   background: transparent;
 }
-.tabs button,
 .view-tabs button {
   position: relative;
   border-bottom-color: transparent !important;
 }
-.tabs button::after,
 .view-tabs button::after {
   content: '';
   position: absolute;
@@ -74,11 +71,9 @@ button.danger:hover:not(:disabled) {
   background: var(--color-accent);
   transform: scaleX(0);
 }
-.tabs button[aria-selected='true']::after,
 .view-tabs button[aria-selected='true']::after {
   transform: scaleX(1);
 }
-.tabs button[aria-selected='true'],
 .view-tabs button[aria-selected='true'] {
   color: var(--color-accent);
 }

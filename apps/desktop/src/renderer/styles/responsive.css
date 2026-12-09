@@ -1,28 +1,7 @@
-/* Medium windows: the chat stays on the right, in a narrower column */
-@media (min-width: 901px) and (max-width: 1100px) {
-  .split {
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
-  }
-}
-/* Small windows: two tabs, Chat and Office */
+/* Small windows: the tab bar keeps all three tabs; only the paddings shrink */
 @media (max-width: 900px) {
-  .tabs {
-    display: flex;
-  }
-  .split {
-    grid-template-columns: 1fr;
-  }
-  #pane-chat {
-    border-left: 0;
-  }
-  .view-tabs {
-    display: none;
-  }
-  #app:not([data-tab='chat']) #pane-chat {
-    display: none;
-  }
-  #app[data-tab='chat'] .stage {
-    display: none;
+  .view-tabs button {
+    padding: 0 var(--space-3);
   }
   .bar {
     padding: var(--space-2) var(--space-3);

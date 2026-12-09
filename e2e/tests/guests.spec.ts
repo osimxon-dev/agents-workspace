@@ -33,6 +33,8 @@ test('a terminal session is shown as an external guest: info only, and no transc
   });
   await page.reload();
 
+  // The team list is in the Chat tab.
+  await page.locator('#view-chat').click();
   // The team list names the guest with the "external" tag; it is not counted as a worker.
   const row = page.locator(`#team [data-guest="${ID}"]`);
   await expect(row).toContainText('site');
