@@ -4,6 +4,8 @@ import type { AgentSession, GuestSession } from '@agentlounge/shared';
 import { STARTUP_PROMPT_TOOL } from '../ipc/startup';
 import { getLocale, statusLabel, summaryText, t } from '../i18n';
 import { guestRow } from './guests';
+import { fillEmpty } from '../utils/emptyState';
+import { statusBadge } from './statusBadge';
 
 export interface AgentListView {
   /** Guests (terminal sessions) follow the workers; they are not counted in the summary. */
@@ -49,7 +51,7 @@ export function mountAgentList(
       toggle.setAttribute('aria-label', `${summaryText(getLocale(), s.total, s.working)}. ${t('summary.toggle')}`);
       waiting.hidden = s.waiting === 0;
       waiting.textContent = s.waiting ? t('summary.waiting', { n: s.waiting }) : '';
-      empty.textContent = t('list.empty');
+      fillEmpty(empty, 'office', t('list.empty'));
       const rows = agents.map((a) => {
         const li = document.createElement('li');
         const b = document.createElement('button');
@@ -66,7 +68,7 @@ export function mountAgentList(
         role.textContent = t(`role.${a.role}`) === `role.${a.role}` ? a.role : t(`role.${a.role}`);
         const st = document.createElement('span');
         st.className = 'agent-status';
-        st.textContent = statusLabel(a.status);
+        st.append(statusBadge(a.status), statusLabel(a.status));
         b.append(nm, role, st);
         const act =
           a.activity?.tool === STARTUP_PROMPT_TOOL ? t('activity.startup') : (a.activity?.target ?? a.activity?.tool);

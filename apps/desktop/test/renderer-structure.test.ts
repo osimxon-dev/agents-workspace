@@ -24,6 +24,8 @@ const STYLE_ORDER = [
   'chat',
   'welcome',
   'limit',
+  'polish',
+  'motion',
 ];
 
 describe('renderer layout', () => {

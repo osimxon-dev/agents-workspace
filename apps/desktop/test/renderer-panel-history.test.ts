@@ -11,6 +11,8 @@ class FakeEl {
   disabled = false;
   type = '';
   dataset: Record<string, string> = {};
+  style: Record<string, string> = {};
+  classList = { add: (): void => {} };
   attrs: Record<string, string> = {};
   children: FakeEl[] = [];
   listeners = new Map<string, Array<() => void>>();

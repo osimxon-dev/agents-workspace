@@ -4,6 +4,7 @@ import type { AgentErrorInfo, HistoryEntry } from '@agentlounge/shared';
 import { errorText } from '../ipc/errors';
 import { t } from '../i18n';
 import { button, el } from '../utils/dom';
+import { fillEmpty } from '../utils/emptyState';
 import type { PanelContext } from './context';
 
 export interface HistoryView {
@@ -69,7 +70,11 @@ export function createHistoryView(ctx: PanelContext): HistoryView {
       p.setAttribute('role', 'alert');
       wrap.append(p);
     } else if (entries === null) wrap.append(el('p', 'muted', t('history.loading')));
-    else if (entries.length === 0) wrap.append(el('p', 'muted', t('history.empty')));
+    else if (entries.length === 0) {
+      const p = el('p', 'muted');
+      fillEmpty(p, 'history', t('history.empty'));
+      wrap.append(p);
+    }
     const ul = el('ul', 'plain-list');
     for (const h of entries ?? []) {
       const li = el('li', 'history-row');

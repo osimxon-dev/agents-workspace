@@ -144,17 +144,24 @@ export function createWelcome(
   }
 
   // Any way of closing counts as "seen" (Escape included); adding a worker closes it first, so dialogs never stack.
+  // The flag is written in the same tick as the closing (`cancel` is Escape): the `close` event arrives later, and a reload
+  // or quit in between would bring the dialog back on top of the page.
+  dlg.addEventListener('cancel', setFlag);
   dlg.addEventListener('close', setFlag);
+  const closeSeen = (): void => {
+    setFlag();
+    dlg.close();
+  };
   recheck.addEventListener('click', () => {
     void run();
   });
-  later.addEventListener('click', () => dlg.close());
+  later.addEventListener('click', closeSeen);
   other.addEventListener('click', () => {
-    dlg.close();
+    closeSeen();
     onOpenDoctor();
   });
   add.addEventListener('click', () => {
-    dlg.close();
+    closeSeen();
     onAddWorker();
   });
 
