@@ -2,6 +2,8 @@
 import { behaviorFor, monitorOn, type Bubble } from './behavior.js';
 import { Breaks, type Seat } from './breaks.js';
 import { Effects, clockHour, daylight } from './fx.js';
+import { Cat, catArea } from './cat.js';
+import { drawCat } from './catDraw.js';
 import { drawRoomsFront } from './annex.js';
 import { shirtFor } from './tone.js';
 import { computeLayout, routeLength, routeTo, walkAlong, WALL_H, type Layout, type PropName } from './layout.js';
@@ -134,6 +136,7 @@ export class OfficeRenderer {
   /** Click effects and celebrations. The renderer only reads them. */
   readonly fx = new Effects();
   private breaks = new Breaks();
+  private cat = new Cat();
   private away: { id: string; x: number; y: number }[] = [];
   private day = 0;
   private tvLit = false;
@@ -223,6 +226,15 @@ export class OfficeRenderer {
     return i === null ? null : (L.spots[i]?.room ?? null);
   }
 
+  /** A click on the cat (CSS pixels): it hops and shows a heart. Returns whether the cat was hit. */
+  pokeCatAt(L: Layout, x: number, y: number, now: number): boolean {
+    if (!this.catAt(L, x, y)) return false;
+    this.cat.poke(now);
+    return true;
+  }
+  catAt(L: Layout, x: number, y: number): boolean {
+    return this.cat.contains((x * L.dpr) / L.k, (y * L.dpr) / L.k);
+  }
   /** The worker standing under a CSS-pixel point: on a break (their body), otherwise at the desk. */
   hit(scene: Scene, L: Layout, x: number, y: number): string | null {
     const lx = (x * L.dpr) / L.k,
@@ -381,6 +393,14 @@ export class OfficeRenderer {
       else drawWalker(c, lookOf(w.p.agent), roleMark(w.p.agent.role), w.x, w.y, w.dir, frame % 4);
     }
     c.globalAlpha = 1;
+    // The cat keeps away from everyone who is on their feet.
+    this.cat.update(
+      now,
+      catArea(L),
+      walkers.map((w) => ({ x: w.x, y: w.y })),
+      still,
+    );
+    drawCat(c, this.cat.pose(now));
     drawRoomsFront(c, L);
     for (const ids of rooms.values()) {
       // two or more workers in one room: they take turns "talking"

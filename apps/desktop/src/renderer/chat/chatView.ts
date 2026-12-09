@@ -4,8 +4,16 @@ import type { AgentEvent } from '@agentlounge/shared';
 import type { Bridge } from '../ipc/bridge';
 import { errorText } from '../ipc/errors';
 import { getLocale, t } from '../i18n';
-import { mergeMessages, sendPayload, formatChatMessageText, type ChatMode, type ChatMsg } from './chatModel';
+import {
+  arrivedIds,
+  mergeMessages,
+  sendPayload,
+  formatChatMessageText,
+  type ChatMode,
+  type ChatMsg,
+} from './chatModel';
 import { mountPlanCard } from './planCard';
+import { fillEmpty } from '../utils/emptyState';
 
 export interface ChatView {
   /** Loads the saved history (oldest first). Call once after the event listener is attached. */
@@ -37,13 +45,17 @@ export function mountChat(
 
   let messages: ChatMsg[] = [];
   let sending = false;
+  // Messages already on screen. The first load does not animate; later arrivals slide in.
+  let loaded = false;
+  const onScreen = new Set<string>();
+  let fresh = new Set<string>();
 
   const modeValue = (): ChatMode =>
     form.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.value === 'command' ? 'command' : 'chat';
 
   function messageRow(m: ChatMsg): HTMLLIElement {
     const li = document.createElement('li');
-    li.className = 'chat-msg';
+    li.className = fresh.has(m.id) ? 'chat-msg chat-in' : 'chat-msg';
     li.dataset['from'] = m.from === 'user' ? 'user' : m.from === 'system' ? 'system' : 'agent';
     const head = document.createElement('div');
     head.className = 'chat-head';
@@ -70,6 +82,8 @@ export function mountChat(
   }
 
   function renderMessages(): void {
+    fresh = onScreen.size > 0 || loaded ? arrivedIds(onScreen, messages) : new Set();
+    for (const m of messages) onScreen.add(m.id);
     emptyEl.hidden = messages.length > 0;
     messagesEl.replaceChildren(...messages.map(messageRow));
     messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -109,7 +123,7 @@ export function mountChat(
     for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-t]')))
       el.textContent = t(el.dataset['t'] ?? '');
     textarea.placeholder = t('chat.placeholder');
-    emptyEl.textContent = t('chat.empty');
+    fillEmpty(emptyEl, 'chat', t('chat.empty'));
   }
 
   return {
@@ -121,6 +135,7 @@ export function mountChat(
       }
       messages = mergeMessages(r.data, messages);
       renderMessages();
+      loaded = true;
     },
     handleEvent(e) {
       if (e.type === 'chat.message') {

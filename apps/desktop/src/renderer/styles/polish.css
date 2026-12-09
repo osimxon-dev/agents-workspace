@@ -1,0 +1,196 @@
+/* One look for the whole app: warm dark ground, one amber accent, one radius, hard "pixel" shadows instead of blur.
+   Loaded after every other part, so it only restyles; layout rules stay where they are. Motion lives in motion.css. */
+:root {
+  --radius: 6px;
+  --lift: 0 2px 0 0 var(--color-border);
+  --glow: 0 0 0 1px var(--color-accent), 0 0 14px -2px color-mix(in srgb, var(--color-accent) 55%, transparent);
+  --pop: 0 0 0 1px var(--color-border-strong), 0 6px 0 0 rgb(0 0 0 / 0.4), 0 18px 32px rgb(0 0 0 / 0.45);
+}
+.bar {
+  background: var(--color-surface);
+  box-shadow: 0 2px 0 0 var(--color-border);
+  border-bottom: 0;
+}
+/* a tiny pixel mark before the name: an amber square and its shadow square */
+.bar h1::before {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.7em;
+  background: var(--color-accent);
+  box-shadow: 0.28em 0.28em 0 0 var(--color-border-strong);
+}
+button {
+  border-radius: var(--radius);
+  box-shadow: var(--lift);
+  background: var(--color-surface);
+}
+button:hover:not(:disabled) {
+  background: var(--color-surface-2);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  transform: translateY(-1px);
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+button.primary {
+  box-shadow: 0 2px 0 0 color-mix(in srgb, var(--color-accent) 55%, #000);
+}
+button.primary:hover:not(:disabled) {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  filter: brightness(1.12);
+  box-shadow: var(--glow);
+}
+button.danger:hover:not(:disabled) {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+/* tabs and the menu are flat: no shadow, a bar under the chosen one */
+.tabs button,
+.view-tabs button,
+[data-summary],
+.lang-row button {
+  box-shadow: none;
+  background: transparent;
+}
+.tabs button,
+.view-tabs button {
+  position: relative;
+  border-bottom-color: transparent !important;
+}
+.tabs button::after,
+.view-tabs button::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -1px;
+  height: 3px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+}
+.tabs button[aria-selected='true']::after,
+.view-tabs button[aria-selected='true']::after {
+  transform: scaleX(1);
+}
+.tabs button[aria-selected='true'],
+.view-tabs button[aria-selected='true'] {
+  color: var(--color-accent);
+}
+#menu,
+dialog {
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--pop);
+}
+dialog::backdrop {
+  background: rgb(10 7 3 / 0.72);
+  backdrop-filter: blur(2px);
+}
+dialog input:focus,
+dialog select:focus,
+.composer textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: var(--glow);
+}
+dialog input,
+dialog select,
+.composer textarea {
+  border-radius: var(--radius);
+}
+.panel-head {
+  background: var(--color-surface-2);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+/* workers: a row that leans toward the pointer, an amber edge on the chosen one */
+.agent-row {
+  border-radius: var(--radius);
+  box-shadow: none;
+  border-left: 3px solid transparent;
+  background: transparent;
+}
+.agent-row:hover:not(:disabled) {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  border-color: transparent;
+  border-left-color: var(--color-border-strong);
+  transform: translateX(3px);
+}
+.agent-row[aria-pressed='true'] {
+  border-left-color: var(--color-accent);
+}
+.agent-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.status-badge {
+  display: inline-flex;
+  color: var(--color-text-muted);
+}
+.status-badge[data-tone='work'] {
+  color: var(--color-status-working);
+}
+.status-badge[data-tone='wait'] {
+  color: var(--color-status-talking);
+}
+.status-badge[data-tone='rest'] {
+  color: var(--color-status-idle);
+}
+.status-badge[data-tone='bad'] {
+  color: var(--color-status-blocked);
+}
+.px-art {
+  display: inline-block;
+  position: relative;
+  flex: none;
+}
+.px-art > i {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+/* chat: one flat bubble per message (not nested), the user's in amber */
+.chat-msg {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.chat-msg[data-from='user'] {
+  background: var(--color-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+.chat-msg[data-from='system'] {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+/* empty states: a small picture and one line, inside a dashed frame */
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-5) var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius);
+}
+.office-empty {
+  position: absolute;
+  top: var(--space-5);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 2;
+  max-width: min(340px, 84%);
+  background: var(--color-surface);
+  box-shadow: var(--pop);
+}

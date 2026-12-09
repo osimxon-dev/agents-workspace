@@ -12,6 +12,7 @@
   "summary.toggle": "Agentlar roʻyxatini ochish yoki yopish",
   "summary.none": "Agent yoʻq",
   "summary.waiting": "{n} javob kutyapti",
+  "office.empty": "Ofis bo‘sh. Ishchi qo‘shing, mushuk ham xursand bo‘ladi.",
   "list.empty": "Hali agent yoʻq. «Ishchi qo‘shish» tugmasini bosing.",
   "list.select": "{name} ni tanlash",
   "guest.tag": "tashqi",

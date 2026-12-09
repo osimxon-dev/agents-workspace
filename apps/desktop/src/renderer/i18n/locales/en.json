@@ -12,6 +12,7 @@
   "summary.toggle": "Show or hide the agent list",
   "summary.none": "No agents",
   "summary.waiting": "{n} waiting for you",
+  "office.empty": "The office is empty. Add a worker; the cat will be glad of company.",
   "list.empty": "No agents yet. Press “Add worker”.",
   "list.select": "Select {name}",
   "guest.tag": "external",

@@ -38,6 +38,7 @@ export function attachPointer(d: PointerDeps): Pointer {
     pinned = !!sub;
     if (sub) return d.tip.show(sub, x, y);
     d.tip.hide();
+    if (d.renderer.pokeCatAt(d.layout(), x, y, performance.now())) return;
     const prop = propAt(d.layout(), x, y);
     const id = d.renderer.hit(d.scene, d.layout(), x, y);
     if (prop && !id) {
@@ -52,7 +53,8 @@ export function attachPointer(d: PointerDeps): Pointer {
   const move = (e: MouseEvent): void => {
     const { x, y } = at(e);
     const id = d.renderer.hit(d.scene, d.layout(), x, y);
-    d.canvas.style.cursor = id || propAt(d.layout(), x, y) ? 'pointer' : 'default';
+    d.canvas.style.cursor =
+      id || propAt(d.layout(), x, y) || d.renderer.catAt(d.layout(), x, y) ? 'pointer' : 'default';
     if (pinned) return;
     const sub = subagentAt(d.subHits(), x, y);
     if (sub) d.tip.show(sub, x, y);

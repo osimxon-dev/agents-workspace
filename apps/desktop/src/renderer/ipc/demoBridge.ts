@@ -8,22 +8,22 @@ import { demoSubagents } from '../agents/subagents';
 export function createDemoBridge(): Bridge {
   const listeners = new Set<(e: AgentEvent) => void>();
   let seq = 1;
-  let agents = DEMO_AGENTS.map((a) => ({ ...a }));
+  const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+  const empty = params.has('empty'); // ?empty: no workers, chat, plan or history
+  let agents = (empty ? [] : DEMO_AGENTS).map((a) => ({ ...a }));
   const emit = (e: AgentEvent): void => { for (const l of listeners) l(e); };
   const ts = (): string => new Date().toISOString();
   const typed = new Map<string, string>();
   let perms = DEMO_PERMISSIONS.map((p) => ({ ...p }));
   let changes = DEMO_CHANGES.map((c) => ({ ...c }));
-  const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-  // ?idle=all: every demo worker has finished and rests (screenshots of the break rooms).
-  if (params.get('idle') === 'all') agents = agents.map((a) => ({ ...a, status: 'idle' as const, activity: undefined }));
+  if (params.get('idle') === 'all') // ?idle=all: every demo worker rests (break-room screenshots)
+    agents = agents.map((a) => ({ ...a, status: 'idle' as const, activity: undefined }));
   const noGit = params.has('nogit');
-  // Chat and plan live in memory here only; the real bridge keeps them in the database.
-  let messages: ChatMsg[] = DEMO_MESSAGES.map((m) => ({ ...m }));
-  let plan: PlanInfo | undefined = { ...DEMO_PLAN, tasks: DEMO_PLAN.tasks.map((t) => ({ ...t })) };
+  let messages: ChatMsg[] = (empty ? [] : DEMO_MESSAGES).map((m) => ({ ...m }));
+  let plan: PlanInfo | undefined = empty ? undefined : { ...DEMO_PLAN, tasks: DEMO_PLAN.tasks.map((t) => ({ ...t })) };
   let msgSeq = 2;
   // Workers of an "earlier run" (history panel screenshots and tests).
-  let history: HistoryEntry[] = [
+  let history: HistoryEntry[] = empty ? [] : [
     { id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e90', name: 'Nodira', role: 'backend', projectPath: '/home/demo/site', spriteKey: 'worker-4', isCoordinator: false, startedAt: '2026-12-08T09:00:00.000Z', endedAt: '2026-12-08T11:20:00.000Z' },
     { id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e91', name: 'Timur', role: 'tester', projectPath: '/home/demo/agentlounge-project', spriteKey: 'worker-5', isCoordinator: false, startedAt: '2026-12-07T14:00:00.000Z' },
   ];
@@ -169,11 +169,11 @@ export function createDemoBridge(): Bridge {
       listeners.add(l);
       queueMicrotask(() => {
         l({ v: 1, seq: ++seq, ts: ts(), type: 'agents.snapshot', payload: { agents } });
-        if (params.get('subagents') !== 'none') for (const list of demoSubagents({ many: agents[1]!.id, one: agents[3]!.id, two: agents[0]!.id })) l({ v: 1, seq: ++seq, ts: ts(), type: 'subagents.updated', payload: { parentId: list[0]!.parentId, subagents: list } });
-        if (params.get('guests') !== 'none') l({ v: 1, seq: ++seq, ts: ts(), type: 'guests.updated', payload: { guests: demoGuests(Date.now()) } });
+        if (!empty && params.get('subagents') !== 'none') for (const list of demoSubagents({ many: agents[1]!.id, one: agents[3]!.id, two: agents[0]!.id })) l({ v: 1, seq: ++seq, ts: ts(), type: 'subagents.updated', payload: { parentId: list[0]!.parentId, subagents: list } });
+        if (!empty && params.get('guests') !== 'none') l({ v: 1, seq: ++seq, ts: ts(), type: 'guests.updated', payload: { guests: demoGuests(Date.now()) } });
         if (plan) l({ v: 1, seq: ++seq, ts: ts(), type: 'plan.updated', payload: plan } as AgentEvent);
-        for (const t of DEMO_TASKS) l({ v: 1, seq: ++seq, ts: ts(), type: 'task.updated', payload: { ...t } });
-        if (params.get('perms') !== 'none') for (const p of perms) l({ v: 1, seq: ++seq, ts: ts(), type: 'permission.requested', payload: { ...p } });
+        for (const t of empty ? [] : DEMO_TASKS) l({ v: 1, seq: ++seq, ts: ts(), type: 'task.updated', payload: { ...t } });
+        if (!empty && params.get('perms') !== 'none') for (const p of perms) l({ v: 1, seq: ++seq, ts: ts(), type: 'permission.requested', payload: { ...p } });
         const lim = params.get('limit');
         if (lim !== null) l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000, ...demoLimits(lim) } });
         else if (!params.has('nolimit')) l({ v: 1, seq: ++seq, ts: ts(), type: 'usage.updated', payload: { inputTokens: 184_000, outputTokens: 22_000, limitLeftPct: 62, limits: { fiveHour: { leftPct: 77, resetsAt: new Date(Date.now() + 2 * 3600_000).toISOString() }, weekly: { leftPct: 62, resetsAt: new Date(Date.now() + 4 * 86_400_000).toISOString() } } } });

@@ -35,3 +35,8 @@ export function formatChatMessageText(
   const translated = translate(m.key, m.params);
   return translated === m.key ? m.text : translated;
 }
+
+/** Ids of the messages that were not on screen before: only these play the "arrived" animation. */
+export function arrivedIds(shown: ReadonlySet<string>, messages: readonly Pick<ChatMsg, 'id'>[]): Set<string> {
+  return new Set(messages.filter((m) => !shown.has(m.id)).map((m) => m.id));
+}
