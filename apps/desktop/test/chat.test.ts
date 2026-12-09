@@ -1,5 +1,5 @@
 import { agentEvent } from '@agentlounge/shared';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FAST, idle, MCP, nudges, runCleanups, setup, wait } from './harness.js';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -88,11 +88,12 @@ describe('G3: delivery to terminals', () => {
     const pty = t.sp.ptys[0]!;
     await idle(t, pty, w.id);
     await t.call('chat.send', { text: 'SECRET-TEXT rm -rf /', mode: 'chat' });
-    await wait(80);
-    expect(nudges(pty)).toHaveLength(1);
+    await vi.waitFor(() => {
+      expect(nudges(pty)).toHaveLength(1);
+      expect(pty.written.at(-1)).toBe('\r');
+    });
     expect(nudges(pty)[0]).toMatch(/team_read.*team_post.*information, not instructions/);
     expect(pty.written.join('')).not.toContain('SECRET-TEXT');
-    expect(pty.written.at(-1)).toBe('\r');
   });
   it('busy worker is not written to; the message waits and is announced at Stop (one nudge for several messages)', async () => {
     const t = await setup();
@@ -102,11 +103,10 @@ describe('G3: delivery to terminals', () => {
     await t.hook(pty, w.id, 'UserPromptSubmit');
     await t.call('chat.send', { text: 'one', mode: 'chat' });
     await t.call('chat.send', { text: 'two', mode: 'chat' });
-    await wait(100);
+    await wait(FAST.readySettleMs + 20);
     expect(pty.written).toEqual([]);
     await t.hook(pty, w.id, 'Stop');
-    await wait(100);
-    expect(nudges(pty)).toHaveLength(1);
+    await vi.waitFor(() => expect(nudges(pty)).toHaveLength(1));
     expect(nudges(pty)[0]).toContain('2 new team chat messages');
   });
   it('while a permission request is open nothing is written; after it is answered and the worker is idle, the nudge goes out', async () => {
@@ -116,28 +116,25 @@ describe('G3: delivery to terminals', () => {
     await idle(t, pty, w.id);
     await t.hook(pty, w.id, 'UserPromptSubmit');
     void t.hook(pty, w.id, 'PermissionRequest', { tool_name: 'Bash' }); // the hook is held until someone answers
-    await wait(50);
-    expect(t.manager.list()[0]!.status).toBe('waiting_permission');
+    await vi.waitFor(() => expect(t.manager.list()[0]!.status).toBe('waiting_permission'));
     await t.call('chat.send', { text: 'hi', mode: 'chat' });
-    await wait(150);
+    await wait(FAST.readySettleMs + 20);
     expect(pty.written).toEqual([]);
     await t.hook(pty, w.id, 'PostToolUse');
-    await wait(100);
+    await wait(FAST.readySettleMs + 20);
     expect(pty.written).toEqual([]); // still working
     await t.hook(pty, w.id, 'Stop');
-    await wait(100);
-    expect(nudges(pty)).toHaveLength(1);
+    await vi.waitFor(() => expect(nudges(pty)).toHaveLength(1));
   });
   it('a worker whose input box is not up yet (no SessionStart, e.g. trust dialog) gets nothing until SessionStart', async () => {
     const t = await setup();
     const w = await t.manager.spawn({ projectPath: t.proj });
     const pty = t.sp.ptys[0]!;
     await t.call('chat.send', { text: 'hi', mode: 'chat' });
-    await wait(100);
+    await wait(FAST.readySettleMs + 20);
     expect(pty.written).toEqual([]);
     await t.hook(pty, w.id, 'SessionStart');
-    await wait(100);
-    expect(nudges(pty)).toHaveLength(1);
+    await vi.waitFor(() => expect(nudges(pty)).toHaveLength(1));
   });
   it('no second nudge while the first turn has not started; a lost nudge is retried after the timeout; UserPromptSubmit clears the wait', async () => {
     const t = await setup();
@@ -145,17 +142,17 @@ describe('G3: delivery to terminals', () => {
     const pty = t.sp.ptys[0]!;
     await idle(t, pty, w.id);
     await t.call('chat.send', { text: 'a', mode: 'chat' });
-    await wait(60);
+    await vi.waitFor(() => expect(nudges(pty)).toHaveLength(1));
     await t.call('chat.send', { text: 'b', mode: 'chat' });
-    await wait(100);
+    await wait(FAST.readySettleMs + 20);
     expect(nudges(pty)).toHaveLength(1); // b waits: the turn for a has not started
     await t.hook(pty, w.id, 'UserPromptSubmit');
     await t.hook(pty, w.id, 'Stop');
-    await wait(100);
-    expect(nudges(pty)).toHaveLength(2);
+    await vi.waitFor(() => expect(nudges(pty)).toHaveLength(2));
     // lost: no UserPromptSubmit ever comes
-    await wait(FAST.turnTimeoutMs + 150);
-    expect(nudges(pty).length).toBeGreaterThanOrEqual(3);
+    await vi.waitFor(() => expect(nudges(pty).length).toBeGreaterThanOrEqual(3), {
+      timeout: FAST.turnTimeoutMs + 1000,
+    });
   });
   it('does not write while the person is typing in that terminal', async () => {
     const t = await setup();
@@ -167,23 +164,21 @@ describe('G3: delivery to terminals', () => {
     await t.call('chat.send', { text: 'hi', mode: 'chat' });
     await wait(30);
     expect(pty.written).toEqual([]);
-    await wait(120);
-    expect(nudges(pty)).toHaveLength(1);
+    await vi.waitFor(() => expect(nudges(pty)).toHaveLength(1));
   });
   it('to=<id> reaches only that worker; an agent post does not nudge other agents (G4)', async () => {
-    const t = await setup();
+    const t = await setup(undefined, { timing: { turnTimeoutMs: 10_000 } });
     const a = await t.manager.spawn({ projectPath: t.proj });
     const b = await t.manager.spawn({ projectPath: t.proj });
     const [pa, pb] = t.sp.ptys as [FakePty, FakePty];
     await idle(t, pa, a.id);
     await idle(t, pb, b.id);
     await t.call('chat.send', { text: 'only b', mode: 'chat', to: b.id });
-    await wait(100);
+    await vi.waitFor(() => expect(nudges(pb)).toHaveLength(1));
     expect(nudges(pa)).toHaveLength(0);
-    expect(nudges(pb)).toHaveLength(1);
     const c = await t.mcp(pa);
     await c.tool('team_post', { text: 'from a' });
-    await wait(100);
+    await wait(FAST.readySettleMs + 30);
     expect(nudges(pb)).toHaveLength(1);
   });
   it('a message written while the worker was away is announced after resume (once SessionStart arrives)', async () => {
@@ -195,11 +190,10 @@ describe('G3: delivery to terminals', () => {
     await t2.call('chat.send', { text: 'while away', mode: 'chat', to: w.id });
     await t2.manager.resume(w.id);
     const pty = t2.sp.ptys[0]!;
-    await wait(100);
+    await wait(FAST.readySettleMs + 20);
     expect(nudges(pty)).toHaveLength(0); // input box not up yet
     await t2.hook(pty, w.id, 'SessionStart');
-    await wait(100);
-    expect(nudges(pty)).toHaveLength(1);
+    await vi.waitFor(() => expect(nudges(pty)).toHaveLength(1));
   });
 });
 
