@@ -3,6 +3,9 @@
   "ignoreExportsUsedInFile": true,
   "ignore": ["docs/design/mockups/**"],
   "workspaces": {
+    "apps/cli": {
+      "entry": ["src/bin.ts"]
+    },
     "e2e": {
       "ignoreDependencies": ["electron"]
     }
