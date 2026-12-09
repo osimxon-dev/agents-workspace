@@ -71,6 +71,8 @@ Repo ildizidan, `git fetch && git merge origin/main` (`Already up to date.`) dan
 
 Desktop'da 2 ta yangi test qo'shildi (store qayta ochilganda `sounds`, oddiy so'zlar yashirilmasligi). Skipped (`real.test.ts`) oldin ham skipped edi: haqiqiy `claude` talab qiladi.
 
+CI (PR #67): birinchi ishga tushishda `typecheck & test` da bitta test yiqildi: `test/chat.test.ts` > "to=<id> reaches only that worker; an agent post does not nudge other agents (G4)" (`expected [ …(2) ] to have a length of 1 but got 2`). Bu test bu PR o'zgartirgan fayllarga tegmaydi va qat'iy `wait(100)` taymerlariga tayanadi; mahalliy 5 marta ketma-ket o'tdi (`17 passed (17)` ×5). Yiqilgan job qayta ishga tushirildi va o'tdi; hozir hamma tekshiruvlar yashil. Bu beqaror test alohida vazifa sifatida tuzatilishi kerak (Runtime: taymer o'rniga hodisani kutish).
+
 ## O'zgargan fayllar
 
 - `apps/desktop/src/main/agents/ipc.ts`, `apps/desktop/src/main/log.ts`, `apps/desktop/src/main/doctor.ts`, `apps/desktop/src/main/agents/hooks.ts`
