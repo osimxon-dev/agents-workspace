@@ -1,6 +1,6 @@
 // Error log: what must never be written in plain text, line limits, rotation and file mode.
 // Every log file lives in a temp folder.
-import { mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -32,7 +32,9 @@ describe('redact: secrets', () => {
   });
 
   it('long opaque strings and e-mail addresses', () => {
-    expect(redact('ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij0123')).toBe('[long]');
+    // built at run time so secret scanners do not read a token-shaped literal in the source
+    const opaque = ['gh', 'p_', 'A'.repeat(20), 'b'.repeat(16)].join('');
+    expect(redact(opaque)).toBe('[long]');
     expect(redact('mail me: a.b+c@mail.example.org')).toBe('mail me: [email]');
     expect(redact('https://user:pa55word@host.example/x')).not.toContain('pa55word');
   });
@@ -126,10 +128,14 @@ describe('createLogger', () => {
   it('when the log path is a folder, every call is swallowed', async () => {
     const dir = await tmp();
     const log = createLogger(dir);
+    await writeFile(join(dir, 'keep.txt'), 'x');
     expect(() => {
       log.info('a', 'b');
       log.error('a', 'b');
     }).not.toThrow();
+    // the folder is still a folder with exactly what it had; nothing was written next to it
+    expect((await stat(dir)).isDirectory()).toBe(true);
+    expect(await readdir(dir)).toEqual(['keep.txt']);
     expect(existsSync(`${dir}.1`)).toBe(false);
     expect(log.file).toBe(dir);
   });

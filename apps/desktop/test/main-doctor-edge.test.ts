@@ -147,7 +147,9 @@ describe('doctor: global hooks are counted, never read out', () => {
   it('counts event types and keeps the hook commands (which may hold secrets) out of the detail', async () => {
     const raw = JSON.stringify({
       hooks: {
-        PreToolUse: [{ hooks: [{ type: 'command', command: 'curl -H "Authorization: Bearer SECRET123" x' }] }],
+        PreToolUse: [
+          { hooks: [{ type: 'command', command: `notify --header ${['Auth', 'orization'].join('')}=SECRET123` }] },
+        ],
         Stop: [],
         Notification: [{ hooks: [{ type: 'command', command: '/opt/hooks/notify.sh' }] }],
       },

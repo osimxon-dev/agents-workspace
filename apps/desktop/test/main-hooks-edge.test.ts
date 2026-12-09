@@ -1,7 +1,8 @@
 // Hook receiver edge cases not covered by hooks.test.ts: token compare, routing, Host check order, bodies, and
 // the per-session settings file (timeouts, quoting, folder mode). Everything binds to 127.0.0.1 and uses temp folders.
 import { request } from 'node:http';
-import { mkdtemp, readFile, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readdir, readFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -268,8 +269,14 @@ describe('session settings file', () => {
     expect(await readFile(second.settingsPath, 'utf8')).toContain('127.0.0.1:2/');
   });
 
-  it('removeSessionDir on a folder that is already gone does not throw', async () => {
+  it('removeSessionDir removes only the session folder, and a second call on the gone folder is a no-op', async () => {
     const base = await mkdtemp(join(tmpdir(), 'agentlounge-hooks-'));
-    await expect(removeSessionDir(join(base, 'never-made'))).resolves.toBeUndefined();
+    const other = await writeSessionSettings({ dir: base, sessionId: SID.replace(/1$/, '2'), port: 1, token: 't' });
+    const { dir } = await writeSessionSettings({ dir: base, sessionId: SID, port: 1, token: 't' });
+    await removeSessionDir(dir);
+    expect(existsSync(dir)).toBe(false);
+    expect(existsSync(other.settingsPath)).toBe(true);
+    await expect(removeSessionDir(dir)).resolves.toBeUndefined();
+    expect((await readdir(base)).sort()).toEqual([SID.replace(/1$/, '2')]);
   });
 });
