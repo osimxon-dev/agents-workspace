@@ -2,7 +2,7 @@
 import type { AgentStatus } from '@agentlounge/shared';
 
 export type Pose = 'enter' | 'think' | 'type' | 'read' | 'run' | 'wait' | 'rest' | 'leave' | 'alert';
-export type Bubble = 'think' | 'permission' | 'question' | 'error' | 'command' | null;
+export type Bubble = 'think' | 'permission' | 'question' | 'error' | 'command' | 'chat' | null;
 
 export interface Behavior {
   pose: Pose;
@@ -51,6 +51,13 @@ export function behaviorFor(status: AgentStatus): Behavior {
 /** Statuses where the character is at the door or leaving rather than seated. */
 export function isGone(status: AgentStatus): boolean {
   return status === 'exited';
+}
+
+/** Where a worker is while in this status. Only the real status decides; `idle` is the one status that leaves the desk. */
+export type Place = 'desk' | 'break' | 'door';
+export function placeFor(status: AgentStatus): Place {
+  if (status === 'exited') return 'door';
+  return status === 'idle' ? 'break' : 'desk';
 }
 
 export interface Summary {

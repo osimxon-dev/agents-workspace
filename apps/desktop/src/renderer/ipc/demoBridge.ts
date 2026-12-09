@@ -15,6 +15,8 @@ export function createDemoBridge(): Bridge {
   let perms = DEMO_PERMISSIONS.map((p) => ({ ...p }));
   let changes = DEMO_CHANGES.map((c) => ({ ...c }));
   const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+  // ?idle=all: every demo worker has finished and rests (screenshots of the break rooms).
+  if (params.get('idle') === 'all') agents = agents.map((a) => ({ ...a, status: 'idle' as const, activity: undefined }));
   const noGit = params.has('nogit');
   // Chat and plan live in memory here only; the real bridge keeps them in the database.
   let messages: ChatMsg[] = DEMO_MESSAGES.map((m) => ({ ...m }));

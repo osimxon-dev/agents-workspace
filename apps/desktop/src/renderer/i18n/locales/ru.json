@@ -267,5 +267,10 @@
   "timeline.file.create": "создан",
   "timeline.file.edit": "изменён",
   "timeline.file.delete": "удалён",
-  "timeline.unassigned": "Не назначена"
+  "timeline.unassigned": "Не назначена",
+  "office.card.terminal": "Терминал",
+  "office.card.chat": "Чат",
+  "office.card.close": "Закрыть",
+  "office.room.kitchen": "на кухне",
+  "office.room.lounge": "в зоне отдыха"
 }

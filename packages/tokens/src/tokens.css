@@ -9,9 +9,9 @@
   --color-text-muted: #b0b0b0;
   --color-border: #2a2a2a;
   --color-border-strong: #767676;
-  --color-accent: #f2f2f2;
+  --color-accent: #e8b454;
   --color-on-accent: #000000;
-  --color-accent-soft: #222222;
+  --color-accent-soft: #2a2110;
   --color-danger: #ff9a91;
   --color-on-danger: #2b0503;
   --color-danger-soft: #3a1a17;
@@ -31,6 +31,9 @@
   --color-world-floor: #3a352a;
   --color-world-wall: #1f1f1f;
   --color-world-desk: #5d4730;
+  --color-world-work: #1b2a35;
+  --color-world-kitchen: #3a332a;
+  --color-world-lounge: #3a2d48;
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   --font-mono: ui-monospace, "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
   --font-world-pixel: "AgentLounge Pixel", ui-monospace, monospace;
@@ -71,9 +74,9 @@
   --color-text-muted: #4a4a4a;
   --color-border: #d4d4d4;
   --color-border-strong: #757575;
-  --color-accent: #171717;
+  --color-accent: #8a5a00;
   --color-on-accent: #ffffff;
-  --color-accent-soft: #e6e6e6;
+  --color-accent-soft: #fbeccb;
   --color-danger: #a8231c;
   --color-on-danger: #ffffff;
   --color-danger-soft: #fbe9e7;
@@ -93,6 +96,9 @@
   --color-world-floor: #d9cfb8;
   --color-world-wall: #9a9a9a;
   --color-world-desk: #8a6a48;
+  --color-world-work: #bcc9d2;
+  --color-world-kitchen: #e3cfa8;
+  --color-world-lounge: #cdbfdc;
 }
 
 @media (prefers-reduced-motion: reduce) {

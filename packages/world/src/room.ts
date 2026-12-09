@@ -1,8 +1,9 @@
-// The room: wooden floor, wall with windows, shelves, posters and the task board, plus the aisle (meeting table, coffee corner, door mat).
+// The work room: floor, wall with windows, shelves, posters and the task board, the reading band, and the door mat. The kitchen and the lounge are in annex.ts.
 import { type Col } from './palette.js';
 import { px, hash, type Ctx } from './people.js';
 import { WALL_H, type Layout } from './layout.js';
 import type { AssetPack } from './sprites.js';
+import { drawRoomsBack, type RoomFx } from './annex.js';
 
 export interface BoardTask {
   id: string;
@@ -225,76 +226,18 @@ export function drawWall(
   }
 }
 
-/** Common zone, top to bottom: meeting rug with the table, coffee corner, then (when there is room) the lounge. */
-export function drawZone(c: Ctx, L: Layout, now: number, still: boolean, pack?: AssetPack): void {
-  const z = L.zone;
-  const m = Math.round(z.x + z.w / 2);
-  const floorH = L.lh - WALL_H;
-  const ry = WALL_H + 3,
-    rh = Math.max(34, Math.min(46, Math.round(floorH * 0.24)));
-  const rw = Math.min(z.w, 60);
-  px(c, 'rugB', m - rw / 2, ry, rw, rh);
-  px(c, 'rugA', m - rw / 2 + 2, ry + 2, rw - 4, rh - 4);
-  for (let y = ry + 3; y < ry + rh - 3; y++)
-    for (let x = m - rw / 2 + 3; x < m + rw / 2 - 3; x++) if (((x + y) & 3) === 0) px(c, 'rugB', x, y);
-  // meeting table
-  const ty = ry + Math.round(rh / 2) - 7;
-  for (const dx of [-12, 10]) {
-    px(c, 'void2', m + dx, ty - 5, 7, 4);
-    px(c, 'metal', m + dx, ty - 5, 7, 1);
-    px(c, 'void2', m + dx, ty + 16, 7, 4);
-    px(c, 'metal', m + dx, ty + 16, 7, 1);
-  }
-  px(c, 'floorDk', m - 17, ty + 17, 36, 2);
-  px(c, 'woodHi', m - 18, ty, 36, 14);
-  px(c, 'wood', m - 18, ty + 11, 36, 3);
-  px(c, 'woodDk', m - 18, ty + 14, 36, 2);
-  px(c, 'wood', m - 18, ty, 36, 1);
-  px(c, 'metal', m - 10, ty + 3, 8, 5);
-  px(c, 'ink', m - 9, ty + 4, 6, 3); // laptop
-  px(c, 'paper', m + 4, ty + 3, 6, 5);
-  px(c, 'ink', m + 5, ty + 4, 4, 1);
-  px(c, 'ink', m + 5, ty + 6, 3, 1);
-  px(c, 'white', m + 13, ty + 4, 2, 2);
-  px(c, 'ink', m + 13, ty + 4, 2, 1);
-  // coffee corner
-  const below = ry + rh;
-  const loungeRoom = L.lh - below;
-  const coffeeY = below + Math.round(Math.min(26, (loungeRoom - 40) * 0.3));
-  if (loungeRoom >= 52) coffee(c, L, m, coffeeY - 6, now, still);
-  if (pack?.props && loungeRoom >= 30) {
-    c.drawImage(pack.props, 35, 100, 26, 28, z.x + z.w - 26, L.lh - 36, 26, 28); // potted plant by the door side
-    if (loungeRoom >= 96 && z.w >= 60) {
-      c.drawImage(pack.props, 0, 98, 31, 30, z.x + 2, L.lh - 58, 31, 30);
-      shadow(c, z.x + 4, L.lh - 28, 27);
-    } // server rack
-  }
+/** Common zone: the kitchen on top, the lounge below, a wall with two door gaps on the corridor side (see annex.ts). */
+export function drawZone(
+  c: Ctx,
+  L: Layout,
+  now: number,
+  still: boolean,
+  _pack?: AssetPack,
+  fx?: Partial<RoomFx>,
+): void {
+  drawRoomsBack(c, L, { now, still, coffeeAge: null, radioAge: null, tvOn: false, ...fx });
   px(c, 'rugC', L.lane - 11, L.lh - 5, 22, 4);
   px(c, 'rugA', L.lane - 10, L.lh - 4, 20, 2); // door mat
-}
-
-function coffee(c: Ctx, L: Layout, m: number, below: number, now: number, still: boolean): void {
-  const cy = below + Math.round((L.lh - 14 - below) * 0.35);
-  px(c, 'floorDk', m - 14, cy + 15, 32, 2);
-  px(c, 'woodHi', m - 16, cy + 4, 32, 4);
-  px(c, 'wood', m - 16, cy + 8, 32, 6);
-  px(c, 'woodDk', m - 16, cy + 14, 32, 1);
-  px(c, 'void2', m - 14, cy + 9, 6, 4);
-  px(c, 'metal', m - 12, cy - 7, 9, 11);
-  px(c, 'ink', m - 11, cy - 5, 7, 4);
-  px(c, 'red', m - 8, cy + 1);
-  px(c, 'wallHi', m - 12, cy - 7, 9, 1);
-  px(c, 'white', m - 9, cy + 2, 3, 2);
-  const steam = still ? 0 : Math.floor(now / 400) % 3;
-  px(c, 'sky', m - 8 + (steam === 1 ? 1 : 0), cy - 9 - steam, 1, 1);
-  px(c, 'sky', m - 7 - (steam === 2 ? 1 : 0), cy - 10 - ((steam + 1) % 3), 1, 1);
-  for (let i = 0; i < 3; i++) {
-    px(c, 'white', m + 2 + i * 4, cy, 3, 4);
-    px(c, 'wood', m + 3 + i * 4, cy + 1, 1, 1);
-  }
-  px(c, 'teal', m + 12, cy - 3, 3, 3);
-  px(c, 'green', m + 11, cy - 6, 5, 3);
-  px(c, 'woodDk', m + 12, cy, 3, 1); // little plant
 }
 
 function sofa(c: Ctx, x: number, y: number): void {
