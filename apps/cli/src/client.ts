@@ -15,10 +15,10 @@ interface ControlFile {
 
 /**
  * Electron names the profile folder after the app: `<appData>/<app name>`. The app name is the `name` field of
- * apps/desktop/package.json (`@agentlounge/desktop`), not the `productName` of the installer ("AgentLounge"): that one
+ * apps/desktop/package.json (`@teamhouse/desktop`), not the `productName` of the installer ("TeamHouse"): that one
  * lives only in the electron-builder config and never reaches the packaged package.json. A test pins this to the file.
  */
-export const APP_NAME = '@agentlounge/desktop';
+export const APP_NAME = '@teamhouse/desktop';
 
 /** Electron's `appData`: the folder that holds every app's profile. */
 function appDataDir(e: Pick<Env, 'env' | 'platform' | 'home'>): string {
@@ -27,14 +27,14 @@ function appDataDir(e: Pick<Env, 'env' | 'platform' | 'home'>): string {
   return e.env['XDG_CONFIG_HOME'] || join(e.home, '.config');
 }
 
-/** The app's profile folder (Electron `userData`). AGENTLOUNGE_USER_DATA overrides it, like in the app. */
+/** The app's profile folder (Electron `userData`). TEAMHOUSE_USER_DATA overrides it, like in the app. */
 export function userDataDir(e: Pick<Env, 'env' | 'platform' | 'home'>): string {
-  const override = e.env['AGENTLOUNGE_USER_DATA'];
+  const override = e.env['TEAMHOUSE_USER_DATA'];
   if (override) return override;
   return join(appDataDir(e), APP_NAME);
 }
 
-const NOT_RUNNING = 'AgentLounge is not running. Start it: agentlounge open';
+const NOT_RUNNING = 'TeamHouse is not running. Start it: teamhouse open';
 
 /** The running app's port and token, or exit 3 when the file is missing, unreadable or left over from a dead process. */
 export function readControlFile(e: Env): ControlFile {
@@ -60,7 +60,7 @@ function fromApi(status: number, body: unknown): CliError {
   if (reason === 'agent_gone') return new CliError(EXIT.notFound, message);
   if (status === 409 || status === 429) return new CliError(EXIT.refused, message);
   if (status === 401 || status === 403)
-    return new CliError(EXIT.error, 'the app refused the token. Restart AgentLounge and try again.');
+    return new CliError(EXIT.error, 'the app refused the token. Restart TeamHouse and try again.');
   return new CliError(EXIT.error, message);
 }
 

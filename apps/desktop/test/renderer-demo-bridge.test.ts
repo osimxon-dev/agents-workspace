@@ -1,4 +1,4 @@
-import type { AgentEvent } from '@agentlounge/shared';
+import type { AgentEvent } from '@teamhouse/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDemoBridge } from '../src/renderer/ipc/demoBridge';
 

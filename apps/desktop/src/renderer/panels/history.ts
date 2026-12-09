@@ -1,6 +1,6 @@
 // History view: workers that are not running (earlier app runs, or ended in this one). The app always starts with an
 // empty office; nothing is lost: each worker can be reopened here (`claude --resume`, same conversation) or taken out.
-import type { AgentErrorInfo, HistoryEntry } from '@agentlounge/shared';
+import type { AgentErrorInfo, HistoryEntry } from '@teamhouse/shared';
 import { errorText } from '../ipc/errors';
 import { t } from '../i18n';
 import { button, el } from '../utils/dom';

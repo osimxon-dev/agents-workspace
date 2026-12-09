@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentStatus, type AgentSession, type AgentStatus } from '@agentlounge/shared';
+import { agentStatus, type AgentSession, type AgentStatus } from '@teamhouse/shared';
 import {
   appearanceFor,
   assignSlots,

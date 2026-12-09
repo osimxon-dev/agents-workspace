@@ -1,6 +1,6 @@
 // 5-hour and weekly limit windows with reset times (docs/contract-requests/ui-next.md). Source: Claude's status line
 // `rate_limits.{five_hour,seven_day}.{used_percentage,resets_at}`, `resets_at` in Unix seconds. Nothing is guessed.
-import { agentEvent, type AgentEvent } from '@agentlounge/shared';
+import { agentEvent, type AgentEvent } from '@teamhouse/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { getLocale, setLocale } from '../src/renderer/i18n';
 import { limitLine, resetText } from '../src/renderer/agents/limits';

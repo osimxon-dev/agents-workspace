@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentStatus } from '@agentlounge/shared';
+import { agentStatus } from '@teamhouse/shared';
 import { reactionFor } from '../src/renderer/office/reaction';
 
 describe('office/reaction', () => {

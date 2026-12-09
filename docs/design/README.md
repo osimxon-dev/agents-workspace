@@ -1,4 +1,4 @@
-# AgentLounge dizayni
+# TeamHouse dizayni
 
 - [flows.md](flows.md): oqimlar va ekran holatlari
 - [components.md](components.md): komponent spetsifikatsiyasi

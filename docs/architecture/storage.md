@@ -1,17 +1,17 @@
 # Saqlash tizimi (`node:sqlite` va `<userData>`)
 
-AgentLounge tashqi ma'lumotlar bazasi serverisiz (Postgres/Redis yo'q) ishlaydi. Barcha holat Node.js 24 (Electron 45 ichidagi) tarkibidagi o'rnatilgan `node:sqlite` (`DatabaseSync`) orqali sinxron tarzda saqlanadi (`apps/desktop/src/main/store.ts`).
+TeamHouse tashqi ma'lumotlar bazasi serverisiz (Postgres/Redis yo'q) ishlaydi. Barcha holat Node.js 24 (Electron 45 ichidagi) tarkibidagi o'rnatilgan `node:sqlite` (`DatabaseSync`) orqali sinxron tarzda saqlanadi (`apps/desktop/src/main/store.ts`).
 
 ## `<userData>` papkasi tuzilishi
 
-Linux'da standart manzil: `~/.config/@agentlounge/desktop/` (test va smoke sinovlarida `AGENTLOUNGE_USER_DATA` bilan almashtiriladi).
+Linux'da standart manzil: `~/.config/@teamhouse/desktop/` (test va smoke sinovlarida `TEAMHOUSE_USER_DATA` bilan almashtiriladi).
 
-| Yo'l                                | Vazifasi                                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `agentlounge.db` (+ `-wal`, `-shm`) | SQLite bazasi (`PRAGMA journal_mode = WAL`)                                                                  |
-| `logs/agentlounge.log` (+ `.1`)     | Qisqa JSON qatorli xato va diagnostika jurnali                                                               |
-| `sessions/<uuid>/`                  | Vaqtinchalik sessiya fayllari (`hook-header.txt`, `settings.json`, `mcp.json`), ishchi tugaganda o'chiriladi |
-| `sessions/changes/<session-id>/`    | `ChangeTracker` saqlagan fayllarning tahrirdan oldingi nusxalari (5 MB gacha)                                |
+| Yo'l                              | Vazifasi                                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `teamhouse.db` (+ `-wal`, `-shm`) | SQLite bazasi (`PRAGMA journal_mode = WAL`)                                                                  |
+| `logs/teamhouse.log` (+ `.1`)     | Qisqa JSON qatorli xato va diagnostika jurnali                                                               |
+| `sessions/<uuid>/`                | Vaqtinchalik sessiya fayllari (`hook-header.txt`, `settings.json`, `mcp.json`), ishchi tugaganda o'chiriladi |
+| `sessions/changes/<session-id>/`  | `ChangeTracker` saqlagan fayllarning tahrirdan oldingi nusxalari (5 MB gacha)                                |
 
 ## SQLite jadvallari (`SqliteStore`)
 
@@ -31,7 +31,7 @@ Yozuvlar sinxron va har hodisa paytida (masalan, `spawn` da, yopilishda emas) yo
 ## Jurnal (`apps/desktop/src/main/log.ts`)
 
 - Format: har qator JSON (`{ ts, level, area, msg }`), fayl huquqi `0600`.
-- Aylanish (rotation): fayl hajmi 1 MB (`1_000_000` bayt) dan oshsa `agentlounge.log.1` ga ko'chiriladi.
+- Aylanish (rotation): fayl hajmi 1 MB (`1_000_000` bayt) dan oshsa `teamhouse.log.1` ga ko'chiriladi.
 - Qator uzunligi: `msg` 400 belgigacha kesiladi.
 - Nima yoziladi: ilova starti, eski profil ko'chirish natijasi, IPC va jamoa xatolari, limit/tsikl/stop hodisalari, doctor muvaffaqiyatsizliklari, `uncaughtException`/`unhandledRejection`.
 - **Nima yozilmaydi:** chat matni, loyiha fayllari mazmuni, terminal chiqishi, muhit o'zgaruvchilari.
@@ -42,11 +42,11 @@ Yozuvlar sinxron va har hodisa paytida (masalan, `spawn` da, yopilishda emas) yo
 - Ish paytida `agent.kill`, terminal yopilishi yoki `SessionEnd` bo'lsa `deactivate()` `active = 0` qo'yadi; qator o'chmaydi (`agent.resume` ishlashi uchun), lekin ro'yxatdan chiqadi.
 - `agent.resume` esa `~/.claude/projects/*/<sessionId>.jsonl` transkript fayli mavjud bo'lgandagina ishlaydi.
 
-## Eski "Olam" profilini ko'chirish (`src/main/legacy.ts`)
+## Eski "AgentLounge" va "Olam" profilini ko'chirish (`src/main/legacy.ts`)
 
-"Olam" dan "AgentLounge" ga o'tganda foydalanuvchi ma'lumotlari yo'qolmasligi uchun:
+"Olam" → "AgentLounge" → "TeamHouse" nomlari almashganda foydalanuvchi ma'lumotlari yo'qolmasligi uchun:
 
-- `migrateUserData()` `ready` dan oldin tekshiradi: agar `<userData>/agentlounge.db` hali yo'q bo'lsa va `~/.config/@olam/desktop` yoki `Olam` papkasi mavjud bo'lsa, profil nusxalanadi (`Singleton*` va `lockfile` dan tashqari). Eski papka o'zgartirilmaydi.
-- `olam.db` (+ `-wal`, `-shm`) → `agentlounge.db`, `logs/olam.log` → `logs/agentlounge.log` nomiga o'tkaziladi.
-- Renderer `src/renderer/legacy/legacy.ts` `localStorage` dagi `olam.*` kalitlarini `agentlounge.*` ga ko'chiradi.
-- `applyLegacyEnv` bir versiya davomida `OLAM_*` o'zgaruvchilarini `AGENTLOUNGE_*` bo'lmaganda qabul qiladi.
+- `migrateProfile(appData, userData)` (ichida `migrateUserData()`) `ready` dan oldin ishlaydi: agar `<userData>/teamhouse.db` hali yo'q bo'lsa va `<appData>/@agentlounge/desktop` (yoki `@olam/desktop`, `Olam`) papkasi mavjud bo'lsa, profil nusxalanadi (`Singleton*` va `lockfile` dan tashqari). Eski papka o'zgartirilmaydi, uning ichidagi fayllar ham o'chirilmaydi. Belgi "papka yo'q" emas, "yangi baza yo'q": Electron `userData` papkasini kod ishga tushishidan oldin yaratib qo'yadi.
+- Nusxadan keyin `agentlounge.db` (yoki `olam.db`, +`-wal`, `-shm`) → `teamhouse.db`, `logs/agentlounge.log` → `logs/teamhouse.log` nomiga yangi papkada o'tkaziladi.
+- Renderer `src/renderer/legacy/legacy.ts` `localStorage` dagi `agentlounge.*` (va `olam.*`) kalitlarini `teamhouse.*` ga ko'chiradi.
+- `applyLegacyEnv` bir versiya davomida `AGENTLOUNGE_*` va `OLAM_*` o'zgaruvchilarini `TEAMHOUSE_*` bo'lmaganda qabul qiladi.

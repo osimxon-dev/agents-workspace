@@ -5,7 +5,7 @@ import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { AGENT_EVENT_CHANNEL, type AgentEvent } from '@agentlounge/shared';
+import { AGENT_EVENT_CHANNEL, type AgentEvent } from '@teamhouse/shared';
 import { broadcast, registerAgentIpc, type IpcOptions } from '../src/main/agents/ipc.js';
 import { AgentError, type AgentManager } from '../src/main/agents/manager.js';
 import { SqliteStore } from '../src/main/store.js';
@@ -39,7 +39,7 @@ function setup(opts: IpcOptions = {}): void {
   handlers = new Map();
   registerAgentIpc({ handle: (c, l) => void handlers.set(c, l as never) }, stubManager(), opts);
 }
-const call = (c: string, i: unknown, ev: Ev = own): Promise<Res> => handlers.get(`agentlounge:${c}`)!(ev, i);
+const call = (c: string, i: unknown, ev: Ev = own): Promise<Res> => handlers.get(`teamhouse:${c}`)!(ev, i);
 
 beforeEach(() => {
   calls = [];
@@ -143,7 +143,7 @@ describe('ipc: validation', () => {
   });
 
   it('settings.set {sounds:true} survives closing and reopening the store', async () => {
-    const file = join(await mkdtemp(join(tmpdir(), 'agentlounge-sounds-')), 'store.db');
+    const file = join(await mkdtemp(join(tmpdir(), 'teamhouse-sounds-')), 'store.db');
     const first = new SqliteStore(file);
     setup({ store: first });
     expect((await call('settings.set', { sounds: true })).ok).toBe(true);
@@ -194,7 +194,7 @@ describe('ipc: optional dependencies and error mapping', () => {
   });
 
   it('projects.pick: cancel gives null, a picked file (not a folder) is refused, a folder comes back as its realpath', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'agentlounge-pick-'));
+    const dir = await mkdtemp(join(tmpdir(), 'teamhouse-pick-'));
     const file = join(dir, 'f.txt');
     await writeFile(file, 'x');
     let answer: string | null = null;

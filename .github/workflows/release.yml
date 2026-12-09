@@ -72,7 +72,7 @@ jobs:
       - name: Build node-pty for Electron (hard fail, no --soft)
         shell: bash
         run: |
-          pnpm --filter @agentlounge/desktop run rebuild:pty
+          pnpm --filter @teamhouse/desktop run rebuild:pty
           test -f apps/desktop/node_modules/node-pty/build/Release/pty.node
 
       - name: Build AppImage and checksums
@@ -80,20 +80,20 @@ jobs:
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          pnpm --filter @agentlounge/desktop run build
-          pnpm --filter @agentlounge/desktop exec electron-builder --linux AppImage --publish never \
+          pnpm --filter @teamhouse/desktop run build
+          pnpm --filter @teamhouse/desktop exec electron-builder --linux AppImage --publish never \
             -c.extraMetadata.version="$APP_VERSION" \
-            -c.artifactName="AgentLounge-$APP_VERSION-x86_64.AppImage"
+            -c.artifactName="TeamHouse-$APP_VERSION-x86_64.AppImage"
           cd apps/desktop/dist
-          sha256sum AgentLounge-*.AppImage > SHA256SUMS
+          sha256sum TeamHouse-*.AppImage > SHA256SUMS
           sha256sum -c SHA256SUMS
           ls -la
 
       - uses: actions/upload-artifact@v7
         with:
-          name: agentlounge-linux-appimage
+          name: teamhouse-linux-appimage
           path: |
-            apps/desktop/dist/AgentLounge-*.AppImage
+            apps/desktop/dist/TeamHouse-*.AppImage
             apps/desktop/dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
@@ -109,7 +109,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: agentlounge-linux-appimage
+          name: teamhouse-linux-appimage
           path: dist
 
       - name: Create or update the DRAFT release (not published)
@@ -122,11 +122,11 @@ jobs:
           cd dist
           sha256sum -c SHA256SUMS
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" AgentLounge-*.AppImage SHA256SUMS --clobber
+            gh release upload "$TAG" TeamHouse-*.AppImage SHA256SUMS --clobber
           else
-            gh release create "$TAG" AgentLounge-*.AppImage SHA256SUMS \
+            gh release create "$TAG" TeamHouse-*.AppImage SHA256SUMS \
               --draft \
               --verify-tag \
-              --title "AgentLounge $TAG" \
+              --title "TeamHouse $TAG" \
               --notes "Qoralama. Tekshirib chiqing, so'ng qo'lda e'lon qiling. Tekshirish: sha256sum -c SHA256SUMS"
           fi

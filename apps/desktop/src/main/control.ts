@@ -1,4 +1,4 @@
-// Local control API for the `agentlounge` terminal CLI (docs/reports/cli-plan.md).
+// Local control API for the `teamhouse` terminal CLI (docs/reports/cli-plan.md).
 // 127.0.0.1 only, its own token (never the hook token: workers can read that one) and NO route that answers a permission
 // request: permission decisions stay in the app window. The port and token are written to <userData>/cli.json (0600).
 import { randomBytes, timingSafeEqual } from 'node:crypto';
@@ -7,7 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import type { AgentSession } from '@agentlounge/shared';
+import type { AgentSession } from '@teamhouse/shared';
 import { AgentError, type AgentManager } from './agents/manager.js';
 
 export const CONTROL_API_VERSION = 1;

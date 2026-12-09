@@ -16,7 +16,7 @@ const store = (file: string): SqliteStore => {
   open.push(s);
   return s;
 };
-const tmpDb = async (): Promise<string> => join(await mkdtemp(join(tmpdir(), 'agentlounge-store-')), 'agentlounge.db');
+const tmpDb = async (): Promise<string> => join(await mkdtemp(join(tmpdir(), 'teamhouse-store-')), 'teamhouse.db');
 
 const columns = (file: string, table: string): string[] => {
   const db = new DatabaseSync(file);
@@ -112,8 +112,8 @@ describe('store: migrating an old database', () => {
   });
 
   it('creates the parent folder of a new database file', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'agentlounge-store-'));
-    const s = store(join(dir, 'a', 'b', 'agentlounge.db'));
+    const dir = await mkdtemp(join(tmpdir(), 'teamhouse-store-'));
+    const s = store(join(dir, 'a', 'b', 'teamhouse.db'));
     expect(s.sessionCount()).toBe(0);
   });
 });

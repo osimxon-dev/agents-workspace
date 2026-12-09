@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { chmod, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentEvent } from '@agentlounge/shared';
+import type { AgentEvent } from '@teamhouse/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ChangeTracker } from '../src/main/agents/changes.js';
 import { SqliteStore } from '../src/main/store.js';
@@ -285,7 +285,7 @@ describe('Bash changes outside git, and when git is slow', () => {
   });
 
   it('git slower than the limit: that Bash command is skipped and logged, and the hook is not held up', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'agentlounge-slowgit-'));
+    const root = await mkdtemp(join(tmpdir(), 'teamhouse-slowgit-'));
     const slow = join(root, 'git');
     await writeFile(slow, '#!/bin/sh\nsleep 5\n');
     await chmod(slow, 0o755);

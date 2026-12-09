@@ -1,6 +1,6 @@
 // Sub-agents (Agent tool) shown next to their worker. No real claude: hooks are posted like the worker's curl does,
 // with payloads shaped like claude 2.1.339 sends them (docs/reports/subagents.md).
-import { agentEvent, subAgent, SUBAGENT_DESCRIPTION_MAX, type AgentEvent, type SubAgent } from '@agentlounge/shared';
+import { agentEvent, subAgent, SUBAGENT_DESCRIPTION_MAX, type AgentEvent, type SubAgent } from '@teamhouse/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HOOK_EVENTS } from '../src/main/agents/hooks.js';
 import {

@@ -1,5 +1,5 @@
 // Chat and plan card rules, kept free of DOM so they are unit tested.
-import type { AgentEvent, PlanInfo } from '@agentlounge/shared';
+import type { AgentEvent, PlanInfo } from '@teamhouse/shared';
 
 export type ChatMsg = Extract<AgentEvent, { type: 'chat.message' }>['payload'];
 

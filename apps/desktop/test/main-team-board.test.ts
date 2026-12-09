@@ -1,7 +1,7 @@
 // TaskBoard on an in-memory store with fake workers: plan states, who may do what, and what happens when a worker is lost.
 // No terminals, no MCP script: the board is driven directly.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { AgentTask, PlanInfo } from '@agentlounge/shared';
+import type { AgentTask, PlanInfo } from '@teamhouse/shared';
 import { BoardError, TaskBoard, type BoardWorker } from '../src/main/agents/teamBoard.js';
 import { TeamGuard } from '../src/main/agents/teamLimits.js';
 import { SqliteStore } from '../src/main/store.js';

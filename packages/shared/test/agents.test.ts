@@ -105,8 +105,8 @@ describe('agents schemas boundaries', () => {
     expect(agentSession.safeParse({ ...base, contextLeftPct: 100.1 }).success).toBe(false);
     expect(agentActivity.safeParse({ tool: 'Read', target: 'a'.repeat(300) }).success).toBe(true);
     expect(agentActivity.safeParse({ tool: 'Read', target: 'a'.repeat(301) }).success).toBe(false);
-    expect(STARTUP_PROMPT_TOOL).toBe('agentlounge:startup');
-    expect(AGENT_EVENT_CHANNEL).toBe('agentlounge:agent-event');
+    expect(STARTUP_PROMPT_TOOL).toBe('teamhouse:startup');
+    expect(AGENT_EVENT_CHANNEL).toBe('teamhouse:agent-event');
   });
 
   it('checks chatMessage, planTask, permissionAsk, teamNotice, and conflict bounds', () => {

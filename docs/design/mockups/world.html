@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgentLounge: rooms</title>
+<title>TeamHouse: rooms</title>
 <link rel="stylesheet" href="assets/ui.css">
 </head>
 <body>
@@ -31,24 +31,24 @@
 <script src="assets/i18n.js"></script>
 <script src="assets/app.js"></script>
 <script>
-  AgentLounge.page({
+  TeamHouse.page({
     states: ['empty', 'loading', 'error', 'offline'],
     empty: ['world.empty.title', 'world.empty.body',
-      `<a class="btn primary" href="${AgentLounge.href('auth.html?at=room')}">${AgentLounge.t('world.create')}</a>`],
+      `<a class="btn primary" href="${TeamHouse.href('auth.html?at=room')}">${TeamHouse.t('world.create')}</a>`],
   });
   const list = document.getElementById('rooms');
   if (list) {
-    let scope = AgentLounge.pick('scope', ['mine', 'public'], 'mine');
+    let scope = TeamHouse.pick('scope', ['mine', 'public'], 'mine');
     const card = (name, working, url) => `<li class="card"><div class="thumb" aria-hidden="true"></div>
-      <h2>${AgentLounge.esc(name)}</h2>
-      <p><span class="status ${working ? 'working' : ''}">${AgentLounge.t(working ? 'world.working' : 'world.quiet')}</span> · ${AgentLounge.t('world.botCount')}</p>
-      <a class="btn" href="${AgentLounge.href(url)}" aria-label="${AgentLounge.esc(AgentLounge.t('common.open') + ': ' + name)}">${AgentLounge.t('common.open')}</a></li>`;
+      <h2>${TeamHouse.esc(name)}</h2>
+      <p><span class="status ${working ? 'working' : ''}">${TeamHouse.t(working ? 'world.working' : 'world.quiet')}</span> · ${TeamHouse.t('world.botCount')}</p>
+      <a class="btn" href="${TeamHouse.href(url)}" aria-label="${TeamHouse.esc(TeamHouse.t('common.open') + ': ' + name)}">${TeamHouse.t('common.open')}</a></li>`;
     const draw = () => {
       document.querySelectorAll('[data-scope]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scope === scope)));
       list.innerHTML = scope === 'mine'
-        ? card(AgentLounge.t('room.name'), true, 'room.html?step=running')
-          + card(AgentLounge.t('onboard.team.text'), false, 'room.html?step=new')
-        : card(AgentLounge.t('onboard.team.web'), true, 'room.html?step=review&state=readonly');
+        ? card(TeamHouse.t('room.name'), true, 'room.html?step=running')
+          + card(TeamHouse.t('onboard.team.text'), false, 'room.html?step=new')
+        : card(TeamHouse.t('onboard.team.web'), true, 'room.html?step=review&state=readonly');
     };
     document.querySelectorAll('[data-scope]').forEach((b) => { b.onclick = () => { scope = b.dataset.scope; draw(); }; });
     document.querySelectorAll('[data-view]').forEach((b) => {

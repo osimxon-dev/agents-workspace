@@ -54,7 +54,7 @@ describe('room and bot schemas', () => {
   const validRoom = {
     id: UUID_V7,
     ownerId: UUID_V7_2,
-    name: 'AgentLounge',
+    name: 'TeamHouse',
     rootPath: '/repo/project',
     provider: 'anthropic' as const,
     approvalMode: 'manual' as const,

@@ -16,7 +16,7 @@ const post = (s: HookServer, path: string, body: string, headers: Record<string,
   fetch(`http://127.0.0.1:${s.port}${path}`, {
     method: 'POST',
     body,
-    headers: { 'x-agentlounge-token': s.token, ...headers },
+    headers: { 'x-teamhouse-token': s.token, ...headers },
   });
 
 describe('hook server', () => {
@@ -36,7 +36,7 @@ describe('hook server', () => {
     server = await startHookServer(() => {
       called = true;
     });
-    expect((await post(server, `/${SID}/Stop`, '{}', { 'x-agentlounge-token': 'nope' })).status).toBe(403);
+    expect((await post(server, `/${SID}/Stop`, '{}', { 'x-teamhouse-token': 'nope' })).status).toBe(403);
     expect((await fetch(`http://127.0.0.1:${server.port}/${SID}/Stop`, { method: 'POST', body: '{}' })).status).toBe(
       403,
     );
@@ -47,7 +47,7 @@ describe('hook server', () => {
     expect((await post(server, '/not-a-uuid/Stop', '{}')).status).toBe(404);
     expect((await post(server, `/${SID}/Nope`, '{}')).status).toBe(404);
     expect(
-      (await fetch(`http://127.0.0.1:${server.port}/${SID}/Stop`, { headers: { 'x-agentlounge-token': server.token } }))
+      (await fetch(`http://127.0.0.1:${server.port}/${SID}/Stop`, { headers: { 'x-teamhouse-token': server.token } }))
         .status,
     ).toBe(404);
     // fetch() will not let us set Host, so use a raw request
@@ -58,7 +58,7 @@ describe('hook server', () => {
           port: server!.port,
           path: `/${SID}/Stop`,
           method: 'POST',
-          headers: { host: 'evil.example', 'x-agentlounge-token': server!.token },
+          headers: { host: 'evil.example', 'x-teamhouse-token': server!.token },
         },
         (res) => {
           res.resume();
@@ -93,7 +93,7 @@ describe('hook server', () => {
 
 describe('session settings', () => {
   it('writes one hook per event, token only in a 0600 header file, never in settings.json', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'agentlounge-'));
+    const dir = await mkdtemp(join(tmpdir(), 'teamhouse-'));
     const { settingsPath, dir: sdir } = await writeSessionSettings({
       dir,
       sessionId: SID,

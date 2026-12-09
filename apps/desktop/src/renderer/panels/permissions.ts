@@ -1,5 +1,5 @@
 // Permissions view: open requests, allow or deny the ones the app can answer.
-import type { AgentErrorInfo } from '@agentlounge/shared';
+import type { AgentErrorInfo } from '@teamhouse/shared';
 import { errorText } from '../ipc/errors';
 import { t } from '../i18n';
 import { button, el } from '../utils/dom';

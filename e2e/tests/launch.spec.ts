@@ -8,16 +8,16 @@ test('opens the real app window with the right title and an error-free console',
   pageErrors.length = 0;
   await page.reload();
   await waitForStartup(page);
-  // paint() sets the title to "AgentLounge · <workers>"; Electron copies it to the window.
-  await expect(page).toHaveTitle('AgentLounge · 0');
+  // paint() sets the title to "TeamHouse · <workers>"; Electron copies it to the window.
+  await expect(page).toHaveTitle('TeamHouse · 0');
   await expect
     .poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.getTitle()))
-    .toBe('AgentLounge · 0');
+    .toBe('TeamHouse · 0');
   // Real preload bridge, not the browser demo: the header has no "· demo" suffix and the page has no Node.
-  await expect(page.locator('#room-name')).toHaveText('AgentLounge');
+  await expect(page.locator('#room-name')).toHaveText('TeamHouse');
   expect(
     await page.evaluate(() => ({
-      bridge: typeof window.agentlounge?.agents.invoke,
+      bridge: typeof window.teamhouse?.agents.invoke,
       node: typeof (globalThis as { require?: unknown }).require,
     })),
   ).toEqual({ bridge: 'function', node: 'undefined' });

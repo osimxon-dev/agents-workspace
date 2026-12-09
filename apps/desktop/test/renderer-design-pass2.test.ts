@@ -1,6 +1,6 @@
 // Pure parts of the second design pass: pixel pictures, status icons, arrival animation ids.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { agentStatus } from '@agentlounge/shared';
+import { agentStatus } from '@teamhouse/shared';
 import { STATUS_ICONS, statusBadge, statusTone } from '../src/renderer/agents/statusBadge';
 import { arrivedIds } from '../src/renderer/chat/chatModel';
 import { ARTS, ART_PALETTE } from '../src/renderer/utils/arts';

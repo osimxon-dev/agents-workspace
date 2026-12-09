@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, mkdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type AgentEvent } from '@agentlounge/shared';
+import { type AgentEvent } from '@teamhouse/shared';
 import { expect } from 'vitest';
 import { registerAgentIpc } from '../src/main/agents/ipc.js';
 import { AgentManager } from '../src/main/agents/manager.js';
@@ -29,10 +29,10 @@ export async function setup(
     gitCheck?: (cwd: string) => Promise<boolean>;
   } = {},
 ) {
-  const root = await mkdtemp(join(tmpdir(), 'agentlounge-chat-'));
+  const root = await mkdtemp(join(tmpdir(), 'teamhouse-chat-'));
   const proj = join(root, 'proj');
   await mkdir(proj);
-  const store = new SqliteStore(db ?? join(root, 'agentlounge.db'));
+  const store = new SqliteStore(db ?? join(root, 'teamhouse.db'));
   const sp = fakeSpawner();
   const events: AgentEvent[] = [];
   const manager = new AgentManager({
@@ -60,7 +60,7 @@ export async function setup(
     manager,
     { store, doctor: async () => [{ id: 'claude_installed', ok: true, detail: 'fake' }] },
   );
-  const call = (c: string, i: unknown = {}): Promise<Res> => handlers.get(`agentlounge:${c}`)!(own, i);
+  const call = (c: string, i: unknown = {}): Promise<Res> => handlers.get(`teamhouse:${c}`)!(own, i);
   cleanups.push(async () => {
     await manager.dispose();
     try {
@@ -82,7 +82,7 @@ export async function setup(
     const res = await fetch(url, {
       method: 'POST',
       body: JSON.stringify(payload),
-      headers: { 'x-agentlounge-token': token },
+      headers: { 'x-teamhouse-token': token },
     });
     return (await res.json()) as unknown;
   };
@@ -136,4 +136,4 @@ export async function idle(t: Awaited<ReturnType<typeof setup>>, pty: FakePty, i
   await t.hook(pty, id, 'Stop');
   await wait(FAST.readySettleMs + 10);
 }
-export const nudges = (pty: FakePty): string[] => pty.written.filter((w) => w.startsWith('[AgentLounge]'));
+export const nudges = (pty: FakePty): string[] => pty.written.filter((w) => w.startsWith('[TeamHouse]'));

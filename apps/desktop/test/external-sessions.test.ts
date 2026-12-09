@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { agentEvent, guestSession, type AgentEvent, type GuestSession } from '@agentlounge/shared';
+import { agentEvent, guestSession, type AgentEvent, type GuestSession } from '@teamhouse/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PEEK_BYTES, claudeProjectsDir, cwdFromLines, scanExternalSessions } from '../src/main/external/scan.js';
 import { ExternalSessions } from '../src/main/external/watch.js';
@@ -21,7 +21,7 @@ const none = (): boolean => false;
 
 let root = '';
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'agentlounge-guests-'));
+  root = await mkdtemp(join(tmpdir(), 'teamhouse-guests-'));
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -65,7 +65,7 @@ describe('scanExternalSessions', () => {
     expect(await scanExternalSessions({ root: join(root, 'nope'), now: NOW, isOwn: none })).toEqual([]);
   });
 
-  it('leaves out every session AgentLounge started: live, saved and ended', async () => {
+  it('leaves out every session TeamHouse started: live, saved and ended', async () => {
     const t = await setup();
     const live = (await t.call('agent.spawn', { projectPath: t.proj })).data as { id: string };
     const ended = uuid(8);

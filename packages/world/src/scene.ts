@@ -1,5 +1,5 @@
 // Scene state: who is in the office, where, and whether they are walking in or out. Pure; no canvas.
-import type { AgentSession } from '@agentlounge/shared';
+import type { AgentSession } from '@teamhouse/shared';
 import { isGone } from './behavior.js';
 import { assignSlots } from './layout.js';
 

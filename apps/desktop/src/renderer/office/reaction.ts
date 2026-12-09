@@ -1,5 +1,5 @@
 // What the office shows when a worker's status changes. Pure: the status is the only input.
-import type { AgentStatus } from '@agentlounge/shared';
+import type { AgentStatus } from '@teamhouse/shared';
 
 const WORKING: ReadonlySet<AgentStatus> = new Set(['thinking', 'typing', 'reading', 'running']);
 

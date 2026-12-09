@@ -1,4 +1,4 @@
-import type { AgentEvent } from '@agentlounge/shared';
+import type { AgentEvent } from '@teamhouse/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPanels } from '../src/renderer/panels/panels';
 import { DICTS, setLocale } from '../src/renderer/i18n';

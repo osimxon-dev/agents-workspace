@@ -23,7 +23,7 @@ export interface TimelineFormatters {
   nameOf: (id: string) => string;
   userLabel: string;
   systemLabel: string;
-  /** Shown for a task nobody has taken yet (not the same as AgentLounge itself). */
+  /** Shown for a task nobody has taken yet (not the same as TeamHouse itself). */
   unassignedLabel: string;
   translate: (key: string, vars?: Record<string, string | number>) => string;
 }

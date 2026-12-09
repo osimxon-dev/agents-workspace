@@ -1,5 +1,5 @@
 {
-  "name": "@agentlounge/desktop",
+  "name": "@teamhouse/desktop",
   "license": "MIT",
   "version": "0.1.0",
   "private": true,
@@ -8,7 +8,7 @@
     "name": "osimxon-dev"
   },
   "homepage": "https://github.com/osimxon-dev/agents-workspace",
-  "desktopName": "agentlounge.desktop",
+  "desktopName": "teamhouse.desktop",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -26,9 +26,9 @@
     "icons": "node scripts/make-icons.mjs"
   },
   "devDependencies": {
-    "@agentlounge/shared": "workspace:*",
-    "@agentlounge/tokens": "workspace:*",
-    "@agentlounge/worker": "workspace:*",
+    "@teamhouse/shared": "workspace:*",
+    "@teamhouse/tokens": "workspace:*",
+    "@teamhouse/worker": "workspace:*",
     "@types/node": "^22.20.7",
     "electron": "45.5.0",
     "electron-builder": "26.18.0",
@@ -39,14 +39,14 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@agentlounge/world": "workspace:*",
+    "@teamhouse/world": "workspace:*",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
     "node-pty": "1.1.0"
   },
   "build": {
-    "appId": "dev.agentlounge.desktop",
-    "productName": "AgentLounge",
+    "appId": "dev.teamhouse.desktop",
+    "productName": "TeamHouse",
     "artifactName": "${productName}-${version}-${arch}.${ext}",
     "directories": {
       "output": "dist"
@@ -68,7 +68,7 @@
       "target": [
         "AppImage"
       ],
-      "executableName": "agentlounge",
+      "executableName": "teamhouse",
       "category": "Development",
       "icon": "resources/icons",
       "syncDesktopName": true

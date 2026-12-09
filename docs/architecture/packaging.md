@@ -1,17 +1,17 @@
 # Qadoqlash va tarqatish (Packaging)
 
-Hozirgi bosqichda AgentLounge faqat **Linux x86_64 AppImage** sifatida yig'iladi (`apps/desktop/package.json`). Windows va macOS paketlari hali sozlanmagan va sinalmagan.
+Hozirgi bosqichda TeamHouse faqat **Linux x86_64 AppImage** sifatida yig'iladi (`apps/desktop/package.json`). Windows va macOS paketlari hali sozlanmagan va sinalmagan.
 
 ## 1. Yig'ish zanjiri (`electron-vite` + `electron-builder`)
 
-1. `pnpm --filter @agentlounge/desktop run build` (`electron-vite build`) main, preload va renderer manbalarini `apps/desktop/out/` papkasiga yig'adi:
-   - `out/main/index.js` (CommonJS, `@agentlounge/worker` dan `allocate` va `plan` ichiga bundle qilinadi);
+1. `pnpm --filter @teamhouse/desktop run build` (`electron-vite build`) main, preload va renderer manbalarini `apps/desktop/out/` papkasiga yig'adi:
+   - `out/main/index.js` (CommonJS, `@teamhouse/worker` dan `allocate` va `plan` ichiga bundle qilinadi);
    - `out/preload/index.js` (CommonJS, sandboxed preload);
    - `out/renderer/` (Vite bilan yig'ilgan statik HTML/JS/CSS).
-2. `electron-builder --linux AppImage --publish never` (`dist:linux`) `apps/desktop/dist/AgentLounge-<version>-x86_64.AppImage` faylini yaratadi.
-   - `appId`: `dev.agentlounge.desktop`
-   - `productName`: `AgentLounge`
-   - `executableName`: `agentlounge`
+2. `electron-builder --linux AppImage --publish never` (`dist:linux`) `apps/desktop/dist/TeamHouse-<version>-x86_64.AppImage` faylini yaratadi.
+   - `appId`: `dev.teamhouse.desktop`
+   - `productName`: `TeamHouse`
+   - `executableName`: `teamhouse`
    - `artifactName`: `${productName}-${version}-${arch}.${ext}`
 
 ## 2. `asarUnpack` tarkibi

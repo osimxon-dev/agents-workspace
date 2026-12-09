@@ -88,7 +88,7 @@ export async function runDoctor(d: DoctorDeps): Promise<DoctorCheck[]> {
           ok: false,
           detail: corepack.ok
             ? 'pnpm is not on PATH, but corepack is: run `corepack enable`. Only needed for development.'
-            : 'pnpm was not found. Only needed to build AgentLounge from source.',
+            : 'pnpm was not found. Only needed to build TeamHouse from source.',
         },
   );
 
@@ -121,7 +121,7 @@ export async function runDoctor(d: DoctorDeps): Promise<DoctorCheck[]> {
       : {
           id: 'global_hooks',
           ok: false,
-          detail: `Your global Claude settings (~/.claude/settings.json) define hooks for ${kinds} event type(s). Claude runs them inside every AgentLounge worker too, next to AgentLounge's own. What this can do: a hook that blocks or delays a tool (for example the first file write or shell command) makes a worker slower, its character may show extra typing/running steps, and a task can take longer or need a retry. AgentLounge still works and never changes or removes your hooks. What you can do: nothing, if your workers feel fine; or look through that file and pause the hooks that block tools while you use AgentLounge. (Only the number of event types was read, never their content.)`,
+          detail: `Your global Claude settings (~/.claude/settings.json) define hooks for ${kinds} event type(s). Claude runs them inside every TeamHouse worker too, next to TeamHouse's own. What this can do: a hook that blocks or delays a tool (for example the first file write or shell command) makes a worker slower, its character may show extra typing/running steps, and a task can take longer or need a retry. TeamHouse still works and never changes or removes your hooks. What you can do: nothing, if your workers feel fine; or look through that file and pause the hooks that block tools while you use TeamHouse. (Only the number of event types was read, never their content.)`,
         },
   );
   return out;

@@ -1,6 +1,6 @@
 // The small card that opens when a worker is clicked: name, state, and buttons that go to their terminal or the chat.
 // Also the hover label. Minimal dark card, one amber button, no nesting.
-import type { AgentSession } from '@agentlounge/shared';
+import type { AgentSession } from '@teamhouse/shared';
 import { statusLabel, t } from '../i18n';
 
 export interface CardHandlers {

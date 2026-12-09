@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PlanInfo } from '@agentlounge/shared';
+import type { PlanInfo } from '@teamhouse/shared';
 import {
   mergeMessages,
   planCanApprove,

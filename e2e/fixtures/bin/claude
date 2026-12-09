@@ -2,9 +2,9 @@
 # Fake `claude` for the e2e tests. The tests put this folder first on PATH, so the app finds this script instead of
 # the real Claude Code. It never runs the real one and never touches the network.
 # It answers only the two questions the app's first-open check asks (doctor.ts): the version and the login state.
-# Every call is appended to $AGENTLOUNGE_E2E_CLAUDE_LOG (one line of arguments) so a test can see what the app ran.
-if [ -n "$AGENTLOUNGE_E2E_CLAUDE_LOG" ]; then
-  printf '%s\n' "$*" >> "$AGENTLOUNGE_E2E_CLAUDE_LOG"
+# Every call is appended to $TEAMHOUSE_E2E_CLAUDE_LOG (one line of arguments) so a test can see what the app ran.
+if [ -n "$TEAMHOUSE_E2E_CLAUDE_LOG" ]; then
+  printf '%s\n' "$*" >> "$TEAMHOUSE_E2E_CLAUDE_LOG"
 fi
 case "$*" in
   "--version")

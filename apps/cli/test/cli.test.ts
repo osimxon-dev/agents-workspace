@@ -21,7 +21,7 @@ describe('app not running', () => {
   for (const argv of [['list'], ['status'], ['add', '/x'], ['send', 'a', 'hi']]) {
     it(`${argv[0]} without cli.json exits 3 with a clear message`, async () => {
       expect(await run(...argv)).toBe(3);
-      expect(rig.err.join('\n')).toContain('AgentLounge is not running. Start it: agentlounge open');
+      expect(rig.err.join('\n')).toContain('TeamHouse is not running. Start it: teamhouse open');
     });
   }
   it('a leftover cli.json of a dead process exits 3', async () => {
@@ -37,16 +37,16 @@ describe('app not running', () => {
     await rig.writeControl({ port: 'x' });
     expect(await run('list')).toBe(3);
   });
-  it('never touches the real home: the profile folder comes from AGENTLOUNGE_USER_DATA', () => {
+  it('never touches the real home: the profile folder comes from TEAMHOUSE_USER_DATA', () => {
     expect(userDataDir(rig.env)).toBe(`${rig.dir}/data`);
-    expect(userDataDir({ env: {}, platform: 'linux', home: '/h' })).toBe('/h/.config/@agentlounge/desktop');
+    expect(userDataDir({ env: {}, platform: 'linux', home: '/h' })).toBe('/h/.config/@teamhouse/desktop');
     expect(userDataDir({ env: { XDG_CONFIG_HOME: '/x' }, platform: 'linux', home: '/h' })).toBe(
-      '/x/@agentlounge/desktop',
+      '/x/@teamhouse/desktop',
     );
     expect(userDataDir({ env: {}, platform: 'darwin', home: '/h' })).toBe(
-      '/h/Library/Application Support/@agentlounge/desktop',
+      '/h/Library/Application Support/@teamhouse/desktop',
     );
-    expect(userDataDir({ env: { APPDATA: '/a' }, platform: 'win32', home: '/h' })).toBe('/a/@agentlounge/desktop');
+    expect(userDataDir({ env: { APPDATA: '/a' }, platform: 'win32', home: '/h' })).toBe('/a/@teamhouse/desktop');
   });
 });
 
@@ -78,7 +78,7 @@ describe('list', () => {
     await rig.writeControl();
     rig.setHandler((_r, _b, res) => json(res, 200, { agents: [] }));
     expect(await run('list')).toBe(0);
-    expect(rig.out).toEqual(['No workers. Add one: agentlounge add <folder>']);
+    expect(rig.out).toEqual(['No workers. Add one: teamhouse add <folder>']);
   });
   it('prints a table, shortens the home folder and sends the bearer token', async () => {
     await rig.writeControl();
@@ -108,7 +108,7 @@ describe('list', () => {
     await rig.writeControl();
     rig.setHandler((_r, _b, res) => json(res, 401, { error: { code: 'unauthorized', message: 'x' } }));
     expect(await run('list')).toBe(1);
-    expect(rig.err[0]).toContain('Restart AgentLounge');
+    expect(rig.err[0]).toContain('Restart TeamHouse');
   });
 });
 
@@ -231,7 +231,7 @@ describe('status', () => {
     rig.setHandler((_r, _b, res) => json(res, 200, info));
     expect(await run('status')).toBe(0);
     expect(rig.out).toEqual([
-      'AgentLounge 0.1.0 (pid 48213), up 2h 14m',
+      'TeamHouse 0.1.0 (pid 48213), up 2h 14m',
       'Workers: 3 total, 2 running (1 working, 1 idle)',
       'Waiting for your answer in the app: 1 permission request',
     ]);
@@ -264,32 +264,32 @@ describe('open', () => {
   });
   it('without the app installed exits 1', async () => {
     expect(await run('open')).toBe(1);
-    expect(rig.err[0]).toContain('AgentLounge app not found');
+    expect(rig.err[0]).toContain('TeamHouse app not found');
     expect(rig.launched).toHaveLength(0);
   });
-  it('starts the program named by AGENTLOUNGE_APP, detached', async () => {
-    rig.env.env['AGENTLOUNGE_APP'] = '/fake/agentlounge';
-    rig.env.exists = (p) => p === '/fake/agentlounge';
+  it('starts the program named by TEAMHOUSE_APP, detached', async () => {
+    rig.env.env['TEAMHOUSE_APP'] = '/fake/teamhouse';
+    rig.env.exists = (p) => p === '/fake/teamhouse';
     expect(await run('open')).toBe(0);
-    expect(rig.launched).toEqual([{ command: '/fake/agentlounge', args: [] }]);
-    expect(rig.out[0]).toBe('Started AgentLounge (pid 4242).');
+    expect(rig.launched).toEqual([{ command: '/fake/teamhouse', args: [] }]);
+    expect(rig.out[0]).toBe('Started TeamHouse (pid 4242).');
   });
-  it('AGENTLOUNGE_APP pointing at nothing exits 1', async () => {
-    rig.env.env['AGENTLOUNGE_APP'] = '/fake/missing';
+  it('TEAMHOUSE_APP pointing at nothing exits 1', async () => {
+    rig.env.env['TEAMHOUSE_APP'] = '/fake/missing';
     expect(await run('open')).toBe(1);
     expect(rig.launched).toHaveLength(0);
   });
   it('finds an AppImage in ~/Applications on Linux', async () => {
-    const appImage = `${rig.env.home}/Applications/AgentLounge-0.1.0-x86_64.AppImage`;
-    rig.env.listDir = () => ['notes.txt', 'AgentLounge-0.1.0-x86_64.AppImage'];
+    const appImage = `${rig.env.home}/Applications/TeamHouse-0.1.0-x86_64.AppImage`;
+    rig.env.listDir = () => ['notes.txt', 'TeamHouse-0.1.0-x86_64.AppImage'];
     rig.env.exists = (p) => p === appImage;
     expect(await run('open')).toBe(0);
     expect(rig.launched[0]?.command).toBe(appImage);
   });
   it('uses `open -a` for a macOS bundle', async () => {
     rig.env.platform = 'darwin';
-    rig.env.exists = (p) => p === '/Applications/AgentLounge.app';
+    rig.env.exists = (p) => p === '/Applications/TeamHouse.app';
     expect(await run('open')).toBe(0);
-    expect(rig.launched).toEqual([{ command: 'open', args: ['-a', '/Applications/AgentLounge.app'] }]);
+    expect(rig.launched).toEqual([{ command: 'open', args: ['-a', '/Applications/TeamHouse.app'] }]);
   });
 });

@@ -14,7 +14,7 @@ import type { Plugin } from 'vite';
  */
 function devCsp(): Plugin {
   return {
-    name: 'agentlounge-dev-csp',
+    name: 'teamhouse-dev-csp',
     apply: 'serve',
     transformIndexHtml: {
       order: 'post',
@@ -26,7 +26,7 @@ function devCsp(): Plugin {
 }
 
 /**
- * Prototype art (free packs kept OUT of git, in packages/assets/prototype or $AGENTLOUNGE_PROTO_DIR).
+ * Prototype art (free packs kept OUT of git, in packages/assets/prototype or $TEAMHOUSE_PROTO_DIR).
  * The renderer asks for `./proto/<name>.png`. Only this whitelist is ever served or copied (never the .rar archives),
  * with spaces removed from the names. Files that are missing are simply absent; the renderer then draws the code-drawn art.
  */
@@ -44,13 +44,13 @@ const PROTO: Record<string, string> = {
 function protoAssets(): Plugin {
   const dir = (): string =>
     resolve(
-      process.env['AGENTLOUNGE_PROTO_DIR'] ??
+      process.env['TEAMHOUSE_PROTO_DIR'] ??
         process.env['OLAM_PROTO_DIR'] ??
         join(process.cwd(), '../../packages/assets/prototype'),
     );
   let outDir = '';
   return {
-    name: 'agentlounge-proto-assets',
+    name: 'teamhouse-proto-assets',
     configResolved(cfg) {
       outDir = resolve(cfg.root, cfg.build.outDir);
     },
@@ -77,7 +77,7 @@ function protoAssets(): Plugin {
         copyFileSync(src, join(outDir, 'proto', name));
         n++;
       }
-      console.log(`agentlounge-proto-assets: copied ${n}/${Object.keys(PROTO).length} prototype images`);
+      console.log(`teamhouse-proto-assets: copied ${n}/${Object.keys(PROTO).length} prototype images`);
     },
   };
 }

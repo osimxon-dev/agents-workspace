@@ -1,8 +1,8 @@
 /* Room mockup. Everything shown is derived from one `view` object, so the office,
    the bot row, the chat and the plan card can never disagree. */
 (() => {
-  const { q, pick, t, esc, translate, href, banner, applyState, toolbar } = window.AgentLounge;
-  const Office = window.AgentLoungeOffice;
+  const { q, pick, t, esc, translate, href, banner, applyState, toolbar } = window.TeamHouse;
+  const Office = window.TeamHouseOffice;
   const $ = (id) => document.getElementById(id);
 
   const STEPS = ['new', 'planning', 'approval', 'running', 'reviewing', 'review', 'summarizing', 'done', 'cancelled', 'failed', 'long'];

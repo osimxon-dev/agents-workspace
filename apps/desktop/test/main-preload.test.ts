@@ -1,7 +1,7 @@
-// Preload bridge: the renderer can reach only the commands in the shared contract, on the `agentlounge:` channels,
+// Preload bridge: the renderer can reach only the commands in the shared contract, on the `teamhouse:` channels,
 // and its event listener can be removed. electron is replaced by a recorder (no Electron runtime in vitest).
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AGENT_EVENT_CHANNEL, agentCommands, type AgentEvent, type AgentsBridge } from '@agentlounge/shared';
+import { AGENT_EVENT_CHANNEL, agentCommands, type AgentEvent, type AgentsBridge } from '@teamhouse/shared';
 
 const rec = vi.hoisted(() => ({
   exposed: new Map<string, unknown>(),
@@ -33,7 +33,7 @@ vi.mock('electron', () => ({
 let agents: AgentsBridge;
 beforeAll(async () => {
   await import('../src/preload/index.js');
-  agents = (rec.exposed.get('agentlounge') as { agents: AgentsBridge }).agents;
+  agents = (rec.exposed.get('teamhouse') as { agents: AgentsBridge }).agents;
 });
 beforeEach(() => {
   rec.invoked.length = 0;
@@ -46,19 +46,19 @@ const emit = (event: AgentEvent): void => {
 };
 
 describe('preload bridge', () => {
-  it('exposes exactly one key, `agentlounge`, holding only `agents` with invoke and onEvent', () => {
-    expect([...rec.exposed.keys()]).toEqual(['agentlounge']);
-    const api = rec.exposed.get('agentlounge') as Record<string, unknown>;
+  it('exposes exactly one key, `teamhouse`, holding only `agents` with invoke and onEvent', () => {
+    expect([...rec.exposed.keys()]).toEqual(['teamhouse']);
+    const api = rec.exposed.get('teamhouse') as Record<string, unknown>;
     expect(Object.keys(api)).toEqual(['agents']);
     expect(Object.keys(api['agents'] as object).sort()).toEqual(['invoke', 'onEvent']);
   });
 
-  it('every contract command goes to `agentlounge:<command>` with the input unchanged', async () => {
+  it('every contract command goes to `teamhouse:<command>` with the input unchanged', async () => {
     for (const name of Object.keys(agentCommands)) {
       const res = await invoke(name, { probe: name });
-      expect(res).toEqual({ ok: true, data: { channel: `agentlounge:${name}` } });
+      expect(res).toEqual({ ok: true, data: { channel: `teamhouse:${name}` } });
     }
-    expect(rec.invoked).toEqual(Object.keys(agentCommands).map((n) => [`agentlounge:${n}`, { probe: n }]));
+    expect(rec.invoked).toEqual(Object.keys(agentCommands).map((n) => [`teamhouse:${n}`, { probe: n }]));
   });
 
   it('an unknown command is refused in the preload and never reaches ipcRenderer', async () => {
@@ -72,7 +72,7 @@ describe('preload bridge', () => {
       'agent.spawn ', // trailing space
       'AGENT.SPAWN',
       '../agent.spawn',
-      'agentlounge:agent.spawn', // already prefixed
+      'teamhouse:agent.spawn', // already prefixed
       '',
     ]) {
       const res = await invoke(bad, {});

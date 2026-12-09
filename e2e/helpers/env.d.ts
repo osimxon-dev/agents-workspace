@@ -1,9 +1,9 @@
-// The preload bridge, typed from the shared contract (type only: nothing from @agentlounge/shared runs in the tests).
-import type { AgentsBridge } from '@agentlounge/shared';
+// The preload bridge, typed from the shared contract (type only: nothing from @teamhouse/shared runs in the tests).
+import type { AgentsBridge } from '@teamhouse/shared';
 
 declare global {
   interface Window {
-    agentlounge?: { agents: AgentsBridge };
+    teamhouse?: { agents: AgentsBridge };
   }
 }
 export {};

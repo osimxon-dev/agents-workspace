@@ -110,7 +110,7 @@ describe('doctor: pnpm, probes', () => {
     const { 'pnpm --version': _p, ...rest } = base;
     const c = byId(await runDoctor(deps(rest))).get('pnpm_installed')!;
     expect(c.ok).toBe(false);
-    expect(c.detail).toBe('pnpm was not found. Only needed to build AgentLounge from source.');
+    expect(c.detail).toBe('pnpm was not found. Only needed to build TeamHouse from source.');
   });
 
   it('a probe that rejects counts as failed, and the remaining checks still run in order', async () => {
@@ -172,7 +172,7 @@ describe('realExec (running node itself, never claude)', () => {
   });
 
   it('a missing program, a non-zero exit and a timeout are all ok:false, never a throw', async () => {
-    expect((await realExec('/nonexistent/agentlounge-no-such-binary', [], 2000)).ok).toBe(false);
+    expect((await realExec('/nonexistent/teamhouse-no-such-binary', [], 2000)).ok).toBe(false);
     expect((await realExec(process.execPath, ['-e', 'process.exit(3)'], 2000)).ok).toBe(false);
     const t0 = Date.now();
     expect((await realExec(process.execPath, ['-e', 'setTimeout(()=>{}, 10000)'], 200)).ok).toBe(false);

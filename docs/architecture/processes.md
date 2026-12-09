@@ -1,12 +1,12 @@
 # Jarayonlar va ishga tushirish modeli
 
-AgentLounge bir nechta izolyatsiyalangan jarayondan iborat. Har bir jarayon faqat o'ziga kerakli huquqlarga ega va boshqa jarayonlar bilan aniq belgilangan interfeys orqali gaplashadi.
+TeamHouse bir nechta izolyatsiyalangan jarayondan iborat. Har bir jarayon faqat o'ziga kerakli huquqlarga ega va boshqa jarayonlar bilan aniq belgilangan interfeys orqali gaplashadi.
 
 ## Jarayonlar xaritasi
 
 | Jarayon            | Qayerda ishlaydi                      | Kim ishga tushiradi                      | Vazifasi                                                                    |
 | ------------------ | ------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
-| **Electron Main**  | Node.js (Electron)                    | Foydalanuvchi (`agentlounge` / AppImage) | Oyna, `AgentManager`, SQLite, hook/team HTTP serverlari, `node-pty`, doctor |
+| **Electron Main**  | Node.js (Electron)                    | Foydalanuvchi (`teamhouse` / AppImage)   | Oyna, `AgentManager`, SQLite, hook/team HTTP serverlari, `node-pty`, doctor |
 | **Renderer**       | Chromium (sandbox)                    | Electron Main (`BrowserWindow`)          | UI: ofis (`canvas`), chat, xterm.js, panellar. Node API yo'q                |
 | **Preload**        | Izolyatsiyalangan preload (CommonJS)  | Electron Main (`webPreferences.preload`) | `contextBridge` orqali oq ro'yxatdagi IPC buyruqlari va hodisalarini berish |
 | **`claude` CLI**   | PTY ichida alohida OS jarayoni        | Main (`AgentManager` → `node-pty`)       | Haqiqiy Claude Code sessiyasi (ishchi)                                      |
@@ -17,12 +17,12 @@ AgentLounge bir nechta izolyatsiyalangan jarayondan iborat. Har bir jarayon faqa
 
 Ilova ishga tushganda:
 
-1. `applyLegacyEnv(process.env)` eski `OLAM_*` muhit o'zgaruvchilarini `AGENTLOUNGE_*` ga ko'chiradi (`AGENTLOUNGE_*` ustun).
-2. `ready` hodisasidan oldin `migrateUserData(...)` eski `@olam/desktop` / `Olam` profil papkasidan ma'lumotlarni yangi `<userData>` papkasiga nusxalaydi (agar yangi baza hali yo'q bo'lsa).
+1. `applyLegacyEnv(process.env)` eski `AGENTLOUNGE_*` va `OLAM_*` muhit o'zgaruvchilarini `TEAMHOUSE_*` ga ko'chiradi (`TEAMHOUSE_*` ustun).
+2. `ready` hodisasidan oldin `migrateUserData(...)` eski `@agentlounge/desktop` (yoki `@olam/desktop` / `Olam`) profil papkasidan ma'lumotlarni yangi `<userData>` papkasiga nusxalaydi (agar yangi baza hali yo'q bo'lsa).
 3. `app.whenReady()` da:
    - ruxsat so'rovlarini (`camera`, `mic`, `notifications` va h.k.) rad etuvchi handler qo'yiladi;
    - imlo tekshiruvi (`setSpellCheckerEnabled(false)` va `setSpellCheckerLanguages([])`) o'chiriladi;
-   - `createLogger` (`logs/agentlounge.log`) va `SqliteStore` (`agentlounge.db`) ochiladi;
+   - `createLogger` (`logs/teamhouse.log`) va `SqliteStore` (`teamhouse.db`) ochiladi;
    - `AgentManager.start()` hook va jamoa HTTP serverlarini (`127.0.0.1`, tasodifiy port) ko'taradi;
    - `registerAgentIpc(...)` oyna ochilishidan oldin barcha IPC kanallarini ro'yxatdan o'tkazadi;
    - `BrowserWindow` yaratiladi va `did-finish-load` da boshlang'ich `agents.snapshot`, faol reja (`plan.updated`), javobsiz ruxsatlar (`permission.requested`) hamda `doctor.result` yuboriladi.
@@ -32,7 +32,7 @@ Ilova ishga tushganda:
 
 - `BrowserWindow` `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` bilan ochiladi.
 - `apps/desktop/package.json` da `"type": "module"` atayin yo'q, shuning uchun `electron-vite` preload'ni CommonJS formatida chiqaradi (sandbox talabi).
-- Preload faqat `window.agentlounge.agents` (`invoke`, `onEvent`) obyektini beradi; renderer fayl tizimi yoki jarayonlarga to'g'ridan-to'g'ri kira olmaydi.
+- Preload faqat `window.teamhouse.agents` (`invoke`, `onEvent`) obyektini beradi; renderer fayl tizimi yoki jarayonlarga to'g'ridan-to'g'ri kira olmaydi.
 - Yangi oyna ochish (`setWindowOpenHandler`), navigatsiya (`will-navigate`) va `webview` (`will-attach-webview`) bloklangan.
 
 ## 3. `node-pty` va `ptyhost` qarori evolyutsiyasi

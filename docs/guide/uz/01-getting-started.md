@@ -1,6 +1,6 @@
 # 01. Boshlash va o'rnatish
 
-AgentLounge — bir nechta haqiqiy Claude Code (`claude`) ishchisini bitta ofis oynasida boshqaradigan ish stoli ilovasi.
+TeamHouse — bir nechta haqiqiy Claude Code (`claude`) ishchisini bitta ofis oynasida boshqaradigan ish stoli ilovasi.
 
 > **Holat:** alfa. Hozircha faqat **Linux x86_64 AppImage** yig'iladi. Windows va macOS paketlari hali yig'ilmagan va sinalmagan.
 
@@ -10,24 +10,24 @@ AgentLounge — bir nechta haqiqiy Claude Code (`claude`) ishchisini bitta ofis 
 2. **Claude Code akkauntiga kirilgan** (`claude auth status` chiqishida `"loggedIn": true`).
 3. **Linux x86_64**, taxminan 130 MB bo'sh joy.
 
-AgentLounge Claude hisobi yoki API kalit bermaydi: ishchilar sizning kompyuteringizdagi rasmiy `claude` CLI orqali ishlaydi.
+TeamHouse Claude hisobi yoki API kalit bermaydi: ishchilar sizning kompyuteringizdagi rasmiy `claude` CLI orqali ishlaydi.
 
 ## O'rnatish (Linux AppImage)
 
-1. Relizlar sahifasidan `AgentLounge-0.1.0-x86_64.AppImage` va `SHA256SUMS` fayllarini yuklab oling (boshqa versiyada raqam boshqacha bo'ladi).
+1. Relizlar sahifasidan `TeamHouse-0.1.0-x86_64.AppImage` va `SHA256SUMS` fayllarini yuklab oling (boshqa versiyada raqam boshqacha bo'ladi).
 2. Ikkala faylni bitta papkaga qo'yib, nazorat yig'indisini tekshiring:
    ```bash
    sha256sum -c SHA256SUMS
    ```
-   Natija `AgentLounge-0.1.0-x86_64.AppImage: OK` bo'lishi kerak.
+   Natija `TeamHouse-0.1.0-x86_64.AppImage: OK` bo'lishi kerak.
 3. Ishga tushirish ruxsatini bering va oching:
    ```bash
-   chmod +x AgentLounge-0.1.0-x86_64.AppImage
-   ./AgentLounge-0.1.0-x86_64.AppImage
+   chmod +x TeamHouse-0.1.0-x86_64.AppImage
+   ./TeamHouse-0.1.0-x86_64.AppImage
    ```
    Agar `libfuse.so.2` yo'qligi haqida xato chiqsa:
    ```bash
-   ./AgentLounge-0.1.0-x86_64.AppImage --appimage-extract-and-run
+   ./TeamHouse-0.1.0-x86_64.AppImage --appimage-extract-and-run
    ```
 
 ## Birinchi ochilish ekrani ("Xush kelibsiz")
@@ -44,7 +44,7 @@ Qolgan tekshiruvlarda (`hooks`, `node-pty`) muammo bo'lsa, **Tekshiruvni ochish*
 
 Menyu (**⋯**) → **Maʼlumot** bo'limida qisqa eslatma bor:
 
-- AgentLounge o'zi hech qayerga ma'lumot yubormaydi (telemetriya, avto-yangilanish va imlo lug'ati yuklash o'chirilgan).
+- TeamHouse o'zi hech qayerga ma'lumot yubormaydi (telemetriya, avto-yangilanish va imlo lug'ati yuklash o'chirilgan).
 - Ishchilar rasmiy Claude Code orqali ishlagani uchun so'rovlar, chat va o'qilgan fayllar Anthropic'ga boradi.
-- Baza va jurnallar faqat shu kompyuterda saqlanadi: `~/.config/@agentlounge/desktop/` (`agentlounge.db`, `logs/agentlounge.log`).
-- Ilova ilgari **Olam** deb atalgan; eski `~/.config/@olam/desktop/` profili birinchi ochilishda avtomatik nusxalanadi (asl papka saqlanib qoladi).
+- Baza va jurnallar faqat shu kompyuterda saqlanadi: `~/.config/@teamhouse/desktop/` (`teamhouse.db`, `logs/teamhouse.log`).
+- Ilova ilgari **AgentLounge** (undan oldin **Olam**) deb atalgan; eski `~/.config/@agentlounge/desktop/` (yoki `@olam/desktop/`) profili birinchi ochilishda avtomatik nusxalanadi (asl papka saqlanib qoladi).

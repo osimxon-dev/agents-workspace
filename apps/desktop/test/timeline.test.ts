@@ -23,7 +23,7 @@ const translations: Record<string, string> = {
 const fmt: TimelineFormatters = {
   nameOf: (id) => names[id] ?? id,
   userLabel: 'Siz',
-  systemLabel: 'AgentLounge',
+  systemLabel: 'TeamHouse',
   unassignedLabel: 'Tayinlanmagan',
   translate: (key, vars) => {
     let s = translations[key] ?? key;
@@ -95,7 +95,7 @@ describe('timelineModel', () => {
     expect(perm).toMatchObject({ kind: 'permission', workerId: 'a1', workerName: 'Ali', text: 'Bash: pnpm test' });
   });
 
-  it('labels a task nobody has taken as unassigned, not as AgentLounge', () => {
+  it('labels a task nobody has taken as unassigned, not as TeamHouse', () => {
     const row = eventToTimelineRow(
       {
         v: 1,
@@ -236,6 +236,6 @@ describe('timelineModel', () => {
       },
       fmt,
     );
-    expect(row).toMatchObject({ workerId: 'system', workerName: 'AgentLounge', text: 'Vazifa Ali ga berildi' });
+    expect(row).toMatchObject({ workerId: 'system', workerName: 'TeamHouse', text: 'Vazifa Ali ga berildi' });
   });
 });

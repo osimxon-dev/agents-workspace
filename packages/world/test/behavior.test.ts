@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentStatus, type AgentStatus } from '@agentlounge/shared';
+import { agentStatus, type AgentStatus } from '@teamhouse/shared';
 import { behaviorFor, isGone, monitorOn, summarize } from '../src/behavior.js';
 
 describe('behaviorFor', () => {

@@ -1,6 +1,6 @@
 // One dialog, three views: permissions, changes, system check. Everything the user decides here lives in one place, not in the chat.
 // This file is the shell (which view is open, the dialog itself); each view keeps its own state in its own file.
-import type { AgentEvent } from '@agentlounge/shared';
+import type { AgentEvent } from '@teamhouse/shared';
 import type { Bridge } from '../ipc/bridge';
 import type { AgentStore } from '../state/store';
 import { t } from '../i18n';

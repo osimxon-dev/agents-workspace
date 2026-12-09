@@ -1,10 +1,10 @@
-// Terminal `claude` sessions (started outside AgentLounge), found through their transcript files in ~/.claude/projects.
+// Terminal `claude` sessions (started outside TeamHouse), found through their transcript files in ~/.claude/projects.
 // Read-only and stateless: every input is a parameter. Only metadata leaves this file (id, folder name, folder path, time
 // of the last write). The only field ever read from a transcript is the top-level `cwd`; no message, tool result or title
 // (Claude makes titles from the conversation) is kept or returned.
 import { open, lstat, readdir } from 'node:fs/promises';
 import { basename, isAbsolute, join } from 'node:path';
-import { guestSession, type GuestSession } from '@agentlounge/shared';
+import { guestSession, type GuestSession } from '@teamhouse/shared';
 
 /** A session counts as active when its transcript was written this recently. */
 export const ACTIVE_WINDOW_MS = 10 * 60_000;
@@ -18,7 +18,7 @@ export interface ScanOptions {
   root: string;
   /** Clock in ms. */
   now: number;
-  /** True for a session AgentLounge started itself (live or saved, ended ones too): never shown as a guest. */
+  /** True for a session TeamHouse started itself (live or saved, ended ones too): never shown as a guest. */
   isOwn: (id: string) => boolean;
   activeMs?: number;
   max?: number;
@@ -107,7 +107,7 @@ async function transcriptsIn(root: string, folder: string): Promise<Found[]> {
 }
 
 /**
- * Terminal sessions active in the last `activeMs`, newest first, at most `max`. Sessions AgentLounge owns are left out
+ * Terminal sessions active in the last `activeMs`, newest first, at most `max`. Sessions TeamHouse owns are left out
  * before any file is opened. Never throws: a missing folder, an unreadable or broken transcript is skipped or falls back.
  */
 export async function scanExternalSessions(o: ScanOptions): Promise<GuestSession[]> {

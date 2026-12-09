@@ -1,5 +1,5 @@
 // Agent list kept in step with main's events. Pure: no DOM, so it is unit tested.
-import type { AgentEvent, AgentSession, GuestSession, LimitWindow } from '@agentlounge/shared';
+import type { AgentEvent, AgentSession, GuestSession, LimitWindow } from '@teamhouse/shared';
 
 export interface PendingPermission {
   requestId: string;

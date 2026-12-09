@@ -24,7 +24,7 @@ export const STATUS_ENDPOINT = 'StatusLine';
 export type Endpoint = HookEvent | typeof STATUS_ENDPOINT;
 /**
  * How long a PermissionRequest hook may wait for the user (seconds). Order matters: our own wait (the manager's
- * `permissionWaitMs`, default 240 s) < curl `-m` < the hook `timeout`, so AgentLounge always answers (or gives up) first.
+ * `permissionWaitMs`, default 240 s) < curl `-m` < the hook `timeout`, so TeamHouse always answers (or gives up) first.
  */
 export const PERMISSION_HOOK_TIMEOUT_S = 260;
 export const PERMISSION_CURL_MAX_S = 250;
@@ -94,7 +94,7 @@ export async function startHookServer(handler: HookHandler): Promise<HookServer>
       )
         return reply(res, 404);
       if (req.headers.host !== `127.0.0.1:${port}`) return reply(res, 403); // DNS-rebinding guard
-      if (!tokenOk(req.headers['x-agentlounge-token'] as string | undefined, token)) return reply(res, 403);
+      if (!tokenOk(req.headers['x-teamhouse-token'] as string | undefined, token)) return reply(res, 403);
       const raw = await readBody(req);
       if (raw === null) return reply(res, 413);
       let payload: HookPayload;
@@ -138,7 +138,7 @@ export async function writeSessionSettings(opts: {
   await mkdir(dir, { recursive: true, mode: 0o700 });
   // The token lives in a header file so it does not show up in `ps` output.
   const headerFile = join(dir, 'hook-header.txt');
-  await writeFile(headerFile, `x-agentlounge-token: ${opts.token}\n`, { mode: 0o600 });
+  await writeFile(headerFile, `x-teamhouse-token: ${opts.token}\n`, { mode: 0o600 });
   const q = (s: string): string => JSON.stringify(s); // double-quoted, escapes safe for sh
   const hooks: Record<string, unknown> = {};
   const curl = (event: Endpoint, max: number): string =>

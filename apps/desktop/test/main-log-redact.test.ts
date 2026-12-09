@@ -11,7 +11,7 @@ const HOOK_TOKEN = Array.from({ length: 48 }, (_, i) => '0123456789abcdef'[i % 1
 
 describe('redact: secrets', () => {
   it('the hook token header as our own hook-header file writes it', () => {
-    expect(redact(`x-agentlounge-token: ${HOOK_TOKEN}`)).toBe('x-agentlounge-token: [hidden]');
+    expect(redact(`x-teamhouse-token: ${HOOK_TOKEN}`)).toBe('x-teamhouse-token: [hidden]');
     expect(redact(`curl failed ${HOOK_TOKEN}`)).toBe('curl failed [hex]');
     expect(redact(`curl failed ${HOOK_TOKEN}`)).not.toContain(HOOK_TOKEN.slice(0, 12));
   });
@@ -86,10 +86,10 @@ describe('redact: paths and length', () => {
 });
 
 describe('createLogger', () => {
-  const tmp = async (): Promise<string> => mkdtemp(join(tmpdir(), 'agentlounge-log-'));
+  const tmp = async (): Promise<string> => mkdtemp(join(tmpdir(), 'teamhouse-log-'));
 
   it('one JSON line per call with ts, level, area and msg; area is cut to 40 characters and masked', async () => {
-    const file = join(await tmp(), 'logs', 'agentlounge.log');
+    const file = join(await tmp(), 'logs', 'teamhouse.log');
     const log = createLogger(file, () => 'T');
     log.info('ab '.repeat(20), 'one');
     log.warn('token=abc', 'two');
@@ -106,7 +106,7 @@ describe('createLogger', () => {
   });
 
   it('a newline in a message cannot start a forged log line', async () => {
-    const file = join(await tmp(), 'agentlounge.log');
+    const file = join(await tmp(), 'teamhouse.log');
     createLogger(file, () => 'T').error('a', 'x\n{"ts":"T","level":"info","area":"fake","msg":"y"}');
     const lines = (await readFile(file, 'utf8')).trim().split('\n');
     expect(lines).toHaveLength(1);
@@ -114,14 +114,14 @@ describe('createLogger', () => {
   });
 
   it('the file is created 0600 (owner only)', async () => {
-    const file = join(await tmp(), 'agentlounge.log');
+    const file = join(await tmp(), 'teamhouse.log');
     createLogger(file).info('a', 'b');
     expect((await stat(file)).mode & 0o777).toBe(0o600);
   });
 
   it('rotation: a file over 1 MB moves to .1 (replacing the old .1) and a fresh file starts', async () => {
     const dir = await tmp();
-    const file = join(dir, 'agentlounge.log');
+    const file = join(dir, 'teamhouse.log');
     await writeFile(`${file}.1`, 'old rotated\n');
     await writeFile(file, 'z'.repeat(1_000_001));
     createLogger(file, () => 'T').info('a', 'after');
@@ -130,7 +130,7 @@ describe('createLogger', () => {
   });
 
   it('a file of exactly 1 MB is not rotated yet', async () => {
-    const file = join(await tmp(), 'agentlounge.log');
+    const file = join(await tmp(), 'teamhouse.log');
     await writeFile(file, 'z'.repeat(1_000_000));
     createLogger(file, () => 'T').info('a', 'b');
     expect(existsSync(`${file}.1`)).toBe(false);

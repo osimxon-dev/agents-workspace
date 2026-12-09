@@ -1,6 +1,6 @@
 // Text view of the office: summary line, and a list that always names every agent and its state (works without the canvas).
-import { summarize } from '@agentlounge/world';
-import type { AgentSession, GuestSession } from '@agentlounge/shared';
+import { summarize } from '@teamhouse/world';
+import type { AgentSession, GuestSession } from '@teamhouse/shared';
 import { STARTUP_PROMPT_TOOL } from '../ipc/startup';
 import { getLocale, statusLabel, summaryText, t } from '../i18n';
 import { guestRow } from './guests';

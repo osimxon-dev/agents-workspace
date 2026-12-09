@@ -1,8 +1,8 @@
-# AgentLounge'ga hissa qo'shish / Contributing to AgentLounge
+# TeamHouse'ga hissa qo'shish / Contributing to TeamHouse
 
 ## O'zbekcha
 
-AgentLounge loyihasiga hissa qo'shishga xush kelibsiz! Quyidagi qoidalar barcha ishtirokchilar va kod agentlari uchun amal qiladi.
+TeamHouse loyihasiga hissa qo'shishga xush kelibsiz! Quyidagi qoidalar barcha ishtirokchilar va kod agentlari uchun amal qiladi.
 
 ### Talablar
 
@@ -51,7 +51,7 @@ pnpm build
 
 ## English
 
-Welcome to contributing to **AgentLounge**! The following guidelines apply to all contributors and coding agents.
+Welcome to contributing to **TeamHouse**! The following guidelines apply to all contributors and coding agents.
 
 ### Prerequisites
 

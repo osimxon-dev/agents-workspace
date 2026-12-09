@@ -1,6 +1,6 @@
 # 05. Ruxsatlar markazi
 
-AgentLounge ishchilarni doim xavfsiz **`default`** ruxsat rejimida ishga tushiradi: `claude` fayl yozish yoki shell buyrug'ini bajarishdan oldin foydalanuvchidan so'raydi (`--dangerously-skip-permissions` va auto-mode hech qachon yoqilmaydi).
+TeamHouse ishchilarni doim xavfsiz **`default`** ruxsat rejimida ishga tushiradi: `claude` fayl yozish yoki shell buyrug'ini bajarishdan oldin foydalanuvchidan so'raydi (`--dangerously-skip-permissions` va auto-mode hech qachon yoqilmaydi).
 
 ## So'rov kelganda nima bo'ladi
 
@@ -13,7 +13,7 @@ AgentLounge ishchilarni doim xavfsiz **`default`** ruxsat rejimida ishga tushira
 
 ## Kutish vaqti (240 soniya)
 
-Agar so'rovga **240 soniya** ichida javob berilmasa, AgentLounge kutishni to'xtatadi:
+Agar so'rovga **240 soniya** ichida javob berilmasa, TeamHouse kutishni to'xtatadi:
 
 - chatga tizim xabari tushadi;
 - so'rov ishchining o'z terminalida ochiq qoladi va unga terminaldan javob berishingiz mumkin.
