@@ -16,6 +16,13 @@ import { nodePtySpawn } from './agents/pty.js';
 import { LEGACY_USER_DATA_NAMES, applyLegacyEnv, migrateUserData } from './legacy.js';
 import { ExternalSessions } from './external/watch.js';
 import { claudeProjectsDir } from './external/scan.js';
+import {
+  removeControlFile,
+  startControlServer,
+  writeControlFile,
+  CONTROL_API_VERSION,
+  type ControlServer,
+} from './control.js';
 
 /** Old OLAM_* variables still work for one more version (AGENTLOUNGE_* wins). Must run before any variable is read. */
 applyLegacyEnv(process.env);
@@ -32,8 +39,16 @@ const smokeEvents: AgentEvent[] = [];
 
 /** AGENTLOUNGE_USER_DATA=/dir keeps the database and session files away from the real profile (smoke tests). Must run before `ready`. */
 if (process.env['AGENTLOUNGE_USER_DATA']) app.setPath('userData', process.env['AGENTLOUNGE_USER_DATA']);
+/**
+ * One app per profile: two copies would write the same database, and the terminal CLI (cli.json) needs exactly one.
+ * The second start quits at once and the first one brings its window to the front.
+ */
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.exit(0);
+else app.on('second-instance', () => focusMainWindow());
 /** Data from before the rename (database, journal, sessions, browser storage) is copied to the new profile folder; the old one stays. */
 const migrated = (() => {
+  if (!gotLock) return { copiedFrom: null, renamed: [] as string[] };
   try {
     return migrateUserData(
       app.getPath('userData'),
@@ -48,6 +63,15 @@ let manager: AgentManager | null = null;
 let external: ExternalSessions | null = null;
 let store: SqliteStore | null = null;
 let logger: Logger | null = null;
+let control: ControlServer | null = null;
+
+function focusMainWindow(): void {
+  const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed());
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
 
 process.on('uncaughtException', (e) => {
   logger?.error('process', `uncaughtException: ${e.name}: ${e.message}`);
@@ -87,6 +111,7 @@ function createWindow(): BrowserWindow {
 }
 
 void app.whenReady().then(async () => {
+  if (!gotLock) return;
   // The app needs no camera, microphone, location or notification permission yet.
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, done) => done(false));
   // No spellchecker and no spellcheck language. On Linux and Windows Chromium otherwise downloads a Hunspell dictionary
@@ -109,13 +134,7 @@ void app.whenReady().then(async () => {
     isEnabled: () => store?.getSettings().notifications ?? true,
     getLocale: () => store?.getSettings().locale ?? 'uz',
     createNotification: (opts) => new Notification(opts),
-    focusWindow: () => {
-      const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed());
-      if (!win) return;
-      if (win.isMinimized()) win.restore();
-      win.show();
-      win.focus();
-    },
+    focusWindow: focusMainWindow,
   });
   const m = new AgentManager({
     dataDir: join(app.getPath('userData'), 'sessions'),
@@ -168,6 +187,30 @@ void app.whenReady().then(async () => {
       return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
     },
   });
+  // Control API for the `agentlounge` terminal CLI. Off in the smoke runs and with AGENTLOUNGE_NO_CLI=1.
+  if (!agentSmoke && !reopenSmoke && !process.env['AGENTLOUNGE_NO_CLI']) {
+    try {
+      const log = logger;
+      const dir = app.getPath('userData');
+      const server = await startControlServer({
+        manager: m,
+        focusWindow: focusMainWindow,
+        log,
+        version: app.getVersion(),
+      });
+      await writeControlFile(dir, {
+        apiVersion: CONTROL_API_VERSION,
+        port: server.port,
+        token: server.token,
+        pid: process.pid,
+        version: app.getVersion(),
+      });
+      control = server;
+      log.info('control', `listening on 127.0.0.1:${server.port}`);
+    } catch (e) {
+      logger.warn('control', `not started: ${e instanceof Error ? e.message : 'error'}`);
+    }
+  }
   // Sessions started in a terminal, shown as guests. Read-only; the smoke tests that count events run without them.
   if (!agentSmoke && !reopenSmoke) {
     external = new ExternalSessions({
@@ -240,6 +283,11 @@ void app.whenReady().then(async () => {
 });
 
 app.on('before-quit', () => {
+  if (control) {
+    removeControlFile(app.getPath('userData'), control.token);
+    void control.close();
+    control = null;
+  }
   external?.dispose();
   void manager?.dispose();
   store?.close();

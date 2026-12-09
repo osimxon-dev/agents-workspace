@@ -14,3 +14,5 @@ Ofis, personajlar, mebel va pufaklar **original**: `packages/world/src/{palette,
 - Tashqi art to'plamini rasmiy qo'shish alohida qaror (E2) va bu faylni yangilashni talab qiladi.
 
 Dasturiy bog'liqliklar (grafika emas): `@xterm/xterm`, `@xterm/addon-fit` — MIT.
+
+CLI (`apps/cli`, npm paketi `agentlounge`): yangi bog'liqlik yo'q. Faqat Node ichki modullari (`node:util`, `node:http` va boshqalar) va global `fetch` ishlatiladi; paket MIT. Dev bog'liqliklari (`typescript`, `vitest`, `@types/node`) workspace'dagilar bilan bir xil va nashr qilinadigan paketga kirmaydi.

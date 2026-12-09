@@ -1,0 +1,32 @@
+{
+  "name": "agentlounge",
+  "version": "0.1.0",
+  "description": "Terminal control for the AgentLounge desktop app: list workers, add one, send a message",
+  "license": "MIT",
+  "author": {
+    "name": "osimxon-dev"
+  },
+  "homepage": "https://github.com/osimxon-dev/agents-workspace",
+  "type": "module",
+  "bin": {
+    "agentlounge": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
