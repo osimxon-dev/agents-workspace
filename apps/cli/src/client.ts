@@ -13,13 +13,25 @@ interface ControlFile {
   version: string;
 }
 
+/**
+ * Electron names the profile folder after the app: `<appData>/<app name>`. The app name is the `name` field of
+ * apps/desktop/package.json (`@agentlounge/desktop`), not the `productName` of the installer ("AgentLounge"): that one
+ * lives only in the electron-builder config and never reaches the packaged package.json. A test pins this to the file.
+ */
+export const APP_NAME = '@agentlounge/desktop';
+
+/** Electron's `appData`: the folder that holds every app's profile. */
+function appDataDir(e: Pick<Env, 'env' | 'platform' | 'home'>): string {
+  if (e.platform === 'darwin') return join(e.home, 'Library', 'Application Support');
+  if (e.platform === 'win32') return e.env['APPDATA'] || join(e.home, 'AppData', 'Roaming');
+  return e.env['XDG_CONFIG_HOME'] || join(e.home, '.config');
+}
+
 /** The app's profile folder (Electron `userData`). AGENTLOUNGE_USER_DATA overrides it, like in the app. */
 export function userDataDir(e: Pick<Env, 'env' | 'platform' | 'home'>): string {
   const override = e.env['AGENTLOUNGE_USER_DATA'];
   if (override) return override;
-  if (e.platform === 'darwin') return join(e.home, 'Library', 'Application Support', 'AgentLounge');
-  if (e.platform === 'win32') return join(e.env['APPDATA'] ?? join(e.home, 'AppData', 'Roaming'), 'AgentLounge');
-  return join(e.env['XDG_CONFIG_HOME'] || join(e.home, '.config'), 'AgentLounge');
+  return join(appDataDir(e), APP_NAME);
 }
 
 const NOT_RUNNING = 'AgentLounge is not running. Start it: agentlounge open';
