@@ -243,7 +243,7 @@ export class OfficeRenderer {
     if (!g) return;
     g.globalCompositeOperation = 'source-over';
     g.clearRect(0, 0, L.lw, L.lh);
-    g.fillStyle = `rgba(4,8,16,${(0.66 - 0.36 * this.day).toFixed(3)})`;
+    g.fillStyle = `rgba(4,8,16,${(0.66 - 0.5 * this.day).toFixed(3)})`;
     g.fillRect(0, 0, L.lw, L.lh);
     g.globalCompositeOperation = 'destination-out';
     const lights = this.lights(L, scene, now, still);
@@ -260,7 +260,7 @@ export class OfficeRenderer {
     const R = Math.hypot(L.lw, L.lh) / 2;
     const vg = g.createRadialGradient(L.lw / 2, L.lh / 2, R * 0.45, L.lw / 2, L.lh / 2, R);
     vg.addColorStop(0, 'rgba(2,4,10,0)');
-    vg.addColorStop(1, 'rgba(2,4,10,0.7)');
+    vg.addColorStop(1, `rgba(2,4,10,${(0.7 - 0.35 * this.day).toFixed(3)})`);
     g.fillStyle = vg;
     g.fillRect(0, 0, L.lw, L.lh);
     c.drawImage(dark, 0, 0);
