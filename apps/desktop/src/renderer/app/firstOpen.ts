@@ -10,7 +10,7 @@ export const setWelcomed = (): void => {
   }
 };
 
-/** First-open screen (C3): once, and never for someone who already has workers or folders. Demo: only with ?welcome. */
+/** First-open screen (C3): once, and never for someone who already has workers (open or in the history) or folders. Demo: only with ?welcome. */
 export async function maybeWelcome(bridge: Bridge, welcome: Welcome): Promise<void> {
   let flagSet = false;
   try {
@@ -21,12 +21,18 @@ export async function maybeWelcome(bridge: Bridge, welcome: Welcome): Promise<vo
   const forced = new URLSearchParams(location.search).has('welcome');
   if (!bridge.demo && flagSet) return;
   let agents = 0,
+    history = 0,
     projects = 0;
   if (!bridge.demo) {
-    const [a, p] = await Promise.all([bridge.invoke('agents.list', {}), bridge.invoke('projects.list', {})]);
+    const [a, h, p] = await Promise.all([
+      bridge.invoke('agents.list', {}),
+      bridge.invoke('history.list', {}),
+      bridge.invoke('projects.list', {}),
+    ]);
     agents = a.ok ? a.data.length : 0;
+    history = h.ok ? h.data.length : 0;
     projects = p.ok ? p.data.length : 0;
   }
-  if (shouldShowWelcome({ flagSet, agents, projects, demo: bridge.demo, forced })) welcome.open();
+  if (shouldShowWelcome({ flagSet, agents, history, projects, demo: bridge.demo, forced })) welcome.open();
   else if (!bridge.demo) setWelcomed(); // an existing user: never show it later either
 }

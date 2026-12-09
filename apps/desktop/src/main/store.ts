@@ -158,6 +158,12 @@ export class SqliteStore {
     } catch {
       /* column already there */
     }
+    try {
+      // 1 = the user took the worker out of the history. The row stays (owns(), chat names, changes still use it).
+      this.db.exec('ALTER TABLE sessions ADD COLUMN forgotten INTEGER NOT NULL DEFAULT 0');
+    } catch {
+      /* column already there */
+    }
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS changes (
         session_id TEXT NOT NULL, path TEXT NOT NULL, existed INTEGER NOT NULL, snapshot TEXT, after_hash TEXT,
@@ -190,7 +196,7 @@ export class SqliteStore {
         `INSERT INTO sessions (id, name, role, project_path, sprite_key, is_coordinator, started_at, active)
        VALUES (?, ?, ?, ?, ?, ?, ?, 1)
        ON CONFLICT(id) DO UPDATE SET name = excluded.name, role = excluded.role, project_path = excluded.project_path,
-         sprite_key = excluded.sprite_key, is_coordinator = excluded.is_coordinator, active = 1, ended_at = NULL, end_reason = NULL`,
+         sprite_key = excluded.sprite_key, is_coordinator = excluded.is_coordinator, active = 1, ended_at = NULL, end_reason = NULL, forgotten = 0`,
       )
       .run(s.id, s.name, s.role, s.projectPath, s.spriteKey, s.isCoordinator ? 1 : 0, s.startedAt);
   }
@@ -200,6 +206,11 @@ export class SqliteStore {
     this.db
       .prepare('UPDATE sessions SET active = 0, ended_at = ?, end_reason = ? WHERE id = ?')
       .run(new Date().toISOString(), reason, id);
+  }
+
+  /** The app is closing while this worker runs: remember when it was last active. It stays active until the next start archives it. */
+  markClosed(id: string): void {
+    this.db.prepare('UPDATE sessions SET ended_at = ? WHERE id = ? AND active = 1').run(new Date().toISOString(), id);
   }
 
   getSession(id: string): StoredSession | undefined {
@@ -212,6 +223,39 @@ export class SqliteStore {
     return (this.db.prepare('SELECT * FROM sessions WHERE active = 1 ORDER BY started_at, rowid').all() as Row[]).map(
       toSession,
     );
+  }
+
+  /**
+   * App start: every worker still marked active belongs to an earlier run (closed or crashed). Takes them out of the list
+   * so the office starts empty; they stay in the history. `ended_at` keeps the close time when it was written.
+   * Returns the rows it moved.
+   */
+  archiveActive(reason = 'app_closed'): StoredSession[] {
+    const rows = this.activeSessions();
+    this.db
+      .prepare('UPDATE sessions SET active = 0, ended_at = COALESCE(ended_at, ?), end_reason = ? WHERE active = 1')
+      .run(new Date().toISOString(), reason);
+    return rows;
+  }
+
+  /** Workers that are not in the list and not taken out of the history, last active first. */
+  historySessions(limit = 200): StoredSession[] {
+    return (
+      this.db
+        .prepare(
+          `SELECT * FROM sessions WHERE active = 0 AND forgotten = 0
+           ORDER BY COALESCE(ended_at, started_at) DESC, rowid DESC LIMIT ?`,
+        )
+        .all(limit) as Row[]
+    ).map(toSession);
+  }
+
+  /** Hides a worker from the history. Returns false when there is no such inactive worker. */
+  forgetSession(id: string): boolean {
+    const r = this.db
+      .prepare('UPDATE sessions SET forgotten = 1 WHERE id = ? AND active = 0 AND forgotten = 0')
+      .run(id);
+    return Number(r.changes) > 0;
   }
 
   sessionCount(): number {

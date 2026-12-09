@@ -1,7 +1,8 @@
 // Short synthesized audio cues for important events using Web Audio API (no external audio files).
 import type { AgentEvent } from '@agentlounge/shared';
 
-export type SoundKind = 'permission' | 'plan' | 'failed';
+/** `test` is the one played when the user switches sound on: it ignores the cooldown. */
+export type SoundKind = 'permission' | 'plan' | 'failed' | 'test';
 
 export interface AudioParamLike {
   setValueAtTime(value: number, startTime: number): void;
@@ -40,6 +41,8 @@ export interface SoundPlayerOptions {
 export interface SoundPlayer {
   setEnabled(enabled: boolean): void;
   isEnabled(): boolean;
+  /** Creates and resumes the AudioContext. Call it inside a click: a context made there is never blocked by autoplay rules. */
+  prime(): void;
   play(kind: SoundKind): boolean;
   handleEvent(e: AgentEvent): boolean;
 }
@@ -59,9 +62,8 @@ interface SoundPattern {
 const DEFAULT_COOLDOWN_MS = 5_000;
 const MAX_GAIN = 0.2;
 
-// All patterns stay within 150-300 ms total duration and gain <= 0.2.
+// All patterns stay within 150-300 ms and gain <= 0.2: permission = rising chime, plan = warm interval, failed = low descent, test = rising triad.
 const PATTERNS: Record<SoundKind, SoundPattern> = {
-  // Rising two-tone chime (~210 ms) for permission requests.
   permission: {
     wave: 'sine',
     gain: 0.14,
@@ -70,7 +72,6 @@ const PATTERNS: Record<SoundKind, SoundPattern> = {
       { freq: 880, offsetSec: 0.09, durationSec: 0.12 },
     ],
   },
-  // Warm two-note interval (~240 ms) when a plan awaits approval.
   plan: {
     wave: 'sine',
     gain: 0.12,
@@ -79,7 +80,16 @@ const PATTERNS: Record<SoundKind, SoundPattern> = {
       { freq: 659.25, offsetSec: 0.11, durationSec: 0.13 },
     ],
   },
-  // Low descending two-tone (~260 ms) when a task fails.
+  // Short rising triad (~240 ms): "sound is on".
+  test: {
+    wave: 'sine',
+    gain: 0.16,
+    steps: [
+      { freq: 523.25, offsetSec: 0, durationSec: 0.07 },
+      { freq: 659.25, offsetSec: 0.08, durationSec: 0.07 },
+      { freq: 783.99, offsetSec: 0.16, durationSec: 0.09 },
+    ],
+  },
   failed: {
     wave: 'triangle',
     gain: 0.14,
@@ -120,30 +130,21 @@ export function createSoundPlayer(opts: SoundPlayerOptions = {}): SoundPlayer {
 
   function getContext(): AudioContextLike | null {
     if (!ctx) ctx = createContext();
-    if (ctx && ctx.state === 'suspended') {
-      try {
-        void ctx.resume?.();
-      } catch {
-        // Ignore resume errors in restricted autoplay contexts.
-      }
-    }
     return ctx;
   }
 
-  function play(kind: SoundKind): boolean {
-    if (!enabled) return false;
-    const t = now();
-    const prev = lastPlayedAt.get(kind);
-    if (prev !== undefined && t - prev < cooldownMs) return false;
+  /** Runs `fn` once the context is running. A suspended context (autoplay rules, system sleep) is resumed first. */
+  function whenRunning(audio: AudioContextLike, fn: () => void): void {
+    if (audio.state !== 'suspended' || !audio.resume) {
+      fn();
+      return;
+    }
+    audio.resume().then(fn, fn);
+  }
 
-    const audio = getContext();
-    if (!audio) return false;
-
-    lastPlayedAt.set(kind, t);
-    const pattern = PATTERNS[kind];
+  function schedule(audio: AudioContextLike, pattern: SoundPattern): void {
     const peakGain = Math.min(pattern.gain, MAX_GAIN);
     const baseTime = audio.currentTime;
-
     for (const step of pattern.steps) {
       const osc = audio.createOscillator();
       const gain = audio.createGain();
@@ -161,6 +162,20 @@ export function createSoundPlayer(opts: SoundPlayerOptions = {}): SoundPlayer {
       osc.start(start);
       osc.stop(end);
     }
+  }
+
+  function play(kind: SoundKind): boolean {
+    if (!enabled) return false;
+    const t = now();
+    const prev = lastPlayedAt.get(kind);
+    if (kind !== 'test' && prev !== undefined && t - prev < cooldownMs) return false;
+
+    const audio = getContext();
+    if (!audio) return false;
+
+    lastPlayedAt.set(kind, t);
+    // Tones are scheduled only after resume() resolved: on a suspended context currentTime stands still.
+    whenRunning(audio, () => schedule(audio, PATTERNS[kind]));
     return true;
   }
 
@@ -170,6 +185,10 @@ export function createSoundPlayer(opts: SoundPlayerOptions = {}): SoundPlayer {
     },
     isEnabled(): boolean {
       return enabled;
+    },
+    prime(): void {
+      const audio = getContext();
+      if (audio) whenRunning(audio, () => undefined);
     },
     play,
     handleEvent(e: AgentEvent): boolean {

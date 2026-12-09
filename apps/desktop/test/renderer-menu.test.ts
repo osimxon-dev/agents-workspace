@@ -53,6 +53,8 @@ describe('app/menu', () => {
     const nodes = new Map<string, FakeNode>([
       ['#menu-changes', makeNode()],
       ['#menu-timeline', makeNode()],
+      ['#menu-history', makeNode()],
+      ['#menu-welcome', makeNode()],
       ['#menu-doctor', makeNode()],
       ['#menu-about', makeNode()],
       ['#menu', makeNode()],
@@ -79,7 +81,8 @@ describe('app/menu', () => {
     const toggleNotifications = vi.fn();
     const toggleSounds = vi.fn();
 
-    setupMenu(panels, chooseLocale, toggleNotifications, toggleSounds);
+    const openWelcome = vi.fn();
+    setupMenu(panels, chooseLocale, toggleNotifications, toggleSounds, openWelcome);
 
     const menu = nodes.get('#menu')!;
     const menuBtn = nodes.get('#btn-menu')!;
@@ -97,6 +100,15 @@ describe('app/menu', () => {
     menuBtn.trigger('click');
     nodes.get('#menu-timeline')!.trigger('click');
     expect(panels.open).toHaveBeenCalledWith('timeline');
+
+    nodes.get('#menu-history')!.trigger('click');
+    expect(panels.open).toHaveBeenCalledWith('history');
+
+    // "Getting started" opens the first-open screen by hand and closes the menu.
+    menuBtn.trigger('click');
+    nodes.get('#menu-welcome')!.trigger('click');
+    expect(openWelcome).toHaveBeenCalledTimes(1);
+    expect(menu.hidden).toBe(true);
 
     nodes.get('#menu-doctor')!.trigger('click');
     expect(panels.open).toHaveBeenCalledWith('doctor');

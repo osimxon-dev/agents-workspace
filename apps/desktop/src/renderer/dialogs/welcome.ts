@@ -33,12 +33,14 @@ export function welcomeSteps(checks: readonly DoctorCheck[] | null): WelcomeStep
 export function shouldShowWelcome(o: {
   flagSet: boolean;
   agents: number;
+  /** Workers in the history: a person who had workers before counts as "has workers", even though the office starts empty. */
+  history: number;
   projects: number;
   demo: boolean;
   forced: boolean;
 }): boolean {
   if (o.demo) return o.forced;
-  return !o.flagSet && o.agents === 0 && o.projects === 0;
+  return !o.flagSet && o.agents === 0 && o.history === 0 && o.projects === 0;
 }
 
 export interface Welcome {

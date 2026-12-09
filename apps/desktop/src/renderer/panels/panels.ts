@@ -9,6 +9,7 @@ import { createPermissionsView } from './permissions';
 import { createChangesView } from './changes';
 import { createTimelineView } from './timeline';
 import { createDoctorView } from './doctor';
+import { createHistoryView } from './history';
 import { renderAbout } from './about';
 import { renderGuest } from './guest';
 
@@ -43,6 +44,7 @@ export function createPanels(
   const changes = createChangesView(ctx);
   const timeline = createTimelineView(ctx);
   const doctor = createDoctorView(ctx);
+  const history = createHistoryView(ctx);
 
   closeBtn.addEventListener('click', () => api.close());
   dlg.addEventListener('close', () => {
@@ -58,6 +60,7 @@ export function createPanels(
     else if (kind === 'changes') changes.render();
     else if (kind === 'timeline') timeline.render();
     else if (kind === 'doctor') doctor.render();
+    else if (kind === 'history') history.render();
     else if (kind === 'about') renderAbout(ctx);
     else if (kind === 'guest') renderGuest(ctx, guestId);
   }
@@ -70,6 +73,7 @@ export function createPanels(
       if (k === 'changes') changes.open();
       if (k === 'timeline') timeline.open();
       if (k === 'doctor') doctor.open();
+      if (k === 'history') history.open();
       render();
     },
     openGuest(id) {
@@ -86,6 +90,8 @@ export function createPanels(
     },
     handleEvent(e) {
       timeline.handleEvent(e);
+      // a worker came back or ended: the open history list is stale
+      if (kind === 'history' && (e.type === 'agent.added' || e.type === 'agent.removed')) history.open();
     },
     relabel() {
       if (kind) render();
