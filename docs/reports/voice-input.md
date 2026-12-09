@@ -23,11 +23,11 @@ WER: so'zma-so'z Levenshtein, kichik harf, tinish belgilarsiz, `ё`=`е`. Bitta 
 
 ## 3. Oldingi o'lchov bilan solishtirish
 
-| Til | Oldingi                          | Mening o'lchovim                      | Farq                                                                                                                                  |
-| --- | -------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| uz  | 2 xato / 24 so'z, ~8%, RTF ~0.04 | 2 xato / **22** so'z, 9.1%, RTF 0.033 | Xatolar bir xil ("agentlar"→"agentlari", "keyin"→"keng"). Asl matnda men 22 so'z sanadim, 24 emas; shu sabab 9.1%, 8% emas.          |
-| en  | 3 xato / 26, ~12%                | 3 xato / 26, 11.5%                    | Mos. Xatolar bir xil ("there is"→"there's" 2 xato, "work"→"war"). RTF oldin berilmagan: 0.056-0.057.                                  |
-| ru  | 3 xato / 20, ~15%                | 3 xato / 20, 15.0%                    | Mos. Xatolar bir xil ("в"→"был", "разделите"→"родили", ortiqcha "ты"). RTF oldin berilmagan: 0.045-0.053.                             |
+| Til | Oldingi                          | Mening o'lchovim                      | Farq                                                                                                                        |
+| --- | -------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| uz  | 2 xato / 24 so'z, ~8%, RTF ~0.04 | 2 xato / **22** so'z, 9.1%, RTF 0.033 | Xatolar bir xil ("agentlar"→"agentlari", "keyin"→"keng"). Asl matnda men 22 so'z sanadim, 24 emas; shu sabab 9.1%, 8% emas. |
+| en  | 3 xato / 26, ~12%                | 3 xato / 26, 11.5%                    | Mos. Xatolar bir xil ("there is"→"there's" 2 xato, "work"→"war"). RTF oldin berilmagan: 0.056-0.057.                        |
+| ru  | 3 xato / 20, ~15%                | 3 xato / 20, 15.0%                    | Mos. Xatolar bir xil ("в"→"был", "разделите"→"родили", ortiqcha "ты"). RTF oldin berilmagan: 0.045-0.053.                   |
 
 Xato turlari to'liq mos tushdi; farq faqat uz so'z sanashida va yaxlitlashda.
 
