@@ -34,3 +34,34 @@ export const PAL = {
   sky: '#8fe3f2',
 } as const;
 export type Col = keyof typeof PAL;
+
+/**
+ * Extra tones for the kitchen and the lounge, kept apart from PAL (which stays at exactly 32 colours).
+ * Work room: cool steel and teal. Kitchen: warm cream and amber. Lounge: plum carpet, wood and a blue TV glow.
+ */
+export const ROOM = {
+  kitchenTile: '#2b2620',
+  kitchenTileHi: '#3a332a',
+  kitchenWall: '#4a3a2a',
+  kitchenWallHi: '#6a5238',
+  counter: '#8a6a44',
+  counterHi: '#c49a5c',
+  fridge: '#b8c4cc',
+  fridgeDk: '#7e8c96',
+  loungeCarpet: '#2a2034',
+  loungeCarpetHi: '#3a2d48',
+  loungeWall: '#3a2a4a',
+  loungeWallHi: '#56406c',
+  sofa: '#b0553a',
+  sofaHi: '#d9744f',
+  sofaDk: '#7a3a28',
+  tvGlowA: '#6fd0ff',
+  tvGlowB: '#c28aff',
+  tvGlowC: '#ffd070',
+  note: '#ffd878',
+  steam: '#e8ecee',
+  doorFrame: '#e8b454',
+  partition: '#243844',
+  partitionHi: '#3a5668',
+} as const;
+export type RoomCol = keyof typeof ROOM;

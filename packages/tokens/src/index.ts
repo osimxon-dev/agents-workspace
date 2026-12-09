@@ -11,9 +11,10 @@ export const light = {
   textMuted: '#4a4a4a',
   border: '#d4d4d4',
   borderStrong: '#757575',
-  accent: '#171717',
+  // Amber, dark enough for text on white (AA). The dark theme uses the bright #e8b454.
+  accent: '#8a5a00',
   onAccent: '#ffffff',
-  accentSoft: '#e6e6e6',
+  accentSoft: '#fbeccb',
   danger: '#a8231c',
   onDanger: '#ffffff',
   dangerSoft: '#fbe9e7',
@@ -35,6 +36,10 @@ export const light = {
   worldFloor: '#d9cfb8',
   worldWall: '#9a9a9a',
   worldDesk: '#8a6a48',
+  // Office rooms: work room is cool steel, kitchen warm cream, lounge plum.
+  worldWork: '#bcc9d2',
+  worldKitchen: '#e3cfa8',
+  worldLounge: '#cdbfdc',
 } as const;
 
 export type ColorToken = keyof typeof light;
@@ -47,9 +52,9 @@ export const dark: Record<ColorToken, string> = {
   textMuted: '#b0b0b0',
   border: '#2a2a2a',
   borderStrong: '#767676',
-  accent: '#f2f2f2',
+  accent: '#e8b454',
   onAccent: '#000000',
-  accentSoft: '#222222',
+  accentSoft: '#2a2110',
   danger: '#ff9a91',
   onDanger: '#2b0503',
   dangerSoft: '#3a1a17',
@@ -69,6 +74,9 @@ export const dark: Record<ColorToken, string> = {
   worldFloor: '#3a352a',
   worldWall: '#1f1f1f',
   worldDesk: '#5d4730',
+  worldWork: '#1b2a35',
+  worldKitchen: '#3a332a',
+  worldLounge: '#3a2d48',
 };
 
 export const font = {

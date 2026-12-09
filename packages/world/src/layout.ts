@@ -56,7 +56,35 @@ export interface Layout {
   /** x of the corridor between the desks and the zone; the door is at its bottom. */
   lane: number;
   door: { x: number; y: number };
+  /** The common zone cut into two rooms by walls: kitchen at the top, lounge below. */
+  rooms: Record<RoomName, Zone>;
+  /** Wall pieces between the rooms (door gaps are the space between pieces). Nobody walks through these. */
+  walls: Zone[];
+  /** Middle of each door gap in the wall between the corridor and a room. */
+  doors: Record<RoomName, Pt>;
+  /** Where idle workers stand or sit on a break. */
+  spots: Spot[];
+  /** Furniture that reacts to a click, in logical pixels. */
+  props: Record<PropName, Zone>;
 }
+
+export type RoomName = 'kitchen' | 'lounge';
+export type PropName = 'coffee' | 'tv' | 'radio';
+export interface Spot {
+  room: RoomName;
+  x: number;
+  y: number;
+  /** The way the worker faces once there. */
+  dir: Dir;
+  /** Seated spots (sofa, stool) draw the worker sitting. */
+  sit: boolean;
+}
+
+/** Thickness of the wall between the corridor and the rooms, and depth of the wall between kitchen and lounge. */
+export const WALL_T = 3;
+export const PARTITION_H = 6;
+/** Half the width of a door gap. */
+export const DOOR_HALF = 7;
 
 function zoneWidth(lw: number): number {
   return lw >= 300 ? 96 : lw >= 220 ? 82 : 66;
@@ -117,6 +145,7 @@ export function computeLayout(width: number, height: number, slotCount: number, 
     });
   }
   const zx = lw - zw;
+  const zone = { x: zx + 14, y: WALL_H + 2, w: zw - 14 - MARGIN, h: lh - WALL_H - 2 };
   const bandY = WALL_H + 2 + grid.rows * cellH + 2;
   const band = lh - bandY >= 44 ? { x: MARGIN, y: bandY, w: zx - 2 * MARGIN, h: lh - bandY } : null;
   return {
@@ -130,9 +159,56 @@ export function computeLayout(width: number, height: number, slotCount: number, 
     rows: grid.rows,
     slots,
     band,
-    zone: { x: zx + 14, y: WALL_H + 2, w: zw - 14 - MARGIN, h: lh - WALL_H - 2 },
+    zone,
     lane: zx + 6,
     door: { x: zx + 6, y: lh - 3 },
+    ...rooms(zx, zone, lw, lh),
+  };
+}
+
+/**
+ * Cuts the common zone into a kitchen (top) and a lounge (bottom). A wall runs down the right side of the corridor with
+ * one door gap per room; a thicker wall separates the two rooms. Every position is derived from the zone, so it scales.
+ */
+function rooms(zx: number, z: Zone, lw: number, lh: number): Pick<Layout, 'rooms' | 'walls' | 'doors' | 'spots' | 'props'> {
+  const wx = zx + 11; // vertical wall, WALL_T wide, ends 0..2 px before the zone
+  const split = z.y + Math.max(30, Math.round(z.h * 0.46));
+  const kitchen = { x: z.x, y: z.y, w: Math.max(0, z.w), h: Math.max(0, split - z.y) };
+  const ly = split + PARTITION_H;
+  const lounge = { x: z.x, y: ly, w: Math.max(0, z.w), h: Math.max(0, lh - ly) };
+  const kd = { x: wx + 1, y: Math.max(kitchen.y + DOOR_HALF + 14, split - DOOR_HALF - 3) };
+  const ld = { x: wx + 1, y: Math.min(lh - DOOR_HALF - 4, ly + DOOR_HALF + 16) };
+  const walls: Zone[] = [
+    { x: wx, y: WALL_H, w: WALL_T, h: kd.y - DOOR_HALF - WALL_H },
+    { x: wx, y: kd.y + DOOR_HALF, w: WALL_T, h: ld.y - DOOR_HALF - (kd.y + DOOR_HALF) },
+    { x: wx, y: ld.y + DOOR_HALF, w: WALL_T, h: lh - (ld.y + DOOR_HALF) },
+    { x: wx + WALL_T, y: split, w: lw - wx - WALL_T, h: PARTITION_H },
+  ].filter((r) => r.w > 0 && r.h > 0);
+  const kx = kitchen.x,
+    kw = kitchen.w;
+  const right = kx + kw;
+  // Kitchen: counter along the back wall (coffee machine on it, fridge at the end), a small round table in the middle.
+  const coffee = { x: kx + 4, y: kitchen.y, w: 12, h: 14 };
+  const tableX = kx + Math.round(kw * 0.5);
+  const lx = lounge.x,
+    lw2 = lounge.w;
+  const tv = { x: lx + Math.round(lw2 * 0.3), y: ly + 1, w: 20, h: 13 };
+  const radio = { x: Math.max(lx + lw2 - 13, tv.x + tv.w + 2), y: ly + 4, w: 10, h: 8 };
+  const sofaY = Math.min(lh - 6, ld.y + 22);
+  const spots: Spot[] = [
+    { room: 'kitchen', x: coffee.x + 6, y: coffee.y + 22, dir: 'N', sit: false },
+    { room: 'kitchen', x: tableX - 9, y: kd.y - 4, dir: 'E', sit: true },
+    { room: 'kitchen', x: Math.min(right - 6, tableX + 10), y: kd.y - 4, dir: 'W', sit: true },
+    { room: 'lounge', x: tv.x + 3, y: sofaY, dir: 'N', sit: true },
+    { room: 'lounge', x: tv.x + 16, y: sofaY, dir: 'N', sit: true },
+    { room: 'lounge', x: Math.min(lx + lw2 - 6, tv.x + 34), y: ld.y + 4, dir: 'E', sit: false },
+  ];
+  return {
+    rooms: { kitchen, lounge },
+    walls,
+    doors: { kitchen: kd, lounge: ld },
+    spots,
+    props: { coffee, tv, radio },
   };
 }
 
@@ -166,6 +242,28 @@ export type Dir = 'N' | 'S' | 'E' | 'W';
 /** Walking route from the door to a seat: up the corridor to the row, along the row corridor, then onto the seat. */
 export function routeTo(L: Layout, s: Slot): Pt[] {
   return [L.door, { x: L.lane, y: s.corridorY }, { x: s.seatX, y: s.corridorY }, { x: s.seatX, y: s.seatY }];
+}
+
+/**
+ * Walking route from a seat to a break spot: out of the desk row, along the corridor, through the room's door gap,
+ * then straight to the spot. Only axis-aligned segments, and none of them crosses a wall piece.
+ */
+export function routeToSpot(L: Layout, s: Slot, spot: Spot): Pt[] {
+  const d = L.doors[spot.room];
+  return [
+    { x: s.seatX, y: s.seatY },
+    { x: s.seatX, y: s.corridorY },
+    { x: L.lane, y: s.corridorY },
+    { x: L.lane, y: d.y },
+    { x: spot.x, y: d.y },
+    { x: spot.x, y: spot.y },
+  ];
+}
+
+/** From a break spot straight out of the office: through the room's door, down the corridor to the front door. */
+export function routeSpotToExit(L: Layout, spot: Spot): Pt[] {
+  const d = L.doors[spot.room];
+  return [{ x: spot.x, y: spot.y }, { x: spot.x, y: d.y }, { x: L.lane, y: d.y }, L.door];
 }
 
 export function routeLength(r: readonly Pt[]): number {
