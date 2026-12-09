@@ -1,5 +1,5 @@
 // System check view: doctor results, run again, open the error log, explain foreign global hooks.
-import type { AgentErrorInfo } from '@agentlounge/shared';
+import type { AgentErrorInfo } from '@teamhouse/shared';
 import type { DoctorCheckT } from '../state/types';
 import { errorText } from '../ipc/errors';
 import { t } from '../i18n';
@@ -40,7 +40,7 @@ export function createDoctorView(ctx: PanelContext): DoctorView {
       void runDoctor();
     });
     run.disabled = doctorBusy;
-    // The error log (<userData>/logs/agentlounge.log), shown in the file manager: what to attach to a bug report.
+    // The error log (<userData>/logs/teamhouse.log), shown in the file manager: what to attach to a bug report.
     const openLog = button(t('doctor.openLog'), '', () => {
       openLog.disabled = true;
       void bridge.invoke('logs.open', {}).then((r) => {

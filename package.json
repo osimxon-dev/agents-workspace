@@ -1,5 +1,5 @@
 {
-  "name": "agentlounge",
+  "name": "teamhouse",
   "license": "MIT",
   "private": true,
   "packageManager": "pnpm@12.25.1",
@@ -10,8 +10,8 @@
     "typecheck": "pnpm -r --workspace-concurrency=1 run typecheck",
     "test": "pnpm -r --workspace-concurrency=1 run test",
     "build": "pnpm -r --workspace-concurrency=1 run build",
-    "e2e": "pnpm --filter @agentlounge/e2e run e2e",
-    "dev": "pnpm --filter @agentlounge/desktop run dev",
+    "e2e": "pnpm --filter @teamhouse/e2e run e2e",
+    "dev": "pnpm --filter @teamhouse/desktop run dev",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -8,6 +8,7 @@ async function expectLanguage(page: Page, l: Locale): Promise<void> {
   await expect(page.locator('#btn-add')).toHaveText(tr(l, 'bar.add'));
   await expect(page.locator('#view-office')).toHaveText(tr(l, 'tab.office'));
   await expect(page.locator('#view-terminal')).toHaveText(tr(l, 'tab.terminal'));
+  await expect(page.locator('#view-chat')).toHaveText(tr(l, 'tab.chat'));
   await expect(page.locator('#menu-about')).toHaveText(tr(l, 'menu.about'));
   await expect(page.locator('#menu-lang-label')).toHaveText(tr(l, 'bar.language'));
   await expect(page.locator('#btn-menu')).toHaveAttribute('aria-label', tr(l, 'bar.menu'));

@@ -1,4 +1,4 @@
-// Draws the AgentLounge app icon (a small character at a desk with an amber monitor) and writes it as PNG files.
+// Draws the TeamHouse app icon (a small character at a desk with an amber monitor) and writes it as PNG files.
 // Original pixel art on a 32x32 grid, no outside images. No npm packages: PNG is encoded here with node:zlib.
 // Output: resources/icons/<N>x<N>.png for N in SIZES (electron-builder reads the size from the file name).
 // Deterministic: same grid, fixed zlib settings, no timestamps or metadata chunks, so a re-run gives the same bytes.

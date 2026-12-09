@@ -1,7 +1,7 @@
 // Keeps the list of terminal sessions current: a scan every 10 s, and a sooner one (after a short pause) when the
 // projects folder itself changes. No tight polling: one timer, scans never overlap, and nothing is sent unless the list changed.
 import { watch as fsWatch } from 'node:fs';
-import type { GuestSession } from '@agentlounge/shared';
+import type { GuestSession } from '@teamhouse/shared';
 import { scanExternalSessions } from './scan.js';
 
 export const REFRESH_MS = 10_000;

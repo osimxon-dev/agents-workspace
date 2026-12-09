@@ -1,7 +1,7 @@
 {
-  "name": "agentlounge",
+  "name": "teamhouse",
   "version": "0.1.0",
-  "description": "Terminal control for the AgentLounge desktop app: list workers, add one, send a message",
+  "description": "Terminal control for the TeamHouse desktop app: list workers, add one, send a message",
   "license": "MIT",
   "author": {
     "name": "osimxon-dev"
@@ -9,7 +9,7 @@
   "homepage": "https://github.com/osimxon-dev/agents-workspace",
   "type": "module",
   "bin": {
-    "agentlounge": "dist/bin.js"
+    "teamhouse": "dist/bin.js"
   },
   "files": [
     "dist",

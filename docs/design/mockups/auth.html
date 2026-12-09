@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgentLounge: sign in</title>
+<title>TeamHouse: sign in</title>
 <link rel="stylesheet" href="assets/ui.css">
 </head>
 <body>
@@ -52,17 +52,17 @@
 <script src="assets/i18n.js"></script>
 <script src="assets/app.js"></script>
 <script>
-  const state = AgentLounge.page({ states: ['loading', 'error', 'offline'] });
+  const state = TeamHouse.page({ states: ['loading', 'error', 'offline'] });
   if (state === 'normal' || state === 'offline') {
     const $ = (id) => document.getElementById(id);
     const show = (name) => {
       document.querySelectorAll('[data-step]').forEach((s) => { s.hidden = s.dataset.step !== name; });
       document.querySelector(`[data-step="${name}"] h1`).focus();
     };
-    const invited = AgentLounge.q.get('invite') === '1';
+    const invited = TeamHouse.q.get('invite') === '1';
     $('invitenote').hidden = !invited;
     // An invited person joins the existing room and skips setup.
-    const signedIn = () => (invited ? location.assign(AgentLounge.href('room.html?step=approval')) : show('room'));
+    const signedIn = () => (invited ? location.assign(TeamHouse.href('room.html?step=approval')) : show('room'));
     $('google').onclick = signedIn;
     $('emailform').onsubmit = (e) => {
       e.preventDefault();
@@ -78,11 +78,11 @@
       form.onsubmit = (e) => {
         e.preventDefault();
         if (next[form.dataset.step]) show(next[form.dataset.step]);
-        else location.assign(AgentLounge.href('room.html?step=new'));
+        else location.assign(TeamHouse.href('room.html?step=new'));
       };
     });
-    $('first').value = AgentLounge.t('demo.command');
-    if (AgentLounge.q.get('at')) show(AgentLounge.pick('at', ['room', 'team', 'command'], 'room'));
+    $('first').value = TeamHouse.t('demo.command');
+    if (TeamHouse.q.get('at')) show(TeamHouse.pick('at', ['room', 'team', 'command'], 'room'));
   }
 </script>
 </body>

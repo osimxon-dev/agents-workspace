@@ -9,10 +9,10 @@ import { join } from 'node:path';
 const root = new URL('..', import.meta.url).pathname;
 const build = spawnSync('npx', ['electron-vite', 'build'], { cwd: root, stdio: 'inherit' });
 if (build.status !== 0) process.exit(build.status ?? 1);
-const project = mkdtempSync(join(tmpdir(), 'agentlounge-smoke-'));
+const project = mkdtempSync(join(tmpdir(), 'teamhouse-smoke-'));
 const run = spawnSync('npx', ['electron', '.', '--no-sandbox'], {
   cwd: root,
-  env: { ...process.env, AGENTLOUNGE_AGENT_SMOKE: project },
+  env: { ...process.env, TEAMHOUSE_AGENT_SMOKE: project },
   encoding: 'utf8',
   timeout: 60_000,
 });

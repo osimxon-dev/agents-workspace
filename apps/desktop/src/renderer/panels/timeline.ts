@@ -1,5 +1,5 @@
 // Timeline view: chronological feed of tasks, file changes, chat messages, and permission requests.
-import type { AgentEvent } from '@agentlounge/shared';
+import type { AgentEvent } from '@teamhouse/shared';
 import { getLocale, t } from '../i18n';
 import { el } from '../utils/dom';
 import type { PanelContext } from './context';

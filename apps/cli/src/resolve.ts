@@ -11,7 +11,7 @@ export function resolveWorker(query: string, workers: Worker[]): Worker {
   const byName = workers.filter((w) => w.name.toLowerCase() === q);
   const found = exact.length ? exact : byPrefix.length ? byPrefix : byName;
   if (found.length === 1 && found[0]) return found[0];
-  if (found.length === 0) throw new CliError(EXIT.notFound, `no worker "${query}". See: agentlounge list`);
+  if (found.length === 0) throw new CliError(EXIT.notFound, `no worker "${query}". See: teamhouse list`);
   throw new CliError(
     EXIT.notFound,
     `"${query}" matches ${found.length} workers: ${found.map(label).join(', ')}. Use the id.`,

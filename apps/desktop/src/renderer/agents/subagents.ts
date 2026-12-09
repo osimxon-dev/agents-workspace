@@ -1,5 +1,5 @@
 // Sub-agents (Agent tool) of each worker, kept in step with `subagents.updated`. Pure: no DOM, so it is unit tested.
-import type { AgentEvent, SubAgent } from '@agentlounge/shared';
+import type { AgentEvent, SubAgent } from '@teamhouse/shared';
 
 /** At most this many small characters stand next to a worker; the rest are counted in a "+N" tag. */
 export const SUBAGENTS_SHOWN = 4;

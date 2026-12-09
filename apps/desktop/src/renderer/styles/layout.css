@@ -63,25 +63,10 @@
   accent-color: var(--color-accent);
 }
 
-.tabs {
-  display: none;
-  border-bottom: 1px solid var(--color-border);
-}
-.tabs button {
-  flex: 1;
-  border: 0;
-  border-radius: 0;
-  min-height: 44px;
-  border-bottom: 2px solid transparent;
-}
-.tabs button[aria-selected='true'] {
-  border-bottom-color: var(--color-accent);
-}
-
 .split {
   flex: 1 1 0;
   display: grid;
-  grid-template-columns: minmax(340px, 400px) 1fr;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
@@ -91,13 +76,11 @@
 }
 #pane-chat {
   overflow: auto;
-  border-right: 1px solid var(--color-border);
   padding: var(--space-4);
-  display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-/* Right column: Office | Terminal tabs (wide), each view full height. */
+/* One column: the tab bar Office | Terminal | Chat, then the chosen view at full width and height. */
 .stage {
   display: flex;
   flex-direction: column;
@@ -107,11 +90,15 @@
 .view-tabs {
   display: flex;
   border-bottom: 1px solid var(--color-border);
+  overflow-x: auto; /* last resort on very narrow windows: scroll, never overlap */
 }
 .view-tabs button {
+  flex: 1 1 auto;
+  min-width: max-content; /* the label is never cut or wrapped */
+  white-space: nowrap;
   border: 0;
   border-radius: 0;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 var(--space-4);
   border-bottom: 2px solid transparent;
 }
@@ -119,14 +106,17 @@
   border-bottom-color: var(--color-accent);
 }
 #pane-office,
-#pane-terminal {
+#pane-terminal,
+#pane-chat {
   flex: 1 1 0;
+  display: none;
+}
+/* Only the chosen pane is shown. The others stay in the page (terminal, unsent chat text, chosen agent are kept). */
+#app[data-tab='office'] #pane-office,
+#app[data-tab='terminal'] #pane-terminal,
+#app[data-tab='chat'] #pane-chat {
   display: flex;
   flex-direction: column;
-}
-#app[data-tab='terminal'] #pane-office,
-#app:not([data-tab='terminal']) #pane-terminal {
-  display: none;
 }
 .office-wrap {
   flex: 1 1 0;

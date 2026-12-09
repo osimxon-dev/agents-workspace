@@ -1,5 +1,5 @@
 // Changes view: files the agents changed, their diffs, and reverting them after a confirmation step.
-import type { AgentErrorInfo } from '@agentlounge/shared';
+import type { AgentErrorInfo } from '@teamhouse/shared';
 import type { ChangeInfoT } from '../state/types';
 import { errorText } from '../ipc/errors';
 import { diffStats, shortPath } from '../utils/diff';

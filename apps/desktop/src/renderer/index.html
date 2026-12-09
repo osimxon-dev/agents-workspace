@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgentLounge</title>
+<title>TeamHouse</title>
 </head>
 <body>
 <div id="app" data-tab="office">
   <header class="bar">
-    <h1 id="room-name">AgentLounge</h1>
+    <h1 id="room-name">TeamHouse</h1>
     <div id="limit" class="limit-panel"></div>
     <div class="bar-actions">
       <button type="button" id="btn-add" class="primary"></button>
@@ -45,12 +45,6 @@
       </div>
     </div>
   </header>
-
-  <div class="tabs" role="tablist">
-    <button type="button" role="tab" id="tab-chat" data-tab-btn="chat" aria-controls="pane-chat"></button>
-    <button type="button" role="tab" id="tab-office" data-tab-btn="office" aria-controls="pane-office"></button>
-    <button type="button" role="tab" id="tab-terminal" data-tab-btn="terminal" aria-controls="pane-terminal"></button>
-  </div>
 
   <main class="split">
     <section id="pane-chat" class="pane" aria-labelledby="tab-chat">
@@ -108,6 +102,7 @@
       <div class="view-tabs" role="tablist">
         <button type="button" role="tab" id="view-office" data-tab-btn="office" aria-controls="pane-office"></button>
         <button type="button" role="tab" id="view-terminal" data-tab-btn="terminal" aria-controls="pane-terminal"></button>
+        <button type="button" role="tab" id="view-chat" data-tab-btn="chat" aria-controls="pane-chat"></button>
       </div>
       <section id="pane-office" class="pane" aria-labelledby="view-office">
         <div class="office-wrap">
@@ -128,6 +123,44 @@
           <p data-term-error class="term-error" role="alert" hidden></p>
           <div data-term-host class="term-host"></div>
         </div>
+      </section>
+
+      <section id="pane-chat" class="pane" aria-labelledby="view-chat">
+        <div id="team">
+          <button type="button" data-summary aria-expanded="true">
+            <span data-summary-text></span>
+            <span class="chev" aria-hidden="true">▾</span>
+          </button>
+          <p data-waiting hidden></p>
+          <button type="button" id="perm-bubble-list" class="bubble" hidden></button>
+          <p data-empty class="muted" hidden></p>
+          <ul data-list class="agent-list"></ul>
+        </div>
+        <section id="chat" class="chat">
+          <section class="plan-card" data-plan hidden>
+            <div class="plan-head"><h2 data-plan-title></h2><span data-plan-status class="plan-status"></span></div>
+            <p data-plan-hint class="muted" hidden></p>
+            <ol data-plan-tasks class="plan-tasks"></ol>
+            <p data-plan-error class="form-error" role="alert" hidden></p>
+            <button type="button" class="primary" data-plan-approve hidden></button>
+          </section>
+          <p data-messages-empty class="muted" hidden></p>
+          <ol data-messages class="messages"></ol>
+          <form data-composer class="composer">
+            <fieldset class="mode-row">
+              <legend class="sr-only" data-t="chat.mode.legend"></legend>
+              <label><input type="radio" name="mode" value="chat" checked> <span data-t="chat.mode.chat"></span></label>
+              <label><input type="radio" name="mode" value="command"> <span data-t="chat.mode.command"></span></label>
+            </fieldset>
+            <textarea name="text" rows="2" maxlength="20000"></textarea>
+            <p data-composer-error class="form-error" role="alert" hidden></p>
+            <div class="composer-actions">
+              <button type="button" id="chat-sound" class="icon-btn" aria-pressed="false"></button>
+              <button type="submit" class="primary" data-t="chat.send"></button>
+            </div>
+          </form>
+        </section>
+        <p id="stale-note" class="muted" hidden></p>
       </section>
     </div>
   </main>

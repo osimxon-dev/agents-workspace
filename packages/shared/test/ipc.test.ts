@@ -125,7 +125,7 @@ describe('roomEvent and ephemeralEvent', () => {
   });
 
   it('validates ephemeral events and EVENT_CHANNEL constant', () => {
-    expect(EVENT_CHANNEL).toBe('agentlounge:event');
+    expect(EVENT_CHANNEL).toBe('teamhouse:event');
     expect(
       ephemeralEvent.safeParse({
         v: 1,

@@ -1,6 +1,6 @@
 # 05. Permissions Center
 
-AgentLounge always starts workers in the safe **`default`** permission mode, so Claude asks before risky actions such as writing files or running shell commands (`--dangerously-skip-permissions` and auto-mode are never enabled).
+TeamHouse always starts workers in the safe **`default`** permission mode, so Claude asks before risky actions such as writing files or running shell commands (`--dangerously-skip-permissions` and auto-mode are never enabled).
 
 ## Responding to Requests
 
@@ -13,7 +13,7 @@ AgentLounge always starts workers in the safe **`default`** permission mode, so 
 
 ## Timeout (240 Seconds)
 
-If nobody answers within **240 seconds**, AgentLounge stops holding the hook:
+If nobody answers within **240 seconds**, TeamHouse stops holding the hook:
 
 - a system line is posted to the chat,
 - Claude displays its own prompt in the worker's terminal so you can still answer there.

@@ -1,4 +1,4 @@
-import type { HistoryEntry } from '@agentlounge/shared';
+import type { HistoryEntry } from '@teamhouse/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DICTS, setLocale } from '../src/renderer/i18n';
 import { createHistoryView } from '../src/renderer/panels/history';

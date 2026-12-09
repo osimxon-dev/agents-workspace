@@ -17,7 +17,7 @@ const electronBin = createRequire(join(DESKTOP_DIR, 'package.json'))('electron')
 /** One test's private world. Everything the app writes lands under `root`, which is removed after the test. */
 export interface Profile {
   root: string;
-  /** AGENTLOUNGE_USER_DATA: database, journal, Local Storage. Reused when a test reopens the app. */
+  /** TEAMHOUSE_USER_DATA: database, journal, Local Storage. Reused when a test reopens the app. */
   userData: string;
   /** HOME and XDG_* point here, so neither the real ~/.claude nor ~/.config (old Olam profile) is ever read. */
   home: string;
@@ -26,7 +26,7 @@ export interface Profile {
 }
 
 export function createProfile(): Profile {
-  const root = mkdtempSync(join(tmpdir(), 'agentlounge-e2e-'));
+  const root = mkdtempSync(join(tmpdir(), 'teamhouse-e2e-'));
   const p: Profile = {
     root,
     userData: join(root, 'userData'),
@@ -58,7 +58,7 @@ export function isolatedEnv(p: Profile): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) {
     if (v === undefined) continue;
-    if (/^(AGENTLOUNGE_|OLAM_|ELECTRON_|CLAUDE|ANTHROPIC_)/.test(k) || k === 'LC_ALL') continue;
+    if (/^(TEAMHOUSE_|AGENTLOUNGE_|OLAM_|ELECTRON_|CLAUDE|ANTHROPIC_)/.test(k) || k === 'LC_ALL') continue;
     env[k] = v;
   }
   return {
@@ -71,8 +71,8 @@ export function isolatedEnv(p: Profile): Record<string, string> {
     LANG: 'en_US.UTF-8',
     // A corepack shim must not fetch anything from the network under the empty HOME (the doctor runs `pnpm --version`).
     COREPACK_ENABLE_NETWORK: '0',
-    AGENTLOUNGE_USER_DATA: p.userData,
-    AGENTLOUNGE_E2E_CLAUDE_LOG: p.claudeLog,
+    TEAMHOUSE_USER_DATA: p.userData,
+    TEAMHOUSE_E2E_CLAUDE_LOG: p.claudeLog,
   };
 }
 
@@ -165,7 +165,7 @@ export function storageGet(page: Page, key: string): Promise<string | null> {
 
 /** The settings saved in the app's SQLite database, read through the real preload bridge. */
 export async function savedSettings(page: Page): Promise<{ locale: string }> {
-  const r = await page.evaluate(() => window.agentlounge!.agents.invoke('settings.get', {}));
+  const r = await page.evaluate(() => window.teamhouse!.agents.invoke('settings.get', {}));
   if (!r.ok) throw new Error(`settings.get failed: ${r.error.code}`);
   return r.data;
 }

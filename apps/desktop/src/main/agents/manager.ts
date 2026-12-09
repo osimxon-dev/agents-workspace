@@ -16,7 +16,7 @@ import {
   type HistoryEntry,
   type LimitWindow,
   type WorkerPermissionMode,
-} from '@agentlounge/shared';
+} from '@teamhouse/shared';
 import { cleanEnv } from './env.js';
 import {
   DEFAULT_PERMISSION_WAIT_MS,
@@ -85,7 +85,7 @@ export interface ManagerOptions {
   teamMcpPath?: string;
   /** Program that runs the MCP script: default is this process with ELECTRON_RUN_AS_NODE=1. */
   mcpCommand?: string;
-  /** How long a permission request waits for the user before AgentLounge gives up and lets Claude ask in its own terminal. */
+  /** How long a permission request waits for the user before TeamHouse gives up and lets Claude ask in its own terminal. */
   permissionWaitMs?: number;
   /** Is this folder inside a git repository? (tests replace it; revert is only allowed in a git project) */
   gitCheck?: (cwd: string) => Promise<boolean>;
@@ -393,7 +393,7 @@ export class AgentManager {
     return this.build('subagents.updated', { parentId, subagents: this.subagents.list(parentId) });
   }
 
-  /** True for every session AgentLounge started: live, saved, and ended ones still in the database. */
+  /** True for every session TeamHouse started: live, saved, and ended ones still in the database. */
   owns(sessionId: string): boolean {
     return (
       this.live.has(sessionId) || this.aliases.has(sessionId) || this.opts.store?.getSession(sessionId) !== undefined
@@ -427,7 +427,7 @@ export class AgentManager {
     this.chat.board.stop();
     this.opts.log?.info('team', `stop pressed (kill=${kill})`);
     this.notice('stopped', 'The team was stopped. Nothing runs until you write again.');
-    for (const p of [...this.pending.values()]) p.settle('deny', 'user', 'The user pressed Stop in AgentLounge.');
+    for (const p of [...this.pending.values()]) p.settle('deny', 'user', 'The user pressed Stop in TeamHouse.');
     for (const e of [...this.live.values()]) {
       e.nudgeDue = 0;
       e.teamNudge = false;
@@ -604,9 +604,9 @@ export class AgentManager {
               args: [this.opts.teamMcpPath],
               env: {
                 ELECTRON_RUN_AS_NODE: '1',
-                AGENTLOUNGE_TEAM_URL: `http://127.0.0.1:${this.team.port}/${id}`,
-                AGENTLOUNGE_TEAM_TOKEN: this.team.register(id),
-                AGENTLOUNGE_TEAM_ROLE: session.isCoordinator ? 'coordinator' : 'worker',
+                TEAMHOUSE_TEAM_URL: `http://127.0.0.1:${this.team.port}/${id}`,
+                TEAMHOUSE_TEAM_TOKEN: this.team.register(id),
+                TEAMHOUSE_TEAM_ROLE: session.isCoordinator ? 'coordinator' : 'worker',
               },
             },
           },
@@ -739,7 +739,7 @@ export class AgentManager {
     if (!hook) return false;
     const r = await fetch(`http://127.0.0.1:${hook.port}/${randomUUID()}/SessionStart`, {
       method: 'POST',
-      headers: { 'x-agentlounge-token': hook.token },
+      headers: { 'x-teamhouse-token': hook.token },
       body: '{}',
     });
     return r.status === 200;
@@ -932,7 +932,7 @@ export class AgentManager {
           this.opts.log?.warn('permission', 'request timed out');
           const summary = ask.summary.slice(0, 120);
           this.chat?.system(
-            `${name} asked for permission (${summary}) and nobody answered in time. AgentLounge stopped waiting: the question is still open in ${name}'s terminal, answer it there.`,
+            `${name} asked for permission (${summary}) and nobody answered in time. TeamHouse stopped waiting: the question is still open in ${name}'s terminal, answer it there.`,
             { key: 'chat.system.permissionTimeout', params: { name, summary } },
           );
         }
@@ -945,7 +945,7 @@ export class AgentManager {
                   decision:
                     decision === 'allow'
                       ? { behavior: 'allow' }
-                      : { behavior: 'deny', message: denyMessage ?? 'Denied by the user in AgentLounge.' },
+                      : { behavior: 'deny', message: denyMessage ?? 'Denied by the user in TeamHouse.' },
                 },
               },
         );
@@ -956,7 +956,7 @@ export class AgentManager {
     });
   }
 
-  /** Closes this worker's open request(s) without a decision from AgentLounge (the answer came from the terminal, or the worker is gone). */
+  /** Closes this worker's open request(s) without a decision from TeamHouse (the answer came from the terminal, or the worker is gone). */
   private resolveFor(sessionId: string, decision: 'allow' | 'none', by: 'terminal'): void {
     for (const p of [...this.pending.values()]) if (p.ask.sessionId === sessionId) p.settle(decision, by);
   }

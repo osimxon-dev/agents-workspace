@@ -1,4 +1,4 @@
-// Error log for bug reports: one JSON line per event in <userData>/logs/agentlounge.log.
+// Error log for bug reports: one JSON line per event in <userData>/logs/teamhouse.log.
 // It only ever receives short strings written by our own code (area + message). It never gets chat text, file contents,
 // tool inputs, terminal output or environment values, and everything is passed through `redact` anyway as a second guard.
 import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs';
@@ -22,7 +22,7 @@ const MAX_FILE = 1_000_000;
 // words like "mytoken", "secretary" or "tokenizer" stay readable.
 // A quoted value is hidden up to its closing quote, spaces included; an unquoted one up to the first space or separator.
 const SECRET_KEY_VALUE =
-  /(?<![A-Za-z0-9])(api[_-]?key|token|secret|password|passwd|authorization|x-agentlounge-token)(["']?\s*[:=]\s*)(?:"([^"\n]*)"|'([^'\n]*)'|(["']?)[^\s"',;]+)/gi;
+  /(?<![A-Za-z0-9])(api[_-]?key|token|secret|password|passwd|authorization|x-teamhouse-token)(["']?\s*[:=]\s*)(?:"([^"\n]*)"|'([^'\n]*)'|(["']?)[^\s"',;]+)/gi;
 
 /** Masks things that must not end up in a log someone may attach to a bug report. */
 export function redact(input: string): string {

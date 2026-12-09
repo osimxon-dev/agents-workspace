@@ -1,5 +1,5 @@
 // Plan card above the chat: the coordinator's tasks and the approve button. Tasks run only after the user approves.
-import type { PlanInfo } from '@agentlounge/shared';
+import type { PlanInfo } from '@teamhouse/shared';
 import type { Bridge } from '../ipc/bridge';
 import { errorText } from '../ipc/errors';
 import { t } from '../i18n';

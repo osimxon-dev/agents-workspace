@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, writeFile, stat } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { agentCommands } from '@agentlounge/shared';
+import { agentCommands } from '@teamhouse/shared';
 import { describe, expect, it } from 'vitest';
 import { runDoctor, type DoctorDeps, type Exec } from '../src/main/doctor.js';
 import { createLogger, redact } from '../src/main/log.js';
@@ -10,7 +10,7 @@ describe('error log (8.1-4)', () => {
   it('masks keys, tokens, emails, long secrets and the home folder', () => {
     const home = homedir();
     const out = redact(
-      `failed at ${home}/proj/a.ts with sk-ant-api03-ABCDEFGH12345678 and Bearer abcdef1234567890 token=hunter2 x-agentlounge-token: ${'a'.repeat(48)} mail me@example.com ${'Z9_-'.repeat(12)}`,
+      `failed at ${home}/proj/a.ts with sk-ant-api03-ABCDEFGH12345678 and Bearer abcdef1234567890 token=hunter2 x-teamhouse-token: ${'a'.repeat(48)} mail me@example.com ${'Z9_-'.repeat(12)}`,
     );
     expect(out).not.toContain('sk-ant');
     expect(out).not.toContain('abcdef1234567890');
@@ -21,8 +21,8 @@ describe('error log (8.1-4)', () => {
     expect(out).toContain('~/proj/a.ts');
   });
   it('writes one JSON line per event, truncates long text, rotates at 1 MB, and the file is private', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'agentlounge-log-'));
-    const file = join(dir, 'logs', 'agentlounge.log');
+    const dir = await mkdtemp(join(tmpdir(), 'teamhouse-log-'));
+    const file = join(dir, 'logs', 'teamhouse.log');
     const log = createLogger(file, () => '2026-12-03T10:00:00.000Z');
     log.error('ipc', 'agent.spawn failed: project folder not found: demo');
     log.warn('team', 'x'.repeat(5000));
@@ -45,9 +45,9 @@ describe('error log (8.1-4)', () => {
     expect((await readFile(file, 'utf8')).trim().split('\n')).toHaveLength(1);
   });
   it('never throws, even when the folder cannot be written', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'agentlounge-log-'));
+    const dir = await mkdtemp(join(tmpdir(), 'teamhouse-log-'));
     await writeFile(join(dir, 'afile'), 'x');
-    const log = createLogger(join(dir, 'afile', 'sub', 'agentlounge.log')); // a file where a folder should be
+    const log = createLogger(join(dir, 'afile', 'sub', 'teamhouse.log')); // a file where a folder should be
     expect(() => {
       log.error('x', 'y');
     }).not.toThrow();

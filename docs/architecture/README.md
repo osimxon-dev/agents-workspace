@@ -1,6 +1,6 @@
-# AgentLounge arxitekturasi
+# TeamHouse arxitekturasi
 
-AgentLounge — serversiz ish stoli ilovasi (Electron). Barcha ishchilar foydalanuvchi kompyuterida haqiqiy `claude` CLI sessiyalari sifatida ishlaydi; ma'lumotlar bazasi, jarayonlar boshqaruvi va lokal HTTP serverlar Electron **main** jarayonida, interfeys esa izolyatsiyalangan **renderer** jarayonida yuritiladi.
+TeamHouse — serversiz ish stoli ilovasi (Electron). Barcha ishchilar foydalanuvchi kompyuterida haqiqiy `claude` CLI sessiyalari sifatida ishlaydi; ma'lumotlar bazasi, jarayonlar boshqaruvi va lokal HTTP serverlar Electron **main** jarayonida, interfeys esa izolyatsiyalangan **renderer** jarayonida yuritiladi.
 
 ## Umumiy tuzilma
 
@@ -11,7 +11,7 @@ flowchart LR
   end
 
   subgraph Preload["Preload (contextBridge)"]
-    Bridge["window.agentlounge.agents"]
+    Bridge["window.teamhouse.agents"]
   end
 
   subgraph Main["Electron Main (Node.js)"]
@@ -38,10 +38,10 @@ flowchart LR
   Mgr --> Pty
   Pty <--> Claude
   Claude --> Curl
-  Curl -->|POST + x-agentlounge-token| Hooks
+  Curl -->|POST + x-teamhouse-token| Hooks
   Hooks --> Mgr
   Claude <-->|stdio JSON-RPC| MCP
-  MCP -->|POST + x-agentlounge-token| TeamSrv
+  MCP -->|POST + x-teamhouse-token| TeamSrv
   TeamSrv --> Mgr
 ```
 
@@ -53,14 +53,14 @@ flowchart LR
 | [ipc.md](ipc.md)             | Main ↔ renderer hodisalari, buyruqlari, `zod` sxemalari va `packages/shared` shartnomasi                        |
 | [hooks.md](hooks.md)         | Claude Code hook'lari → agent holatlari jadvali, `127.0.0.1` server, token, `StatusLine` va `PermissionRequest` |
 | [team-chat.md](team-chat.md) | MCP `team` serveri, reja va vazifa holatlari, botdan botga chegaralar va ma'lumot/ko'rsatma chegarasi           |
-| [storage.md](storage.md)     | `node:sqlite` jadvallari, `<userData>` fayllari, jurnal va eski "Olam" profilini ko'chirish                     |
+| [storage.md](storage.md)     | `node:sqlite` jadvallari, `<userData>` fayllari, jurnal va eski "AgentLounge"/"Olam" profilini ko'chirish       |
 | [security.md](security.md)   | CSP, sandbox/preload chegarasi, `default` ruxsat rejimi, tarmoq va imlo tekshiruvi, maxfiylik                   |
 | [packaging.md](packaging.md) | Linux AppImage, `asarUnpack`, `node-pty` qayta yig'ish va GitHub Actions reliz jarayoni                         |
 
 ## Asosiy paketlar va papkalar
 
 - `apps/desktop/src/main/` — `AgentManager`, IPC, hook/team HTTP serverlari, SQLite ombori, doctor, jurnal, fayl o'zgarishlari.
-- `apps/desktop/src/preload/` — `contextBridge` orqali `window.agentlounge.agents` ko'prigi.
+- `apps/desktop/src/preload/` — `contextBridge` orqali `window.teamhouse.agents` ko'prigi.
 - `apps/desktop/src/renderer/` — ofis ko'rinishi, guruh chati, xterm.js terminali, ruxsat/o'zgarish/tekshiruv/xush kelibsiz panellari.
 - `apps/desktop/resources/team-mcp.cjs` — bog'liqliksiz stdio MCP serveri.
 - `apps/worker/src/` — reja tekshiruvi (`planProblem`) va vazifa taqsimlash (`allocate`) mantiqi.

@@ -1,4 +1,4 @@
-// Tabs: Chat | Office | Terminal at <= 900px; Office | Terminal over the right column when wider (chat is always shown there).
+// One tab bar at every width: Office | Terminal | Chat. The chosen pane fills the window; the others stay in the page.
 // The Terminal tab needs a selected worker.
 export type Tab = 'chat' | 'office' | 'terminal';
 
@@ -21,11 +21,6 @@ export function setupTabs(app: HTMLElement, selectedId: () => string | null): Ta
     app.dataset['tab'] = tab;
     syncTabs();
   }
-  // Wider than 900px the chat is always on screen: a Chat tab chosen on a narrow window becomes Office.
-  const wide = matchMedia('(min-width: 901px)');
-  wide.addEventListener('change', () => {
-    if (wide.matches && app.dataset['tab'] === 'chat') setTab('office');
-  });
   function syncTabs(): void {
     if (app.dataset['tab'] === 'terminal' && !selectedId()) app.dataset['tab'] = 'office';
     for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tab-btn]'))) {

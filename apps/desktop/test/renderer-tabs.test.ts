@@ -35,64 +35,49 @@ afterEach(() => {
 
 describe('app/tabs', () => {
   it('switches tabs on click, blocks terminal without selected worker, and syncs aria-selected', () => {
-    const buttons = [makeTabBtn('chat'), makeTabBtn('office'), makeTabBtn('terminal')];
-    const mediaListeners: Array<() => void> = [];
-    const wide = {
-      matches: false,
-      addEventListener: (_ev: string, fn: () => void) => mediaListeners.push(fn),
-    };
-
+    const buttons = [makeTabBtn('office'), makeTabBtn('terminal'), makeTabBtn('chat')];
     vi.stubGlobal('document', {
       querySelectorAll: (sel: string) => (sel === '[data-tab-btn]' ? buttons : []),
     });
-    vi.stubGlobal('matchMedia', () => wide);
 
     let selected: string | null = null;
-    const app = { dataset: { tab: 'chat' } } as unknown as HTMLElement;
+    const app = { dataset: { tab: 'office' } } as unknown as HTMLElement;
     const tabs = setupTabs(app, () => selected);
 
+    const [office, terminal, chat] = buttons as [FakeTabBtn, FakeTabBtn, FakeTabBtn];
+
     tabs.syncTabs();
-    expect(buttons[0]!.attrs['aria-selected']).toBe('true');
-    expect(buttons[2]!.disabled).toBe(true);
+    expect(office.attrs['aria-selected']).toBe('true');
+    expect(terminal.disabled).toBe(true);
 
     // Clicking terminal while no worker is selected does nothing.
-    buttons[2]!.click();
+    terminal.click();
+    expect(app.dataset['tab']).toBe('office');
+
+    // Chat is a tab like the others: it works without a worker, and the other panes are not selected.
+    chat.click();
     expect(app.dataset['tab']).toBe('chat');
+    expect(chat.attrs['aria-selected']).toBe('true');
+    expect(office.attrs['aria-selected']).toBe('false');
 
     // Selecting a worker enables terminal and allows switching to it.
     selected = 'worker-1';
     tabs.syncTabs();
-    expect(buttons[2]!.disabled).toBe(false);
-    buttons[2]!.click();
+    expect(terminal.disabled).toBe(false);
+    terminal.click();
     expect(app.dataset['tab']).toBe('terminal');
-    expect(buttons[2]!.attrs['aria-selected']).toBe('true');
+    expect(terminal.attrs['aria-selected']).toBe('true');
 
     // Losing the selected worker falls back from terminal to office.
     selected = null;
     tabs.syncTabs();
     expect(app.dataset['tab']).toBe('office');
-    expect(buttons[1]!.attrs['aria-selected']).toBe('true');
-    expect(buttons[2]!.disabled).toBe(true);
-  });
+    expect(office.attrs['aria-selected']).toBe('true');
+    expect(terminal.disabled).toBe(true);
 
-  it('switches from chat to office when viewport becomes wide (>900px)', () => {
-    const buttons = [makeTabBtn('chat'), makeTabBtn('office'), makeTabBtn('terminal')];
-    const mediaListeners: Array<() => void> = [];
-    const wide = {
-      matches: false,
-      addEventListener: (_ev: string, fn: () => void) => mediaListeners.push(fn),
-    };
-
-    vi.stubGlobal('document', {
-      querySelectorAll: () => buttons,
-    });
-    vi.stubGlobal('matchMedia', () => wide);
-
-    const app = { dataset: { tab: 'chat' } } as unknown as HTMLElement;
-    setupTabs(app, () => null);
-
-    wide.matches = true;
-    for (const fn of mediaListeners) fn();
-    expect(app.dataset['tab']).toBe('office');
+    // Chat stays chat when the worker goes away.
+    chat.click();
+    tabs.syncTabs();
+    expect(app.dataset['tab']).toBe('chat');
   });
 });

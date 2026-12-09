@@ -1,4 +1,4 @@
-import type { Locale } from '@agentlounge/shared';
+import type { Locale } from '@teamhouse/shared';
 
 export type NotifyKind = 'permission_requested' | 'not_started' | 'plan_proposed' | 'task_failed';
 

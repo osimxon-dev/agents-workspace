@@ -1,6 +1,6 @@
 # 01. Getting Started & Installation
 
-AgentLounge is a desktop application that lets you run and supervise multiple real Claude Code (`claude`) workers inside one shared office window.
+TeamHouse is a desktop application that lets you run and supervise multiple real Claude Code (`claude`) workers inside one shared office window.
 
 > **Status:** alpha. Currently only **Linux x86_64 AppImage** packages are built. Windows and macOS builds do not exist yet and have not been tested.
 
@@ -10,24 +10,24 @@ AgentLounge is a desktop application that lets you run and supervise multiple re
 2. **Signed in to Claude Code** (`claude auth status` reports `"loggedIn": true`).
 3. **Linux x86_64** and roughly 130 MB of disk space.
 
-AgentLounge does not provide a Claude account or API keys: workers run through the official `claude` CLI on your computer.
+TeamHouse does not provide a Claude account or API keys: workers run through the official `claude` CLI on your computer.
 
 ## Installation (Linux AppImage)
 
-1. Download `AgentLounge-0.1.0-x86_64.AppImage` and `SHA256SUMS` from the releases page (other versions use a different version number).
+1. Download `TeamHouse-0.1.0-x86_64.AppImage` and `SHA256SUMS` from the releases page (other versions use a different version number).
 2. Place both files in the same folder and verify the checksum:
    ```bash
    sha256sum -c SHA256SUMS
    ```
-   The output must say `AgentLounge-0.1.0-x86_64.AppImage: OK`.
+   The output must say `TeamHouse-0.1.0-x86_64.AppImage: OK`.
 3. Make the file executable and launch it:
    ```bash
-   chmod +x AgentLounge-0.1.0-x86_64.AppImage
-   ./AgentLounge-0.1.0-x86_64.AppImage
+   chmod +x TeamHouse-0.1.0-x86_64.AppImage
+   ./TeamHouse-0.1.0-x86_64.AppImage
    ```
    If you see a missing `libfuse.so.2` error:
    ```bash
-   ./AgentLounge-0.1.0-x86_64.AppImage --appimage-extract-and-run
+   ./TeamHouse-0.1.0-x86_64.AppImage --appimage-extract-and-run
    ```
 
 ## First-Open Screen ("Welcome")
@@ -44,7 +44,7 @@ If other checks (`hooks`, `node-pty`) fail, a link appears to open the **Check**
 
 Open Menu (**⋯**) → **About** to view the privacy summary:
 
-- AgentLounge itself sends nothing to any server (telemetry, auto-updates, and Chromium spellcheck dictionary downloads are disabled).
+- TeamHouse itself sends nothing to any server (telemetry, auto-updates, and Chromium spellcheck dictionary downloads are disabled).
 - Because workers run through official Claude Code, your prompts, chat messages, and files workers read are sent to Anthropic.
-- All local state stays on your computer in `~/.config/@agentlounge/desktop/` (`agentlounge.db`, `logs/agentlounge.log`).
-- The app was formerly called **Olam**; an existing `~/.config/@olam/desktop/` profile is automatically copied on first launch while keeping the old folder intact.
+- All local state stays on your computer in `~/.config/@teamhouse/desktop/` (`teamhouse.db`, `logs/teamhouse.log`).
+- The app was formerly called **AgentLounge** (and before that **Olam**); an existing `~/.config/@agentlounge/desktop/` (or `@olam/desktop/`) profile is automatically copied on first launch while keeping the old folder intact.

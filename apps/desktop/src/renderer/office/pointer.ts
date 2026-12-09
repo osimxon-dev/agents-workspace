@@ -1,6 +1,6 @@
 // Mouse on the office canvas: sub-agent tips, the worker card, and the furniture that reacts to a click.
-import { propAt, type Layout, type OfficeRenderer, type Scene } from '@agentlounge/world';
-import type { AgentSession } from '@agentlounge/shared';
+import { propAt, type Layout, type OfficeRenderer, type Scene } from '@teamhouse/world';
+import type { AgentSession } from '@teamhouse/shared';
 import type { AgentCard } from './agentCard';
 import type { SubagentHit } from './subagents';
 import type { SubagentTip } from './subagentTip';

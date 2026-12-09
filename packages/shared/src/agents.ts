@@ -33,7 +33,7 @@ export const agentActivity = z.object({
  * `activity.tool` while the worker has not started because Claude asks something in its terminal first (folder trust,
  * first-run theme, login). Status is `waiting_input` then; SessionStart clears both.
  */
-export const STARTUP_PROMPT_TOOL = 'agentlounge:startup';
+export const STARTUP_PROMPT_TOOL = 'teamhouse:startup';
 
 export const agentSession = z.object({
   id: sessionId,
@@ -54,9 +54,9 @@ export const agentSession = z.object({
 export type AgentSession = z.infer<typeof agentSession>;
 
 /**
- * A `claude` session started outside AgentLounge (in a terminal), seen through its transcript file in
+ * A `claude` session started outside TeamHouse (in a terminal), seen through its transcript file in
  * `~/.claude/projects`. Metadata only: no conversation text, no file content, no title (Claude derives titles from the
- * conversation). Strict, so a field added by mistake fails the contract tests. AgentLounge does not control it.
+ * conversation). Strict, so a field added by mistake fails the contract tests. TeamHouse does not control it.
  */
 export const guestSession = z.strictObject({
   id: sessionId,
@@ -138,7 +138,7 @@ export const permissionAsk = z.object({
 });
 export const chatMessage = z.object({
   id: evId,
-  /** 'system' = a short line from AgentLounge itself (a worker ended, a task failed). Not written by any agent and never nudges one. */
+  /** 'system' = a short line from TeamHouse itself (a worker ended, a task failed). Not written by any agent and never nudges one. */
   from: z.union([z.literal('user'), z.literal('system'), sessionId]),
   to: z.union([z.literal('all'), sessionId]),
   text: z.string().max(20_000),
@@ -434,6 +434,7 @@ export const agentCommands = {
     output: z.object({ text: z.string() }),
   },
   /** Shows the error log (<userData>/logs/agentlounge.log) in the system file manager. */
+  /** Shows the error log (<userData>/logs/teamhouse.log) in the system file manager. */
   'logs.open': { input: none, output: none },
 } as const satisfies Record<string, { input: z.ZodType; output: z.ZodType }>;
 export type AgentCommand = keyof typeof agentCommands;
@@ -441,9 +442,9 @@ export type AgentCommandInput<C extends AgentCommand> = z.infer<(typeof agentCom
 export type AgentCommandOutput<C extends AgentCommand> = z.infer<(typeof agentCommands)[C]['output']>;
 
 /** IPC channel on which main pushes AgentEvents to the renderer. */
-export const AGENT_EVENT_CHANNEL = 'agentlounge:agent-event';
+export const AGENT_EVENT_CHANNEL = 'teamhouse:agent-event';
 
-/** Shape of `window.agentlounge.agents`, exposed by the preload script. Every command returns a result, never throws. */
+/** Shape of `window.teamhouse.agents`, exposed by the preload script. Every command returns a result, never throws. */
 export interface AgentErrorInfo {
   code: string;
   message: string;

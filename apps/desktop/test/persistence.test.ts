@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { agentEvent, type AgentEvent } from '@agentlounge/shared';
+import { agentEvent, type AgentEvent } from '@teamhouse/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { registerAgentIpc } from '../src/main/agents/ipc.js';
 import { AgentManager } from '../src/main/agents/manager.js';
@@ -43,7 +43,7 @@ async function appRun(
     manager,
     { store, ...(opts.pick ? { pickFolder: opts.pick } : {}) },
   );
-  const call = (c: string, i: unknown = {}): Promise<Res> => handlers.get(`agentlounge:${c}`)!(own, i);
+  const call = (c: string, i: unknown = {}): Promise<Res> => handlers.get(`teamhouse:${c}`)!(own, i);
   const close = async (): Promise<void> => {
     await manager.dispose();
     store.close();
@@ -51,10 +51,10 @@ async function appRun(
   return { store, sp, events, manager, call, close };
 }
 async function dirs() {
-  const root = await mkdtemp(join(tmpdir(), 'agentlounge-p-'));
+  const root = await mkdtemp(join(tmpdir(), 'teamhouse-p-'));
   const proj = join(root, 'proj');
   await mkdir(proj);
-  return { root, proj, db: join(root, 'agentlounge.db'), data: join(root, 'sessions') };
+  return { root, proj, db: join(root, 'teamhouse.db'), data: join(root, 'sessions') };
 }
 
 describe('stage C: saved workers and snapshot', () => {

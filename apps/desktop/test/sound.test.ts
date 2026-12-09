@@ -1,4 +1,4 @@
-import type { AgentEvent } from '@agentlounge/shared';
+import type { AgentEvent } from '@teamhouse/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { SqliteStore } from '../src/main/store.js';
 import {

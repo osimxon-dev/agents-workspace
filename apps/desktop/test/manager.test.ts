@@ -1,7 +1,7 @@
 import { mkdtemp, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { agentEvent, type AgentEvent } from '@agentlounge/shared';
+import { agentEvent, type AgentEvent } from '@teamhouse/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AgentManager } from '../src/main/agents/manager.js';
 import { fakeSpawner } from './fakes.js';
@@ -13,8 +13,8 @@ let manager: AgentManager;
 let sp: ReturnType<typeof fakeSpawner>;
 
 beforeEach(async () => {
-  dataDir = await mkdtemp(join(tmpdir(), 'agentlounge-data-'));
-  project = await mkdtemp(join(tmpdir(), 'agentlounge-proj-'));
+  dataDir = await mkdtemp(join(tmpdir(), 'teamhouse-data-'));
+  project = await mkdtemp(join(tmpdir(), 'teamhouse-proj-'));
   events = [];
   sp = fakeSpawner();
   manager = new AgentManager({
@@ -42,7 +42,7 @@ async function hook(sessionId: string, event: string, payload: object = {}): Pro
   const token = (await (await import('node:fs/promises')).readFile(headerFile, 'utf8')).split(': ')[1]!.trim();
   expect(url).toContain(sessionId);
   return (
-    await fetch(url, { method: 'POST', body: JSON.stringify(payload), headers: { 'x-agentlounge-token': token } })
+    await fetch(url, { method: 'POST', body: JSON.stringify(payload), headers: { 'x-teamhouse-token': token } })
   ).json();
 }
 
@@ -194,7 +194,7 @@ describe('hooks -> status (basic wiring; real-claude proof is test:real)', () =>
     expect(status()).toBe('waiting_permission');
     await hook(a.id, 'PostToolUse', { tool_name: 'Write' });
     expect(status()).toBe('thinking');
-    expect(await held).toEqual({}); // answered in the terminal: no decision from AgentLounge
+    expect(await held).toEqual({}); // answered in the terminal: no decision from TeamHouse
     await hook(a.id, 'SubagentStop');
     expect(status()).toBe('thinking');
     await hook(a.id, 'Stop');

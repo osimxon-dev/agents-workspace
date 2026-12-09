@@ -1,4 +1,4 @@
-import type { PlanInfo } from '@agentlounge/shared';
+import type { PlanInfo } from '@teamhouse/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mountPlanCard } from '../src/renderer/chat/planCard';
 import { setLocale } from '../src/renderer/i18n';

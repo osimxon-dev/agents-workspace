@@ -43,11 +43,9 @@ describe('app/labels', () => {
       '#menu-lang-label',
       '#menu-notifications-label',
       '#menu-sounds-label',
-      '#tab-chat',
-      '#tab-office',
-      '#tab-terminal',
       '#view-office',
       '#view-terminal',
+      '#view-chat',
       '#stale-note',
       '#office',
     ];

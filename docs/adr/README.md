@@ -1,6 +1,6 @@
 # Arxitektura qarorlari (ADR)
 
-Bu papkada AgentLounge loyihasida qabul qilingan asosiy texnik va mahsulot qarorlari jamlangan. Har bir yozuv Holat, Kontekst, Qaror va Oqibatlar bo'limlaridan iborat hamda asos bo'lgan PR yoki hisobotga havola beradi.
+Bu papkada TeamHouse loyihasida qabul qilingan asosiy texnik va mahsulot qarorlari jamlangan. Har bir yozuv Holat, Kontekst, Qaror va Oqibatlar bo'limlaridan iborat hamda asos bo'lgan PR yoki hisobotga havola beradi.
 
 | #    | Qaror                                                                                                  | Holat                                    | Manba                                                |
 | ---- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------- | ---------------------------------------------------- |
@@ -14,4 +14,5 @@ Bu papkada AgentLounge loyihasida qabul qilingan asosiy texnik va mahsulot qaror
 | 0008 | [Production CSP da `style-src 'self' 'unsafe-inline'`](0008-production-csp-unsafe-inline.md)           | Qabul qilingan (2026-12-05)              | PR #29 · `docs/reports/terminal-csp.md`              |
 | 0009 | [Chromium imlo tekshiruvi va lug'at yuklashni o'chirish](0009-no-spellcheck-download.md)               | Qabul qilingan (2026-12-06)              | C4 · `docs/reports/ui-c3-c4-d2.md`                   |
 | 0010 | [MIT litsenziyasi](0010-mit-license.md)                                                                | Qabul qilingan (2026-12-04)              | PR #27, #32 · `LICENSE`, `LICENSES.md`               |
+| 0012 | [Loyiha nomi: AgentLounge → TeamHouse](0012-name-teamhouse.md)                                         | Qabul qilingan (2026-12-10)              | `docs/reports/rename-teamhouse.md`                   |
 | 0011 | [Loyiha nomi: Olam → AgentLounge](0011-name-agentlounge.md)                                            | Qabul qilingan (2026-12-06)              | R · `docs/reports/rename.md`                         |

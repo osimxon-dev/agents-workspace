@@ -22,7 +22,7 @@ test('first open shows the welcome steps from the Claude check, "Later" closes i
 
   await dlg.locator('[data-welcome-later]').click();
   await expect(dlg).not.toHaveAttribute('open');
-  expect(await storageGet(first.page, 'agentlounge.welcomed')).toBe('1');
+  expect(await storageGet(first.page, 'teamhouse.welcomed')).toBe('1');
   await close(first);
 
   const second = await launch();
@@ -36,7 +36,7 @@ test('Escape closes the welcome dialog and counts as seen', async ({ launch }) =
   await expect(dlg).toHaveAttribute('open', '');
   await page.keyboard.press('Escape');
   await expect(dlg).not.toHaveAttribute('open');
-  expect(await storageGet(page, 'agentlounge.welcomed')).toBe('1');
+  expect(await storageGet(page, 'teamhouse.welcomed')).toBe('1');
 });
 
 test('"Add worker" in the welcome dialog closes it and opens the add-worker form', async ({ launch }) => {

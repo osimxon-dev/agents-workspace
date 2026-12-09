@@ -44,6 +44,6 @@ test('a folder that does not exist, or a file, shows the "folder not found" erro
     await expect(dlg.locator('button[type=submit]')).toHaveText(tr('uz', 'add.submit'));
   }
   // Nothing was added and no claude session was started (the fake only saw the first-open check).
-  await expect(page).toHaveTitle('AgentLounge · 0');
+  await expect(page).toHaveTitle('TeamHouse · 0');
   expect(claudeCalls(profile).every((c) => c === '--version' || c === 'auth status')).toBe(true);
 });

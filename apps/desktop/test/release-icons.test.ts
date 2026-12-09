@@ -22,7 +22,7 @@ describe('app icon', () => {
       // Pixels, not compressed bytes: another zlib build may compress the same pixels differently.
       expect(
         pixels(png).equals(pixels(readFileSync(join(ICONS, name)))),
-        `${name} is stale: run pnpm --filter @agentlounge/desktop icons`,
+        `${name} is stale: run pnpm --filter @teamhouse/desktop icons`,
       ).toBe(true);
     }
   });

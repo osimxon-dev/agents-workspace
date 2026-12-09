@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgentLounge: bot</title>
+<title>TeamHouse: bot</title>
 <link rel="stylesheet" href="assets/ui.css">
 </head>
 <body>
@@ -44,14 +44,14 @@
 <script src="assets/i18n.js"></script>
 <script src="assets/app.js"></script>
 <script>
-  AgentLounge.page({ states: ['loading', 'error', 'offline', 'forbidden'] });
+  TeamHouse.page({ states: ['loading', 'error', 'offline', 'forbidden'] });
   const form = document.getElementById('botform');
   if (form) {
     const name = document.getElementById('name');
-    const back = () => location.assign(AgentLounge.href('room.html?step=new'));
-    document.getElementById('instructions').value = AgentLounge.t('bot.instructionsValue');
-    if (AgentLounge.q.get('new') === '1') {
-      document.getElementById('title').textContent = AgentLounge.t('bot.new');
+    const back = () => location.assign(TeamHouse.href('room.html?step=new'));
+    document.getElementById('instructions').value = TeamHouse.t('bot.instructionsValue');
+    if (TeamHouse.q.get('new') === '1') {
+      document.getElementById('title').textContent = TeamHouse.t('bot.new');
       name.value = '';
       document.getElementById('role').value = '';
       document.getElementById('instructions').value = '';

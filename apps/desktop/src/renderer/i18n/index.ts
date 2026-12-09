@@ -1,6 +1,6 @@
 // uz / en / ru. Every user-visible string of the renderer lives in locales/*.json; uz.json is the source of the key list.
 // Parity is checked by unit tests (test/renderer-i18n-locales.test.ts reads the files themselves).
-import type { AgentStatus } from '@agentlounge/shared';
+import type { AgentStatus } from '@teamhouse/shared';
 import uz from './locales/uz.json';
 import enJson from './locales/en.json';
 import ruJson from './locales/ru.json';

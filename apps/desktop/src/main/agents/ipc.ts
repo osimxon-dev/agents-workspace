@@ -6,7 +6,7 @@ import {
   type AgentErrorInfo,
   type AgentEvent,
   type WorkerPermissionMode,
-} from '@agentlounge/shared';
+} from '@teamhouse/shared';
 import { basename } from 'node:path';
 import type { Logger } from '../log.js';
 import type { SqliteStore } from '../store.js';
@@ -139,7 +139,7 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
       if (i.skipPermissions === true)
         throw new AgentError(
           'validation',
-          'skipPermissions cannot be enabled: AgentLounge never starts Claude without permission prompts',
+          'skipPermissions cannot be enabled: TeamHouse never starts Claude without permission prompts',
           'unsafe_permissions',
         );
       needStore().setSettings({
@@ -174,7 +174,7 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
     },
   };
   for (const name of Object.keys(agentCommands) as AgentCommand[]) {
-    ipc.handle(`agentlounge:${name}`, async (event, raw) => {
+    ipc.handle(`teamhouse:${name}`, async (event, raw) => {
       if (!isOwnFrame(event.senderFrame?.url, opts.devUrl)) return fail('permission_denied', 'untrusted sender');
       const parsed = agentCommands[name].input.safeParse(raw);
       if (!parsed.success) return fail('validation', parsed.error.issues[0]?.message ?? 'invalid input');

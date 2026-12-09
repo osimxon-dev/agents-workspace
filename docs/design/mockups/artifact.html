@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgentLounge: file</title>
+<title>TeamHouse: file</title>
 <link rel="stylesheet" href="assets/ui.css">
 </head>
 <body>
@@ -27,16 +27,16 @@
 <script src="assets/i18n.js"></script>
 <script src="assets/app.js"></script>
 <script>
-  AgentLounge.page({ states: ['empty', 'loading', 'error', 'offline', 'forbidden'], empty: ['files.empty', 'room.resultHere'] });
+  TeamHouse.page({ states: ['empty', 'loading', 'error', 'offline', 'forbidden'], empty: ['files.empty', 'room.resultHere'] });
   const preview = document.getElementById('preview');
   if (preview) {
-    const md = AgentLounge.q.get('kind') === 'md';
-    const heading = AgentLounge.esc(AgentLounge.t('artifact.sampleHeading'));
-    const body = AgentLounge.esc(AgentLounge.t('artifact.sampleBody'));
+    const md = TeamHouse.q.get('kind') === 'md';
+    const heading = TeamHouse.esc(TeamHouse.t('artifact.sampleHeading'));
+    const body = TeamHouse.esc(TeamHouse.t('artifact.sampleBody'));
     const source = md
-      ? `# ${AgentLounge.t('artifact.sampleHeading')}\n\n${AgentLounge.t('artifact.sampleBody')}\n`
+      ? `# ${TeamHouse.t('artifact.sampleHeading')}\n\n${TeamHouse.t('artifact.sampleBody')}\n`
       : `<!doctype html>\n<meta charset="utf-8">\n<h1>${heading}</h1>\n<p>${body}</p>\n`;
-    document.getElementById('filename').textContent = AgentLounge.t(md ? 'demo.fileText' : 'demo.fileHtml');
+    document.getElementById('filename').textContent = TeamHouse.t(md ? 'demo.fileText' : 'demo.fileHtml');
     document.getElementById('author').textContent = md ? 'Navo' : 'Usta';
     document.getElementById('version').textContent = md ? '1' : '2';
     document.getElementById('sandboxnote').hidden = md;
@@ -48,7 +48,7 @@
       const frame = document.createElement('iframe');
       frame.className = 'preview';
       frame.setAttribute('sandbox', 'allow-scripts');
-      frame.title = AgentLounge.t('artifact.preview');
+      frame.title = TeamHouse.t('artifact.preview');
       frame.srcdoc = source;
       preview.append(frame);
     }

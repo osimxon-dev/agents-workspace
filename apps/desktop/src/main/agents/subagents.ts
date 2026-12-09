@@ -2,7 +2,7 @@
 // Why it takes three hooks (docs/reports/subagents.md): SubagentStart/SubagentStop carry `agent_id` and `agent_type` but
 // no description, PreToolUse of the Agent call carries the description and `tool_use_id` but no `agent_id`, and a
 // background sub-agent's PostToolUse comes right after launch, long before it ends.
-import { SUBAGENT_DESCRIPTION_MAX, type SubAgent } from '@agentlounge/shared';
+import { SUBAGENT_DESCRIPTION_MAX, type SubAgent } from '@teamhouse/shared';
 
 /** Tool names that start a sub-agent (`Task` before Claude Code 2.1, `Agent` since). */
 export const SUBAGENT_TOOLS: ReadonlySet<string> = new Set(['Agent', 'Task']);

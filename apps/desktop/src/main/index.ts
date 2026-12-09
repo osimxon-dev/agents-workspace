@@ -5,6 +5,8 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { AgentEvent } from '@agentlounge/shared';
 import { app, BrowserWindow, dialog, ipcMain, Notification, session, shell, utilityProcess } from 'electron';
+import type { AgentEvent } from '@teamhouse/shared';
+import { app, BrowserWindow, dialog, ipcMain, Notification, session, shell } from 'electron';
 import { AgentManager } from './agents/manager.js';
 import { broadcast, registerAgentIpc } from './agents/ipc.js';
 import { SqliteStore } from './store.js';
@@ -13,7 +15,7 @@ import { createNotifier } from './notify.js';
 import { realExec, realReadGlobalSettings, runDoctor } from './doctor.js';
 import { recordSmokeEvent, recordSmokeHook, runChatSmoke, runReopenSmoke, runTeamSmoke } from './reopenSmoke.js';
 import { nodePtySpawn } from './agents/pty.js';
-import { LEGACY_USER_DATA_NAMES, applyLegacyEnv, migrateUserData } from './legacy.js';
+import { applyLegacyEnv, migrateProfile } from './legacy.js';
 import { ExternalSessions } from './external/watch.js';
 import { enginePathFor } from './voice/engine.js';
 import { installMicPermission, ownPageFor } from './voice/permission.js';
@@ -28,21 +30,21 @@ import {
   type ControlServer,
 } from './control.js';
 
-/** Old OLAM_* variables still work for one more version (AGENTLOUNGE_* wins). Must run before any variable is read. */
+/** Old OLAM_* variables still work for one more version (TEAMHOUSE_* wins). Must run before any variable is read. */
 applyLegacyEnv(process.env);
 
-/** Set AGENTLOUNGE_SMOKE=/path/shot.png to open the window, save a screenshot and quit. */
-const smoke = process.env['AGENTLOUNGE_SMOKE'];
-/** Set AGENTLOUNGE_AGENT_SMOKE=/path/to/project to spawn one real claude, watch its events, kill it and quit. */
-const agentSmoke = process.env['AGENTLOUNGE_AGENT_SMOKE'];
-/** AGENTLOUNGE_REOPEN_SMOKE=1|2 (+ AGENTLOUNGE_REOPEN_DIRS, AGENTLOUNGE_REOPEN_STATE): the close-and-reopen test, see scripts/smoke-reopen.mjs. */
+/** Set TEAMHOUSE_SMOKE=/path/shot.png to open the window, save a screenshot and quit. */
+const smoke = process.env['TEAMHOUSE_SMOKE'];
+/** Set TEAMHOUSE_AGENT_SMOKE=/path/to/project to spawn one real claude, watch its events, kill it and quit. */
+const agentSmoke = process.env['TEAMHOUSE_AGENT_SMOKE'];
+/** TEAMHOUSE_REOPEN_SMOKE=1|2 (+ TEAMHOUSE_REOPEN_DIRS, TEAMHOUSE_REOPEN_STATE): the close-and-reopen test, see scripts/smoke-reopen.mjs. */
 const reopenSmoke =
-  process.env['AGENTLOUNGE_REOPEN_SMOKE'] ??
-  (process.env['AGENTLOUNGE_CHAT_SMOKE'] ? 'chat' : process.env['AGENTLOUNGE_TEAM_SMOKE'] ? 'team' : undefined);
+  process.env['TEAMHOUSE_REOPEN_SMOKE'] ??
+  (process.env['TEAMHOUSE_CHAT_SMOKE'] ? 'chat' : process.env['TEAMHOUSE_TEAM_SMOKE'] ? 'team' : undefined);
 const smokeEvents: AgentEvent[] = [];
 
-/** AGENTLOUNGE_USER_DATA=/dir keeps the database and session files away from the real profile (smoke tests). Must run before `ready`. */
-if (process.env['AGENTLOUNGE_USER_DATA']) app.setPath('userData', process.env['AGENTLOUNGE_USER_DATA']);
+/** TEAMHOUSE_USER_DATA=/dir keeps the database and session files away from the real profile (smoke tests). Must run before `ready`. */
+if (process.env['TEAMHOUSE_USER_DATA']) app.setPath('userData', process.env['TEAMHOUSE_USER_DATA']);
 /**
  * One app per profile: two copies would write the same database, and the terminal CLI (cli.json) needs exactly one.
  * The second start quits at once and the first one brings its window to the front.
@@ -51,17 +53,9 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) app.exit(0);
 else app.on('second-instance', () => focusMainWindow());
 /** Data from before the rename (database, journal, sessions, browser storage) is copied to the new profile folder; the old one stays. */
-const migrated = (() => {
-  if (!gotLock) return { copiedFrom: null, renamed: [] as string[] };
-  try {
-    return migrateUserData(
-      app.getPath('userData'),
-      LEGACY_USER_DATA_NAMES.map((n) => join(app.getPath('appData'), n)),
-    );
-  } catch (e) {
-    return { copiedFrom: null, renamed: [], error: e instanceof Error ? e.message : String(e) };
-  }
-})();
+const migrated = gotLock
+  ? migrateProfile(app.getPath('appData'), app.getPath('userData'))
+  : { copiedFrom: null, renamed: [] as string[] };
 
 let manager: AgentManager | null = null;
 let external: ExternalSessions | null = null;
@@ -92,7 +86,7 @@ function createWindow(): BrowserWindow {
     minWidth: 375,
     backgroundColor: '#000000',
     autoHideMenuBar: true,
-    title: 'AgentLounge',
+    title: 'TeamHouse',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -131,14 +125,14 @@ void app.whenReady().then(async () => {
   session.defaultSession.setSpellCheckerEnabled(false);
   session.defaultSession.setSpellCheckerLanguages([]);
 
-  logger = createLogger(join(app.getPath('userData'), 'logs', 'agentlounge.log'));
+  logger = createLogger(join(app.getPath('userData'), 'logs', 'teamhouse.log'));
   logger.info('app', `start ${app.getVersion()} electron ${process.versions.electron}`);
   if (migrated.copiedFrom || migrated.renamed.length || 'error' in migrated)
     logger.info(
       'app',
-      `old Olam data carried over: profile folder ${migrated.copiedFrom ? 'copied' : 'not needed'}, renamed ${JSON.stringify(migrated.renamed)}${'error' in migrated ? `, error: ${migrated.error}` : ''}`,
+      `data of an older version (AgentLounge or Olam) carried over: profile folder ${migrated.copiedFrom ? 'copied' : 'not needed'}, renamed ${JSON.stringify(migrated.renamed)}${'error' in migrated ? `, error: ${migrated.error}` : ''}`,
     );
-  store = new SqliteStore(join(app.getPath('userData'), 'agentlounge.db'));
+  store = new SqliteStore(join(app.getPath('userData'), 'teamhouse.db'));
   const notifier = createNotifier({
     isSupported: () => Notification.isSupported(),
     isFocused: () => BrowserWindow.getAllWindows().some((w) => !w.isDestroyed() && w.isFocused()),
@@ -201,6 +195,7 @@ void app.whenReady().then(async () => {
     doctor: doctorChecks,
     voice: v,
     // Selects agentlounge.log in the file manager. Before the first line is written there is no file yet: open its folder instead.
+    // Selects teamhouse.log in the file manager. Before the first line is written there is no file yet: open its folder instead.
     openLogs: async () => {
       const file = logger?.file;
       if (!file) throw new Error('no log file');
@@ -218,8 +213,8 @@ void app.whenReady().then(async () => {
       return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
     },
   });
-  // Control API for the `agentlounge` terminal CLI. Off in the smoke runs and with AGENTLOUNGE_NO_CLI=1.
-  if (!agentSmoke && !reopenSmoke && !process.env['AGENTLOUNGE_NO_CLI']) {
+  // Control API for the `teamhouse` terminal CLI. Off in the smoke runs and with TEAMHOUSE_NO_CLI=1.
+  if (!agentSmoke && !reopenSmoke && !process.env['TEAMHOUSE_NO_CLI']) {
     try {
       const log = logger;
       const dir = app.getPath('userData');
@@ -276,12 +271,12 @@ void app.whenReady().then(async () => {
     }
   });
   if (agentSmoke) void runAgentSmoke(m, agentSmoke);
-  if (process.env['AGENTLOUNGE_CHAT_SMOKE'])
+  if (process.env['TEAMHOUSE_CHAT_SMOKE'])
     void runChatSmoke(m, smokeEvents, (code) => {
       if (code === 0) app.quit();
       else app.exit(code);
     });
-  else if (process.env['AGENTLOUNGE_TEAM_SMOKE'])
+  else if (process.env['TEAMHOUSE_TEAM_SMOKE'])
     void runTeamSmoke(m, smokeEvents, (code) => {
       if (code === 0) app.quit();
       else app.exit(code);

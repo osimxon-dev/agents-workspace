@@ -1,4 +1,4 @@
-import '@agentlounge/tokens/tokens.css';
+import '@teamhouse/tokens/tokens.css';
 // The old style.css, cut into contiguous parts: keep this order (later rules override earlier ones).
 import '../styles/base.css';
 import '../styles/layout.css';
@@ -13,8 +13,8 @@ import '../styles/welcome.css';
 import '../styles/limit.css';
 import '../styles/polish.css';
 import '../styles/motion.css';
-import { summarize } from '@agentlounge/world';
-import type { AgentEvent, AgentSession } from '@agentlounge/shared';
+import { summarize } from '@teamhouse/world';
+import type { AgentEvent, AgentSession } from '@teamhouse/shared';
 import { STARTUP_PROMPT_TOOL } from '../ipc/startup';
 import { getBridge } from '../ipc/bridge';
 import { migrateStorageKeys } from '../legacy/legacy';
@@ -103,7 +103,7 @@ function paint(): void {
   renderLimitPanel($('#limit'), limitMeters(store.limits(), store.limitLeftPct()));
   panels.refresh();
   const s = summarize(agents);
-  document.title = `AgentLounge · ${s.total}`;
+  document.title = `TeamHouse · ${s.total}`;
 }
 
 function labels(): void { applyLabels(bridge.demo, { chat, addDialog, panels, welcome, term }, paint); soundControl.relabel(); }
@@ -111,7 +111,7 @@ function labels(): void { applyLabels(bridge.demo, { chat, addDialog, panels, we
 async function chooseLocale(l: Locale, persist: boolean): Promise<void> {
   setLocale(l);
   if (persist) {
-    try { localStorage.setItem('agentlounge.locale', l); } catch { /* storage unavailable */ }
+    try { localStorage.setItem('teamhouse.locale', l); } catch { /* storage unavailable */ }
     void bridge.invoke('settings.set', { locale: l }); // best effort
   }
   labels();
@@ -169,7 +169,7 @@ function onEvent(e: AgentEvent): void {
 
 void (async () => {
   let stored: string | null = null;
-  try { stored = localStorage.getItem('agentlounge.locale'); } catch { /* storage unavailable */ }
+  try { stored = localStorage.getItem('teamhouse.locale'); } catch { /* storage unavailable */ }
   let locale = detectLocale(stored, navigator.language);
   const s = await bridge.invoke('settings.get', {});
   if (s.ok) {
