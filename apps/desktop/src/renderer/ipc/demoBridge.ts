@@ -1,15 +1,5 @@
 // Demo bridge: plays the fixtures when the page runs without Electron (browser, screenshots, tests).
-import type {
-  AgentCommand,
-  AgentCommandInput,
-  AgentCommandOutput,
-  AgentEvent,
-  AgentResult,
-  AgentSession,
-  HistoryEntry,
-  LimitWindow,
-  PlanInfo,
-} from '@agentlounge/shared';
+import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession, HistoryEntry, LimitWindow, PlanInfo } from '@agentlounge/shared';
 import { demoGuests, DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from '../fixtures/demo';
 import type { ChatMsg } from '../chat/chatModel';
 import type { Bridge } from './bridge';
