@@ -1,4 +1,4 @@
-# main-fixes: P2 testlari topgan 5 ta xato tuzatildi
+# main-fixes: P2 testlari topgan 5 ta xato tuzatildi (#67)
 
 Runtime agenti, branch `agent/main-fixes`. Manba: `docs/reports/tests-main.md`, "Topilgan xatolar" bo'limi, 1–5 bandlar.
 
