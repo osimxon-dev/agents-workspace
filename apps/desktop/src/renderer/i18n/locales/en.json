@@ -242,5 +242,10 @@
   "timeline.file.create": "created",
   "timeline.file.edit": "edited",
   "timeline.file.delete": "deleted",
-  "timeline.unassigned": "Unassigned"
+  "timeline.unassigned": "Unassigned",
+  "office.card.terminal": "Terminal",
+  "office.card.chat": "Chat",
+  "office.card.close": "Close",
+  "office.room.kitchen": "in the kitchen",
+  "office.room.lounge": "in the lounge"
 }

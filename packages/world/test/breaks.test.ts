@@ -21,7 +21,15 @@ describe('placeFor: the real status decides where a worker is', () => {
       expect(place, s).toBe(s === 'idle' ? 'break' : s === 'exited' ? 'door' : 'desk');
     }
     // working and waiting for the user (permission, question, error) all stay at the desk
-    for (const s of ['thinking', 'typing', 'reading', 'running', 'waiting_permission', 'waiting_input', 'error'] as const)
+    for (const s of [
+      'thinking',
+      'typing',
+      'reading',
+      'running',
+      'waiting_permission',
+      'waiting_input',
+      'error',
+    ] as const)
       expect(placeFor(s)).toBe('desk');
   });
 });

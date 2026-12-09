@@ -242,5 +242,10 @@
   "timeline.file.create": "yaratildi",
   "timeline.file.edit": "tahrirlandi",
   "timeline.file.delete": "o‘chirildi",
-  "timeline.unassigned": "Tayinlanmagan"
+  "timeline.unassigned": "Tayinlanmagan",
+  "office.card.terminal": "Terminal",
+  "office.card.chat": "Chat",
+  "office.card.close": "Yopish",
+  "office.room.kitchen": "oshxonada",
+  "office.room.lounge": "dam olish xonasida"
 }

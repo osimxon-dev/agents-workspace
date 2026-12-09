@@ -64,4 +64,3 @@ export const ROOM = {
   partition: '#243844',
   partitionHi: '#3a5668',
 } as const;
-export type RoomCol = keyof typeof ROOM;

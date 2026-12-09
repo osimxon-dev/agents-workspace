@@ -227,7 +227,14 @@ export function drawWall(
 }
 
 /** Common zone: the kitchen on top, the lounge below, a wall with two door gaps on the corridor side (see annex.ts). */
-export function drawZone(c: Ctx, L: Layout, now: number, still: boolean, _pack?: AssetPack, fx?: Partial<RoomFx>): void {
+export function drawZone(
+  c: Ctx,
+  L: Layout,
+  now: number,
+  still: boolean,
+  _pack?: AssetPack,
+  fx?: Partial<RoomFx>,
+): void {
   drawRoomsBack(c, L, { now, still, coffeeAge: null, radioAge: null, tvOn: false, ...fx });
   px(c, 'rugC', L.lane - 11, L.lh - 5, 22, 4);
   px(c, 'rugA', L.lane - 10, L.lh - 4, 20, 2); // door mat

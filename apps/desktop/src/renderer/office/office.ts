@@ -1,16 +1,11 @@
 // Mounts the shared office on one canvas that always fills its container.
-import {
-  OfficeRenderer,
-  Scene,
-  hitTest,
-  layoutFor,
-  type AssetPack,
-  type BoardTask,
-  type Layout,
-} from '@agentlounge/world';
+import { OfficeRenderer, Scene, layoutFor, type AssetPack, type BoardTask, type Layout } from '@agentlounge/world';
 import type { AgentSession, GuestSession, SubAgent } from '@agentlounge/shared';
 import { loadAssets } from './assets';
-import { createSubagentPainter, subagentAt, type SubagentHit } from './subagents';
+import { createSubagentPainter, type SubagentHit } from './subagents';
+import { createAgentCard } from './agentCard';
+import { attachPointer } from './pointer';
+import { reactionFor } from './reaction';
 import { createSubagentTip } from './subagentTip';
 
 /** Diagnostics for `?perf` (frame times, status-change latency). Off unless the URL asks for it. */
@@ -51,7 +46,16 @@ export interface OfficeView {
   destroy(): void;
 }
 
-export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | null) => void): OfficeView {
+/** Handlers for the buttons on a worker's card. `onSelect` (the terminal) is the existing select path. */
+export interface OfficeHooks {
+  onChat?: (id: string) => void;
+}
+
+export function mountOffice(
+  canvas: HTMLCanvasElement,
+  onSelect: (id: string | null) => void,
+  hooks: OfficeHooks = {},
+): OfficeView {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('canvas 2d is not available');
   const scene = new Scene();
@@ -63,10 +67,17 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
   let guestLabel = '';
   let subagents: ReadonlyMap<string, readonly SubAgent[]> = new Map();
   let subHits: SubagentHit[] = [];
-  let pinned = false;
   const subPainter = createSubagentPainter();
   const tip = createSubagentTip(canvas.parentElement ?? document.body);
   const renderer = new OfficeRenderer();
+  const card = createAgentCard(canvas.parentElement ?? document.body, {
+    onTerminal: (id) => onSelect(id),
+    onChat: (id) => hooks.onChat?.(id),
+  });
+  // ?hour=14.5 fixes the time of day (screenshots); otherwise the computer's clock decides.
+  const hourParam = new URLSearchParams(location.search).get('hour');
+  const hour =
+    hourParam !== null && hourParam !== '' && Number.isFinite(Number(hourParam)) ? Number(hourParam) : undefined;
   let layout: Layout = layoutFor(scene, 1, 1);
   let raf = 0;
   let first = true;
@@ -106,6 +117,7 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
       assets,
       guests: guestIds,
       guestLabel,
+      ...(hour !== undefined ? { hour } : {}),
     });
     subHits = subPainter.paint(ctx, scene, layout, now, { subagents, assets, reducedMotion: motion.matches, font });
     if (perf) {
@@ -128,30 +140,18 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
   resize();
   raf = requestAnimationFrame(frame);
 
-  // A small sub-agent is tested before the desk under it: clicking one pins its description, not the worker's terminal.
-  const pick = (e: MouseEvent): void => {
-    const r = canvas.getBoundingClientRect();
-    const x = e.clientX - r.left,
-      y = e.clientY - r.top;
-    const sub = subagentAt(subHits, x, y);
-    pinned = !!sub;
-    if (sub) return tip.show(sub, x, y);
-    tip.hide();
-    onSelect(hitTest(scene, layout, x, y));
-  };
-  const hover = (e: MouseEvent): void => {
-    if (pinned) return;
-    const r = canvas.getBoundingClientRect();
-    const sub = subagentAt(subHits, e.clientX - r.left, e.clientY - r.top);
-    if (sub) tip.show(sub, e.clientX - r.left, e.clientY - r.top);
-    else tip.hide();
-  };
-  const leave = (): void => {
-    if (!pinned) tip.hide();
-  };
-  canvas.addEventListener('click', pick);
-  canvas.addEventListener('mousemove', hover);
-  canvas.addEventListener('mouseleave', leave);
+  const pointer = attachPointer({
+    canvas,
+    renderer,
+    scene,
+    layout: () => layout,
+    subHits: () => subHits,
+    tip,
+    card,
+    agentOf: (id) => scene.get(id)?.agent,
+    isGuest: (id) => guestIds.has(id),
+    onSelect,
+  });
 
   return {
     setAgents: (workers, guests = []) => {
@@ -160,6 +160,9 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
       const t = performance.now();
       for (const a of agents) {
         const before = lastStatus.get(a.id);
+        const react = reactionFor(before as AgentSession['status'] | undefined, a.status);
+        if (react === 'done') renderer.fx.celebrate(a.id, performance.now());
+        if (react === 'error') renderer.fx.alarm(a.id, performance.now());
         if (before !== undefined && before !== a.status) {
           const e = scene.get(a.id);
           pending.set(a.id, { status: a.status, t, seatedAtChange: !!e && scene.progress(e, t) >= 1 });
@@ -180,18 +183,14 @@ export function mountOffice(canvas: HTMLCanvasElement, onSelect: (id: string | n
     },
     setSubagents: (s) => {
       subagents = s;
-      if (s.size === 0) {
-        pinned = false;
-        tip.hide();
-      }
+      if (s.size === 0) pointer.unpin();
     },
     destroy: () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       tip.destroy();
-      canvas.removeEventListener('click', pick);
-      canvas.removeEventListener('mousemove', hover);
-      canvas.removeEventListener('mouseleave', leave);
+      pointer.destroy();
+      card.destroy();
     },
   };
 }

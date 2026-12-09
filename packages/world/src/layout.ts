@@ -170,7 +170,12 @@ export function computeLayout(width: number, height: number, slotCount: number, 
  * Cuts the common zone into a kitchen (top) and a lounge (bottom). A wall runs down the right side of the corridor with
  * one door gap per room; a thicker wall separates the two rooms. Every position is derived from the zone, so it scales.
  */
-function rooms(zx: number, z: Zone, lw: number, lh: number): Pick<Layout, 'rooms' | 'walls' | 'doors' | 'spots' | 'props'> {
+function rooms(
+  zx: number,
+  z: Zone,
+  lw: number,
+  lh: number,
+): Pick<Layout, 'rooms' | 'walls' | 'doors' | 'spots' | 'props'> {
   const wx = zx + 11; // vertical wall, WALL_T wide, ends 0..2 px before the zone
   const split = z.y + Math.max(30, Math.round(z.h * 0.46));
   const kitchen = { x: z.x, y: z.y, w: Math.max(0, z.w), h: Math.max(0, split - z.y) };

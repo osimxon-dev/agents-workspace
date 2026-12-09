@@ -1,7 +1,16 @@
 // Idle workers go on a break. Pure: no canvas, no clock of its own, and no Math.random (the random source is injected).
 // The only input is the real AgentStatus (through behavior.ts placeFor); nothing here invents a status.
 import { placeFor } from './behavior.js';
-import { routeLength, routeSpotToExit, routeToSpot, walkAlong, type Dir, type Layout, type Pt, type Spot } from './layout.js';
+import {
+  routeLength,
+  routeSpotToExit,
+  routeToSpot,
+  walkAlong,
+  type Dir,
+  type Layout,
+  type Pt,
+  type Spot,
+} from './layout.js';
 import { hash } from './people.js';
 
 /** Idle this long at the desk before heading out for a break. */
@@ -153,7 +162,8 @@ export class Breaks {
     if (!st || st.phase === null || !s) return null;
     const spot = L.spots[st.spot];
     if (!spot) return null;
-    if (st.phase === 'there') return { spot: st.spot, x: spot.x, y: spot.y, dir: spot.dir, sit: spot.sit, moving: false, frame: 0 };
+    if (st.phase === 'there')
+      return { spot: st.spot, x: spot.x, y: spot.y, dir: spot.dir, sit: spot.sit, moving: false, frame: 0 };
     const out = routeToSpot(L, s, spot);
     const route = st.phase === 'out' ? out : [...out].reverse();
     const dist = ((now - st.t0) / 1000) * WALK_SPEED + st.from;

@@ -4,15 +4,7 @@ import { Breaks, type Seat } from './breaks.js';
 import { Effects, clockHour, daylight } from './fx.js';
 import { drawRoomsFront } from './annex.js';
 import { shirtFor } from './tone.js';
-import {
-  computeLayout,
-  routeLength,
-  routeTo,
-  walkAlong,
-  WALL_H,
-  type Layout,
-  type PropName,
-} from './layout.js';
+import { computeLayout, routeLength, routeTo, walkAlong, WALL_H, type Layout, type PropName } from './layout.js';
 import { PAL } from './palette.js';
 import { drawBand, drawFloor, drawLight, drawWall, drawZone, wallPlan, type BoardTask } from './room.js';
 import { drawDesk } from './desk.js';
@@ -145,6 +137,9 @@ export class OfficeRenderer {
   private away: { id: string; x: number; y: number }[] = [];
   private day = 0;
   private tvLit = false;
+  get tvOn(): boolean {
+    return this.tvLit;
+  }
 
   /** Light pools: lit monitors of working agents, windows, lamps. */
   private lights(L: Layout, scene: Scene, now: number, still: boolean): Glow[] {

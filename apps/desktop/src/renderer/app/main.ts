@@ -44,7 +44,7 @@ let selectedId: string | null = null;
 
 // A guest (terminal session) only opens its info view: never the terminal, Stop or chat.
 const pick = (id: string | null): void => { if (id && store.guest(id)) panels.openGuest(id); else select(id); };
-const office = mountOffice($<HTMLCanvasElement>('#office'), pick);
+const office = mountOffice($<HTMLCanvasElement>('#office'), pick, { onChat: () => tabs.setTab('chat') });
 const list = mountAgentList($('#team'), (id) => select(id), (id) => panels.openGuest(id));
 const term = createTerminalPanel($('#terminal'), bridge, () => { /* canvas follows its container via ResizeObserver */ });
 // A new worker opens in the Terminal tab: Claude may ask about trusting the folder there before it starts.
