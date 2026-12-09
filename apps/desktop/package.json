@@ -23,7 +23,8 @@
     "smoke:reopen": "node scripts/smoke-reopen.mjs",
     "smoke:chat": "node scripts/smoke-chat.mjs",
     "smoke:team": "node scripts/smoke-team.mjs",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "fetch:libvosk": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fetch-libvosk.mjs"
   },
   "devDependencies": {
     "@teamhouse/shared": "workspace:*",
@@ -42,6 +43,7 @@
     "@teamhouse/world": "workspace:*",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
+    "koffi": "^3.4.1",
     "node-pty": "1.1.0"
   },
   "build": {
@@ -59,7 +61,8 @@
     "asar": true,
     "asarUnpack": [
       "resources/team-mcp.cjs",
-      "**/node_modules/node-pty/**"
+      "**/node_modules/node-pty/**",
+      "resources/vosk/**"
     ],
     "npmRebuild": false,
     "nodeGypRebuild": false,

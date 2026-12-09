@@ -3,8 +3,8 @@ import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { app, BrowserWindow, dialog, ipcMain, Notification, session, shell, utilityProcess } from 'electron';
 import type { AgentEvent } from '@teamhouse/shared';
-import { app, BrowserWindow, dialog, ipcMain, Notification, session, shell } from 'electron';
 import { AgentManager } from './agents/manager.js';
 import { broadcast, registerAgentIpc } from './agents/ipc.js';
 import { SqliteStore } from './store.js';
@@ -15,6 +15,10 @@ import { recordSmokeEvent, recordSmokeHook, runChatSmoke, runReopenSmoke, runTea
 import { nodePtySpawn } from './agents/pty.js';
 import { applyLegacyEnv, migrateProfile } from './legacy.js';
 import { ExternalSessions } from './external/watch.js';
+import { enginePathFor } from './voice/engine.js';
+import { installMicPermission, ownPageFor } from './voice/permission.js';
+import { VoiceService } from './voice/service.js';
+import { createUtilityStt } from './voice/sttProcess.js';
 import { claudeProjectsDir } from './external/scan.js';
 import {
   removeControlFile,
@@ -56,6 +60,7 @@ let external: ExternalSessions | null = null;
 let store: SqliteStore | null = null;
 let logger: Logger | null = null;
 let control: ControlServer | null = null;
+let voice: VoiceService | null = null;
 
 function focusMainWindow(): void {
   const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed());
@@ -104,11 +109,17 @@ function createWindow(): BrowserWindow {
 
 void app.whenReady().then(async () => {
   if (!gotLock) return;
-  // The app needs no camera, microphone, location or notification permission yet.
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, done) => done(false));
+  // The only permission the app grants is the microphone (push-to-talk), and only to its own window and page, audio only.
+  // Camera, screen capture, location, notifications and everything else stay refused (voice/permission.ts, tested).
+  installMicPermission(
+    session.defaultSession,
+    () => BrowserWindow.getAllWindows().find((w) => !w.isDestroyed())?.webContents.id,
+    ownPageFor(join(__dirname, '../renderer/index.html'), process.env['ELECTRON_RENDERER_URL'], app.isPackaged),
+  );
   // No spellchecker and no spellcheck language. On Linux and Windows Chromium otherwise downloads a Hunspell dictionary
   // from a Google server (redirector.gvt1.com) at start-up, even with webPreferences.spellcheck and the session switch
-  // off: an empty language list leaves nothing to download. The app makes no outside requests (README "Maxfiylik").
+  // off: an empty language list leaves nothing to download. Apart from the speech model download the user starts (voice/download.ts)
+  // the app makes no outside requests (README "Maxfiylik").
   session.defaultSession.setSpellCheckerEnabled(false);
   session.defaultSession.setSpellCheckerLanguages([]);
 
@@ -147,6 +158,25 @@ void app.whenReady().then(async () => {
     },
   });
   manager = m;
+  // Push-to-talk: the speech engine runs in its own process (crashes stay there); models are downloaded on first use.
+  const enginePath = enginePathFor(__dirname, process.platform, process.arch);
+  const v = new VoiceService({
+    root: join(app.getPath('userData'), 'voice'),
+    hasEngine: () => enginePath !== null && existsSync(enginePath),
+    stt: createUtilityStt({
+      fork: () =>
+        utilityProcess.fork(join(__dirname, 'sttWorker.js'), [], {
+          serviceName: 'AgentLounge speech',
+          stdio: 'ignore',
+        }),
+      libPath: enginePath ?? '',
+      idleMs: 5 * 60_000,
+      timeoutMs: 60_000,
+    }),
+    log: logger,
+  });
+  await v.init();
+  voice = v;
   // Handlers exist before the page loads, so the renderer never calls a missing handler.
   const doctorChecks = (): ReturnType<typeof runDoctor> =>
     runDoctor({
@@ -161,6 +191,8 @@ void app.whenReady().then(async () => {
     store,
     log: logger,
     doctor: doctorChecks,
+    voice: v,
+    // Selects agentlounge.log in the file manager. Before the first line is written there is no file yet: open its folder instead.
     // Selects teamhouse.log in the file manager. Before the first line is written there is no file yet: open its folder instead.
     openLogs: async () => {
       const file = logger?.file;
@@ -281,6 +313,7 @@ app.on('before-quit', () => {
     control = null;
   }
   external?.dispose();
+  voice?.dispose();
   void manager?.dispose();
   store?.close();
 });

@@ -15,4 +15,17 @@ Ofis, personajlar, mebel va pufaklar **original**: `packages/world/src/{palette,
 
 Dasturiy bog'liqliklar (grafika emas): `@xterm/xterm`, `@xterm/addon-fit` — MIT.
 
-CLI (`apps/cli`, npm paketi `teamhouse`): yangi bog'liqlik yo'q. Faqat Node ichki modullari (`node:util`, `node:http` va boshqalar) va global `fetch` ishlatiladi; paket MIT. Dev bog'liqliklari (`typescript`, `vitest`, `@types/node`) workspace'dagilar bilan bir xil va nashr qilinadigan paketga kirmaydi.
+CLI (`apps/cli`, npm paketi `agentlounge`): yangi bog'liqlik yo'q. Faqat Node ichki modullari (`node:util`, `node:http` va boshqalar) va global `fetch` ishlatiladi; paket MIT. Dev bog'liqliklari (`typescript`, `vitest`, `@types/node`) workspace'dagilar bilan bir xil va nashr qilinadigan paketga kirmaydi.
+
+## Ovozli kiritish (bosib turib gapirish)
+
+Nutq aniqlash ilova ichida, internetsiz ishlaydi. Ovoz hech qayerga yuborilmaydi.
+
+- **libvosk** (Alpha Cephei, Vosk API 0.3.45): Apache-2.0. Linux x64 kutubxonasi (`libvosk.so`) ilova bilan birga yetkaziladi (`apps/desktop/resources/vosk/`), repoda **yo'q**: `pnpm --filter @agentlounge/desktop fetch:libvosk` uni GitHub relizidan yuklaydi va qat'iy sha256 bilan tekshiradi. Kutubxonaga statik bog'langan uchinchi tomon komponentlarining (Kaldi, OpenFst va b.) bildirishnomalari tekshirilmagan: **[tekshirilmagan]**, relizdan oldin ko'riladi.
+- **koffi** (npm, FFI): MIT. libvosk chaqirish uchun yagona yangi npm bog'liqlik. Platforma ikkiligi `@koromix/koffi-*` paketlarida (xuddi shu litsenziya).
+- **Vosk modellari** `vosk-model-small-uz-0.22`, `vosk-model-small-ru-0.22`, `vosk-model-small-en-us-0.15`: Apache-2.0. Repoga **kirmaydi** va AppImage ichida **yo'q**: foydalanuvchi roziligi bilan birinchi ishlatishda `alphacephei.com` dan yuklanadi.
+  - Litsenziya manbasi: https://alphacephei.com/vosk/models (model ro'yxati jadvalidagi "License" ustuni: uchala model uchun "Apache 2.0").
+  - **Eslatma:** modellarning o'z `README` fayllarida litsenziya matni yo'q (faqat tavsif va xato foizi; en-us'da "Copyright 2020 Alpha Cephei Inc"). Litsenziya shu sahifaga tayanadi; egasi shu manbani qabul qildi (2026-12-09).
+  - Sahifa nazorat yig'indisi bermaydi, shuning uchun sha256 qiymatlari bizniki (2026-12-09 da yuklangan fayllardan, `apps/desktop/src/main/voice/catalog.ts`).
+- Ilova mikrofon belgisi va daraja chizig'ini kodda chizadi: yangi rasm, shrift yoki ovoz fayli qo'shilmagan.
+  CLI (`apps/cli`, npm paketi `teamhouse`): yangi bog'liqlik yo'q. Faqat Node ichki modullari (`node:util`, `node:http` va boshqalar) va global `fetch` ishlatiladi; paket MIT. Dev bog'liqliklari (`typescript`, `vitest`, `@types/node`) workspace'dagilar bilan bir xil va nashr qilinadigan paketga kirmaydi.

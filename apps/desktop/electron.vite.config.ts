@@ -82,4 +82,15 @@ function protoAssets(): Plugin {
   };
 }
 
-export default defineConfig({ main: {}, preload: {}, renderer: { plugins: [devCsp(), protoAssets()] } });
+export default defineConfig({
+  main: {
+    // Two files: the app (index.js) and the speech process it starts (sttWorker.js, voice/sttWorker.ts).
+    build: {
+      rollupOptions: {
+        input: { index: resolve('src/main/index.ts'), sttWorker: resolve('src/main/voice/sttWorker.ts') },
+      },
+    },
+  },
+  preload: {},
+  renderer: { plugins: [devCsp(), protoAssets()] },
+});

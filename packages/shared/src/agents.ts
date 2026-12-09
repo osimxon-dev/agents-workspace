@@ -3,6 +3,7 @@
 // Only the Runtime agent edits this file; UI requests go to docs/contract-requests/ui-<topic>.md.
 import { z } from 'zod';
 import { locale, timestamp } from './models.js';
+import { VOICE_MAX_BYTES, voicePcm, voiceStatus } from './voice.js';
 
 /** Claude session UUID (`claude --session-id <uuid>`). Not a v7 id. */
 export const sessionId = z.uuid();
@@ -298,6 +299,15 @@ export const agentErrorReason = z.enum([
   'coordinator_stopped',
   'plan_active',
   'unsafe_permissions',
+  'voice_engine_missing',
+  'voice_model_missing',
+  'voice_busy',
+  'voice_failed',
+  'voice_download_failed',
+  'voice_model_corrupt',
+  'voice_no_space',
+  'voice_too_short',
+  'voice_too_long',
 ]);
 export type AgentErrorReason = z.infer<typeof agentErrorReason>;
 
@@ -388,6 +398,10 @@ export const agentCommands = {
       permissionMode: workerPermissionMode,
       notifications: z.boolean().optional(),
       sounds: z.boolean().optional(),
+      /** Language of the push-to-talk button. Absent: follows `locale`. */
+      voiceLang: locale.optional(),
+      /** Send the dictated text at once (chat mode only). Off by default. */
+      voiceAutoSend: z.boolean().optional(),
     }),
   },
   /** `permissionMode` applies to workers started or resumed after the change. */
@@ -398,9 +412,28 @@ export const agentCommands = {
       permissionMode: workerPermissionMode.optional(),
       notifications: z.boolean().optional(),
       sounds: z.boolean().optional(),
+      voiceLang: locale.optional(),
+      voiceAutoSend: z.boolean().optional(),
     }),
     output: none,
   },
+  // ---- voice input (push-to-talk). The speech process and the model files live in main. ----
+  /** Is the speech engine present, which language models are installed, how far a running download is. */
+  'voice.status': { input: none, output: voiceStatus },
+  /** Starts the model download (the user already agreed in the dialog). One at a time; progress is read with `voice.status`. */
+  'voice.download': { input: z.strictObject({ lang: locale }), output: none },
+  'voice.cancelDownload': { input: none, output: none },
+  /** Deletes an installed model folder. */
+  'voice.remove': { input: z.strictObject({ lang: locale }), output: none },
+  /** Turns one recording (16 kHz mono 16-bit PCM, at most 60 s) into text. The audio is not stored and not sent anywhere. */
+  'voice.transcribe': {
+    input: z.strictObject({
+      lang: locale,
+      pcm: voicePcm.refine((b) => b.byteLength <= VOICE_MAX_BYTES, 'recording too long'),
+    }),
+    output: z.object({ text: z.string() }),
+  },
+  /** Shows the error log (<userData>/logs/agentlounge.log) in the system file manager. */
   /** Shows the error log (<userData>/logs/teamhouse.log) in the system file manager. */
   'logs.open': { input: none, output: none },
 } as const satisfies Record<string, { input: z.ZodType; output: z.ZodType }>;

@@ -37,6 +37,10 @@
             <input type="checkbox" id="menu-sounds">
             <span id="menu-sounds-label"></span>
           </label>
+          <label class="menu-toggle">
+            <input type="checkbox" id="menu-voice-autosend">
+            <span id="menu-voice-autosend-label"></span>
+          </label>
         </div>
       </div>
     </div>
@@ -100,9 +104,22 @@
             <textarea name="text" rows="2" maxlength="20000"></textarea>
             <p data-composer-error class="form-error" role="alert" hidden></p>
             <div class="composer-actions">
+            <div class="composer-tools">
+              <div class="voice" data-voice hidden>
+                <select data-voice-lang class="voice-lang">
+                  <option value="uz">UZ</option>
+                  <option value="ru">RU β</option>
+                  <option value="en">EN</option>
+                </select>
+                <button type="button" class="icon-btn voice-mic" data-voice-mic aria-pressed="false" data-state="unavailable"></button>
+                <meter class="voice-meter" data-voice-meter min="0" max="1" value="0" hidden aria-hidden="true"></meter>
+                <button type="button" class="link-button" data-voice-cancel hidden></button>
+                <span class="voice-note muted" data-voice-note role="status"></span>
+              </div>
               <button type="button" id="chat-sound" class="icon-btn" aria-pressed="false"></button>
-              <button type="submit" class="primary" data-t="chat.send"></button>
             </div>
+            <button type="submit" class="primary" data-t="chat.send"></button>
+          </div>
           </form>
         </section>
         <p id="stale-note" class="muted" hidden></p>
@@ -130,6 +147,16 @@
     <button type="button" data-welcome-recheck></button>
     <button type="button" data-welcome-later></button>
     <button type="button" class="primary" data-welcome-add></button>
+  </div>
+</dialog>
+
+<dialog id="voice-dialog" aria-labelledby="voice-dialog-title">
+  <h2 id="voice-dialog-title" data-vd-title></h2>
+  <p data-vd-body class="muted"></p>
+  <p data-vd-beta class="muted" hidden></p>
+  <div class="dialog-actions">
+    <button type="button" data-vd-cancel></button>
+    <button type="button" class="primary" data-vd-ok></button>
   </div>
 </dialog>
 
