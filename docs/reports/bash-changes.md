@@ -64,7 +64,7 @@ Yuqoridagi reja maslahatdan va o'z ko'rigimdan keyin quyidagicha aniqlashtirildi
 | `pnpm typecheck`                    | 0 xato                                                                                                          |
 | `pnpm test`                         | shared 125, world 87, assets 5, tokens 59, **desktop 278 o'tdi, 2 o'tkazib yuborildi** (oldin 273 + yangi test) |
 | `pnpm build`                        | o'tdi (main, preload, renderer)                                                                                 |
-| `vitest run test/bash-changes.test` | 19 test o'tdi (shundan 5 tasi ma'lumot yo'qotmaslik testi)                                        |
+| `vitest run test/bash-changes.test` | 19 test o'tdi (shundan 5 tasi ma'lumot yo'qotmaslik testi)                                                      |
 
 Yangi testlar (`apps/desktop/test/bash-changes.test.ts`, haqiqiy `git`, `sed -i`, `rm`, `mv`, vaqtinchalik repo, `GIT_CONFIG_GLOBAL=/dev/null`): `sed -i`, `rm`, `>` yangi fayl, `mv`, bo'sh joy/qo'shtirnoq/`*`/`[` nomli fayl, oldin iflos fayl, iflos faylni commit qilish, HEAD siljishi, `PostToolUse`siz buyruq, ikki ishchi bir vaqtda, git emas, 2 s timeout (soxta sekin `git` skripti, 200 ms limit), `.gitignore`/`git rm --cached`/symlink/ichki repo/exec bit, uch tildagi izoh.
 
