@@ -56,3 +56,7 @@ Oldin: `design-before-*.png`. Keyin (1440x900 va 375px):
 - Mushuk faqat koridorda yuradi, xonalarga kirmaydi.
 - Haqiqiy `claude` ishga tushirilmadi (faqat demo). Ochiq mavzu va macOS/Windows sinalmadi. Ochiq mavzuda yangi qoidalar (soya, pufak) ko'zdan kechirilmadi.
 - Ofis kanvasidagi odamlarning o'zi (sprite) o'zgartirilmadi.
+
+## CI tuzatishi (e2e: welcome va guests)
+
+PR #74 da e2e'da 3 test yiqildi: `welcome.spec` ikkita ("Later" va Escape: `agentlounge.welcomed` o'rniga `null`) va `guests.spec` (`#welcome` dialogi bosishni to'sib qo'ydi). Sabab bitta: "ko'rildi" bayrog'i faqat `close` hodisasida yozilardi, u esa dialog yopilgandan keyin asinxron keladi. Test (yoki sahifani qayta yuklash) shundan oldin o'qisa, bayroq yo'q va welcome qayta ochiladi. Tuzatish `dialogs/welcome.ts`: bayroq yopish bilan bir tickda yoziladi (`closeSeen`, Escape uchun `cancel`); `close` tinglovchisi zaxira sifatida qoldi. Mahalliy: `welcome`, `guests`, `legacy` spec'lari 3 marta ketma-ket 6/6 o'tdi.
