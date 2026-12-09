@@ -7,6 +7,7 @@ Branch `agent/b-fixes`. Egasi AppImage'da sinab 3 muammo topdi.
 **Sabab.** `AgentManager.dispose()` yopishda ishchilarni o'ldirar, lekin `sessions.active = 1` qoldirardi. `list()` esa `store.activeSessions()` dagi hammani `exited` holatida ofisga qo'shardi. Shuning uchun har ochilganda oldingi ishchilar ofisda turardi.
 
 **Nima qilindi.**
+
 - `store.ts`: `sessions.forgotten` ustuni (mavjud `ALTER TABLE` uslubida), `archiveActive()`, `historySessions()`, `forgetSession()`, `markClosed()`. Qator hech qachon o'chirilmaydi: `owns()`, chat nomlari va "O'zgarishlar" unga tayanadi (aks holda eski transkript ofisda "mehmon" bo'lib chiqardi).
 - `manager.ts`: `start()` oxirida `archivePreviousRun()` hamma `active=1` qatorni tarixga o'tkazadi (crash bo'lib `dispose()` ishlamagan holat ham). Ularning ochiq vazifalari mavjud `workerLost` orqali boshqasiga beriladi yoki muvaffaqiyatsiz bo'ladi. `dispose()` yopilish vaqtini yozadi ("oxirgi faollik"). Eski xabarlardagi ishchi nomi tarixdan olinadi.
 - `packages/shared`: `history.list`, `history.remove`, `historyEntry`. `ipc.ts` va demo bridge ulandi. "Qayta ochish" = mavjud `agent.resume` (`claude --resume <id>`).
@@ -18,6 +19,7 @@ Branch `agent/b-fixes`. Egasi AppImage'da sinab 3 muammo topdi.
 ## 2. Ovoz
 
 **Sabab.**
+
 - Isbotlangan: ovoz faqat 3 hodisada chalinadi (`permission.requested`, plan `proposed`, task `failed`) va yoqish/o'chirishda hech qanday javob signali yo'q edi. Shu hodisalar bo'lmasa jimlik kutilgan xatti-harakat edi.
 - Tekshirildi: Electron 45 `autoplayPolicy` default `no-user-gesture-required` (`electron.d.ts`), `index.ts` da o'zgartirilmagan, demak autoplay sabab emas. `sounds` sozlamasi store va `settings.get/set` orqali aylanadi (#67).
 - Haqiqiy kamchilik: AudioContext hodisa paytida yaratilardi va `resume()` kutilmasdan tonlar jadvalga qo'yilardi.
@@ -31,14 +33,14 @@ Menyuga "Boshlash ekrani" qo'shildi. `shouldShowWelcome` ga `history` kirdi: avt
 
 ## Buyruqlar
 
-| Buyruq | Natija |
-| --- | --- |
-| `pnpm install --frozen-lockfile` | OK |
-| `pnpm lint` | 0 xato/ogohlantirish |
-| `pnpm format:check` | OK |
-| `pnpm typecheck` | 0 xato |
-| `pnpm test` | desktop 62 fayl / 543 test o'tdi, 2 test skip (haqiqiy `claude` talab qiladi, ishga tushirilmadi) |
-| `pnpm build` | OK |
+| Buyruq                           | Natija                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile` | OK                                                                                                |
+| `pnpm lint`                      | 0 xato/ogohlantirish                                                                              |
+| `pnpm format:check`              | OK                                                                                                |
+| `pnpm typecheck`                 | 0 xato                                                                                            |
+| `pnpm test`                      | desktop 62 fayl / 543 test o'tdi, 2 test skip (haqiqiy `claude` talab qiladi, ishga tushirilmadi) |
+| `pnpm build`                     | OK                                                                                                |
 
 Testlar: `persistence.test.ts` (ro'yxat ishga tushganda bo'sh, crash'dan keyin ham; tarixda qoladi; qayta ochish; o'chirish va `owns()`; ishlayotganini o'chirib bo'lmaydi; eski ikki test qayta yozildi), `renderer-panel-history.test.ts`, `sound-control.test.ts`, `welcome.test.ts`, `renderer-first-open.test.ts`, `renderer-menu.test.ts`, `renderer-labels.test.ts`.
 
