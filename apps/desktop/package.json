@@ -3,7 +3,12 @@
   "license": "MIT",
   "version": "0.1.0",
   "private": true,
-  "description": "AgentLounge desktop app",
+  "description": "Pixel office where real Claude Code sessions work as characters",
+  "author": {
+    "name": "osimxon-dev"
+  },
+  "homepage": "https://github.com/osimxon-dev/agents-workspace",
+  "desktopName": "agentlounge.desktop",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -17,7 +22,8 @@
     "smoke:agent": "node scripts/smoke-agent.mjs",
     "smoke:reopen": "node scripts/smoke-reopen.mjs",
     "smoke:chat": "node scripts/smoke-chat.mjs",
-    "smoke:team": "node scripts/smoke-team.mjs"
+    "smoke:team": "node scripts/smoke-team.mjs",
+    "icons": "node scripts/make-icons.mjs"
   },
   "devDependencies": {
     "@agentlounge/shared": "workspace:*",
@@ -63,7 +69,9 @@
         "AppImage"
       ],
       "executableName": "agentlounge",
-      "category": "Development"
+      "category": "Development",
+      "icon": "resources/icons",
+      "syncDesktopName": true
     }
   }
 }
