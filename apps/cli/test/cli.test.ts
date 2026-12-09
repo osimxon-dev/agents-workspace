@@ -39,10 +39,14 @@ describe('app not running', () => {
   });
   it('never touches the real home: the profile folder comes from AGENTLOUNGE_USER_DATA', () => {
     expect(userDataDir(rig.env)).toBe(`${rig.dir}/data`);
-    expect(userDataDir({ env: {}, platform: 'linux', home: '/h' })).toBe('/h/.config/AgentLounge');
-    expect(userDataDir({ env: { XDG_CONFIG_HOME: '/x' }, platform: 'linux', home: '/h' })).toBe('/x/AgentLounge');
-    expect(userDataDir({ env: {}, platform: 'darwin', home: '/h' })).toBe('/h/Library/Application Support/AgentLounge');
-    expect(userDataDir({ env: { APPDATA: '/a' }, platform: 'win32', home: '/h' })).toBe('/a/AgentLounge');
+    expect(userDataDir({ env: {}, platform: 'linux', home: '/h' })).toBe('/h/.config/@agentlounge/desktop');
+    expect(userDataDir({ env: { XDG_CONFIG_HOME: '/x' }, platform: 'linux', home: '/h' })).toBe(
+      '/x/@agentlounge/desktop',
+    );
+    expect(userDataDir({ env: {}, platform: 'darwin', home: '/h' })).toBe(
+      '/h/Library/Application Support/@agentlounge/desktop',
+    );
+    expect(userDataDir({ env: { APPDATA: '/a' }, platform: 'win32', home: '/h' })).toBe('/a/@agentlounge/desktop');
   });
 });
 
