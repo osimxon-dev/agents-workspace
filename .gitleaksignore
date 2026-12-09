@@ -1,2 +1,5 @@
 # Synthetic test key in the redactor test (not a real secret), commit 5a934de.
 5a934de60b378722bce640035106775f4661d3f0:apps/worker/test/safety.test.ts:gcp-api-key:26
+# Synthetic test values in the desktop main tests (not real secrets), commit 59e7537; removed in 2eb35ad.
+59e753774df9402be5fe1749497fdeeb729956bb:apps/desktop/test/main-log-redact.test.ts:github-pat:35
+59e753774df9402be5fe1749497fdeeb729956bb:apps/desktop/test/main-doctor-edge.test.ts:curl-auth-header:150
