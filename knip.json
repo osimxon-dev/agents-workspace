@@ -10,7 +10,7 @@
       "ignoreDependencies": ["electron"]
     },
     "apps/desktop": {
-      "entry": ["src/main/voice/sttWorker.ts", "src/renderer/public/pcm-worklet.js"]
+      "entry": ["src/main/index.ts", "src/main/voice/sttWorker.ts", "src/renderer/public/pcm-worklet.js"]
     }
   }
 }
