@@ -288,7 +288,7 @@ describe('B6: changes and revert', () => {
     expect(await readFile(old, 'utf8')).toBe('hello\n');
     expect(((await t.call('change.list', { sessionId: w.id })).data as { changes: unknown[] }).changes).toEqual([]);
   });
-  it('revert by paths only touches those files; paths outside the project and Bash edits are not tracked', async () => {
+  it('revert by paths only touches those files; paths outside the project and a Bash command that changes nothing are not tracked', async () => {
     const { t, w, pty, edit } = await worker({ git: true });
     const a = join(t.proj, 'a.txt');
     const b = join(t.proj, 'b.txt');

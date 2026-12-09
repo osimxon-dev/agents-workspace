@@ -52,6 +52,20 @@ export interface StoredChange {
   afterHash?: string;
   firstAt: string;
   lastAt: string;
+  /** Seen through a Bash command (a `git status` diff), not an editing tool. */
+  via?: 'bash';
+  /**
+   * How the "before" comes back. Absent (editing tools): from `snapshot`. 'head': the file was clean in git before the Bash
+   * command, so it comes from `headRef` (copied into `snapshot` the first time it is needed). 'none': cannot be restored.
+   */
+  restore?: 'head' | 'none';
+  /** `<commit>:<path relative to gitRoot>` of the file before the Bash command (restore 'head'). */
+  headRef?: string;
+  gitRoot?: string;
+  /** Why it cannot be restored or needs a confirmation (`ChangeReason` in agents/changes.ts). */
+  reason?: string;
+  /** Another worker was busy in the same folder while the Bash command ran: who made this change is not certain. */
+  uncertain?: boolean;
 }
 
 export interface StoredSession {
@@ -150,6 +164,19 @@ export class SqliteStore {
         first_at TEXT NOT NULL, last_at TEXT NOT NULL, PRIMARY KEY (session_id, path)
       );
     `);
+    for (const col of [
+      'via TEXT',
+      'restore TEXT',
+      'head_ref TEXT',
+      'git_root TEXT',
+      'reason TEXT',
+      'uncertain INTEGER NOT NULL DEFAULT 0',
+    ])
+      try {
+        this.db.exec(`ALTER TABLE changes ADD COLUMN ${col}`);
+      } catch {
+        /* column already there */
+      }
   }
 
   close(): void {
@@ -379,10 +406,43 @@ export class SqliteStore {
   saveChange(c: StoredChange): void {
     this.db
       .prepare(
-        `INSERT INTO changes (session_id, path, existed, snapshot, after_hash, first_at, last_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(session_id, path) DO UPDATE SET after_hash = excluded.after_hash, last_at = excluded.last_at`,
+        `INSERT INTO changes (session_id, path, existed, snapshot, after_hash, first_at, last_at, via, restore, head_ref, git_root, reason, uncertain)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(session_id, path) DO UPDATE SET after_hash = excluded.after_hash, last_at = excluded.last_at,
+         uncertain = MAX(uncertain, excluded.uncertain)`,
       )
-      .run(c.sessionId, c.path, c.existed ? 1 : 0, c.snapshot ?? null, c.afterHash ?? null, c.firstAt, c.lastAt);
+      .run(
+        c.sessionId,
+        c.path,
+        c.existed ? 1 : 0,
+        c.snapshot ?? null,
+        c.afterHash ?? null,
+        c.firstAt,
+        c.lastAt,
+        c.via ?? null,
+        c.restore ?? null,
+        c.headRef ?? null,
+        c.gitRoot ?? null,
+        c.reason ?? null,
+        c.uncertain ? 1 : 0,
+      );
+  }
+
+  /** A Bash row's "before" copy was made from git, or turned out impossible (too big, gone). */
+  setChangeRestore(
+    sessionId: string,
+    path: string,
+    v: { restore: 'head'; snapshot: string } | { restore: 'none'; reason: string },
+  ): void {
+    this.db
+      .prepare('UPDATE changes SET restore = ?, snapshot = ?, reason = ? WHERE session_id = ? AND path = ?')
+      .run(
+        v.restore,
+        v.restore === 'head' ? v.snapshot : null,
+        v.restore === 'none' ? v.reason : null,
+        sessionId,
+        path,
+      );
   }
 
   changesOf(sessionId?: string): StoredChange[] {
@@ -493,7 +553,18 @@ function toMessage(r: Row): StoredMessage {
 function toChange(r: Row): StoredChange {
   const snap = r['snapshot'];
   const h = r['after_hash'];
+  const restore = r['restore'];
+  const opt = (k: string): string | undefined => (typeof r[k] === 'string' ? (r[k] as string) : undefined);
+  const headRef = opt('head_ref');
+  const gitRoot = opt('git_root');
+  const reason = opt('reason');
   return {
+    ...(r['via'] === 'bash' ? { via: 'bash' as const } : {}),
+    ...(restore === 'head' || restore === 'none' ? { restore } : {}),
+    ...(headRef ? { headRef } : {}),
+    ...(gitRoot ? { gitRoot } : {}),
+    ...(reason ? { reason } : {}),
+    ...(Number(r['uncertain']) === 1 ? { uncertain: true } : {}),
     sessionId: str(r['session_id']),
     path: str(r['path']),
     existed: Number(r['existed']) === 1,

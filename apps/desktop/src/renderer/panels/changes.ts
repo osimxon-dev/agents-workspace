@@ -2,10 +2,11 @@
 import type { AgentErrorInfo } from '@agentlounge/shared';
 import type { ChangeInfoT } from '../state/types';
 import { errorText } from '../ipc/errors';
-import { diffStats, parseDiff, shortPath } from '../utils/diff';
+import { diffStats, shortPath } from '../utils/diff';
 import { t } from '../i18n';
 import { button, el } from '../utils/dom';
 import type { PanelContext } from './context';
+import { KIND, REASON, renderDiff } from './changeParts';
 
 export interface ChangesView {
   render(): void;
@@ -79,7 +80,10 @@ export function createChangesView(ctx: PanelContext): ChangesView {
         const line = el('div', 'row-head');
         const path = el('code', 'path', shortPath(c.path));
         path.title = c.path;
-        line.append(path, el('span', 'muted', ` ${t(c.kind === 'create' ? 'changes.create' : 'changes.edit')}`));
+        line.append(
+          path,
+          el('span', 'muted', ` ${t(KIND[c.kind])}${c.via === 'bash' ? ` · ${t('changes.viaBash')}` : ''}`),
+        );
         const rv = button(t('changes.revert'), '', () => {
           pending = { items: [c], sessionId: sid };
           render();
@@ -88,7 +92,9 @@ export function createChangesView(ctx: PanelContext): ChangesView {
         line.append(rv);
         li.append(line);
         if (c.conflict) li.append(el('p', 'warn', t('changes.conflict')));
-        if (!c.revertible) li.append(el('p', 'muted', c.note ?? t('changes.notRevertible')));
+        if (c.reason === 'uncertain') li.append(el('p', 'warn', t(REASON.uncertain)));
+        else if (!c.revertible)
+          li.append(el('p', 'muted', c.reason ? t(REASON[c.reason]) : (c.note ?? t('changes.notRevertible'))));
         const det = el('details');
         det.append(el('summary', undefined, t('changes.showDiff')));
         det.append(renderDiff(c.diff));
@@ -99,22 +105,6 @@ export function createChangesView(ctx: PanelContext): ChangesView {
       wrap.append(sec);
     }
     body.replaceChildren(wrap);
-  }
-
-  function renderDiff(diff: string): HTMLElement {
-    const lines = parseDiff(diff);
-    if (lines.length === 0) return el('p', 'muted', t('changes.noDiff'));
-    const pre = el('div', 'diff');
-    pre.setAttribute('role', 'group');
-    for (const l of lines) {
-      const row = el('div', `diff-line ${l.kind}`);
-      row.append(
-        el('span', 'sign', l.kind === 'add' ? '+' : l.kind === 'del' ? '−' : ' '),
-        el('span', undefined, l.text),
-      );
-      pre.append(row);
-    }
-    return pre;
   }
 
   /** Confirmation step: says exactly what will disappear before anything is touched. */
