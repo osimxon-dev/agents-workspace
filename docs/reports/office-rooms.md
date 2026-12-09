@@ -49,16 +49,16 @@ Faqat mavjud `AgentStatus` ishlatiladi, yangi holat yo'q.
 
 ## Tekshiruv natijalari
 
-| Buyruq                           | Natija                                                                 |
-| -------------------------------- | ---------------------------------------------------------------------- |
-| `pnpm install --frozen-lockfile` | OK                                                                     |
-| `pnpm lint`                      | OK (0 xato, 0 ogohlantirish)                                           |
-| `pnpm format:check`              | OK                                                                     |
-| `pnpm typecheck`                 | OK                                                                     |
+| Buyruq                           | Natija                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile` | OK                                                                        |
+| `pnpm lint`                      | OK (0 xato, 0 ogohlantirish)                                              |
+| `pnpm format:check`              | OK                                                                        |
+| `pnpm typecheck`                 | OK                                                                        |
 | `pnpm test`                      | har paket bo'yicha 125, 87, 5, 100 va 530 (2 skipped) test: hammasi o'tdi |
-| `pnpm build`                     | OK                                                                     |
-| `pnpm knip`                      | OK                                                                     |
-| tokens `check` (kontrast)        | 136 juft, hammasi WCAG AA, eng past 5.02                               |
+| `pnpm build`                     | OK                                                                        |
+| `pnpm knip`                      | OK                                                                        |
+| tokens `check` (kontrast)        | 136 juft, hammasi WCAG AA, eng past 5.02                                  |
 
 Yangi unit testlar: `rooms.test.ts` (7 o'lchamda xonalar, eshiklar, devordan o'tmaydigan yo'llar), `breaks.test.ts` (kechikish, qaytish, takrorlanmaslik, band joy, mehmon, reduced motion, chiqib ketish), `fx.test.ts`, `renderer-office-reaction.test.ts`.
 
