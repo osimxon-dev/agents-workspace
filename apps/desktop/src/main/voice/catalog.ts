@@ -1,7 +1,7 @@
 // The speech models the app may download. Pinned: URL, size and sha256 are fixed here, the renderer only says which language.
 // alphacephei.com publishes no checksums, so the sha256 values are ours: computed once on 2026-12-09 from the files at these
 // URLs (see docs/reports/ptt.md). A file that does not match is deleted and never unpacked.
-import type { Locale } from '@agentlounge/shared';
+import type { Locale } from '@teamhouse/shared';
 
 export interface VoiceModel {
   lang: Locale;

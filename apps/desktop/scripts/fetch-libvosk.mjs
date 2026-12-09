@@ -1,6 +1,6 @@
 // Fetches libvosk (Alpha Cephei, Apache-2.0) for Linux x64 into apps/desktop/resources/vosk/ and checks it against a pinned
 // sha256. The file is not committed (resources/vosk is in .gitignore); the release build and developers run this first:
-//   pnpm --filter @agentlounge/desktop fetch:libvosk
+//   pnpm --filter @teamhouse/desktop fetch:libvosk
 // Without the library the app still runs: the voice button just says the speech engine is missing.
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';

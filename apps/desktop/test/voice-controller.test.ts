@@ -1,6 +1,6 @@
 // Push-to-talk page logic with a fake bridge, a fake microphone and a fake clock: no DOM, no real microphone, no engine.
 import { describe, expect, it } from 'vitest';
-import { VOICE_MAX_BYTES, VOICE_MAX_MS, VOICE_MIN_MS, VOICE_SAMPLE_RATE, voiceStatus } from '@agentlounge/shared';
+import { VOICE_MAX_BYTES, VOICE_MAX_MS, VOICE_MIN_MS, VOICE_SAMPLE_RATE, voiceStatus } from '@teamhouse/shared';
 import { VoiceController } from '../src/renderer/chat/voiceController';
 import * as limits from '../src/renderer/chat/voiceLimits';
 import { micErrorKey, type CaptureHandle, type VoiceSnapshot, type VoiceView } from '../src/renderer/chat/voiceTypes';

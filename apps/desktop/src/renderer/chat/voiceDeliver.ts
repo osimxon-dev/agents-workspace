@@ -1,5 +1,5 @@
 // What happens to a finished recording: it is sent to main, the text goes into the chat box, and maybe the form is sent.
-import type { Locale } from '@agentlounge/shared';
+import type { Locale } from '@teamhouse/shared';
 import { VOICE_MIN_MS } from './voiceLimits';
 import {
   REASONS,

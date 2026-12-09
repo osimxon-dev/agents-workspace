@@ -1,5 +1,5 @@
 // Shapes shared by the push-to-talk controller, the model status helper and the page code.
-import type { Locale } from '@agentlounge/shared';
+import type { Locale } from '@teamhouse/shared';
 import type { Bridge } from '../ipc/bridge';
 
 export type VoiceState =

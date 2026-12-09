@@ -1,5 +1,5 @@
 // Where the speech library (libvosk) is. It ships inside the app as a resource (Linux x64 only for now); in a development
-// build it is fetched by `pnpm --filter @agentlounge/desktop fetch:libvosk`. If the file is absent the voice button says so.
+// build it is fetched by `pnpm --filter @teamhouse/desktop fetch:libvosk`. If the file is absent the voice button says so.
 import { join, sep } from 'node:path';
 
 /** `mainDir` is the folder of the built main script (out/main). Null: no library exists for this platform. */

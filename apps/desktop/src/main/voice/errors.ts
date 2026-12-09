@@ -1,5 +1,5 @@
 // Voice failures as the IPC layer wants them: a code and a reason the renderer turns into a sentence in the user's language.
-import type { AgentErrorReason } from '@agentlounge/shared';
+import type { AgentErrorReason } from '@teamhouse/shared';
 import { AgentError } from '../agents/manager.js';
 
 export type VoiceReason = Extract<AgentErrorReason, `voice_${string}`>;

@@ -7,7 +7,7 @@ import {
   type Locale,
   type VoiceDownloadState,
   type VoiceStatus,
-} from '@agentlounge/shared';
+} from '@teamhouse/shared';
 import type { Logger } from '../log.js';
 import { VOICE_MODELS, modelFor, type VoiceModel } from './catalog.js';
 import { DownloadAborted, downloadModel, type DownloadOptions } from './download.js';

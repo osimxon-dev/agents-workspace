@@ -153,13 +153,11 @@ export function createDemoBridge(): Bridge {
         return out({ checks: DEMO_DOCTOR.map((c) => (fail.includes(c.id) ? { ...c, ok: false, detail: 'demo: failed' } : { ...c })) });
       }
       case 'projects.list': return out([{ path: '/home/demo/teamhouse-project', name: 'teamhouse-project' }, { path: '/home/demo/site', name: 'site' }]);
-      case 'projects.add': return out({});
+      case 'projects.add': case 'logs.open': return out({});
       // ?pick=cancel plays a cancelled folder dialog (the field must not change).
-      case 'projects.pick': return out(params.get('pick') === 'cancel' ? null : '/home/demo/agentlounge-project');
       case 'projects.pick': return out(params.get('pick') === 'cancel' ? null : '/home/demo/teamhouse-project');
-      case 'logs.open': return out({});
       case 'settings.get': return out({ locale: 'uz' as const, skipPermissions: false, permissionMode: 'default' as const, notifications: true, sounds: false });
-      case 'settings.set': case 'logs.open': return out({});
+      case 'settings.set': return out({});
       default:
         return (demoVoice(command, params) as AgentResult<AgentCommandOutput<C>> | undefined) ?? { ok: false, error: { code: 'internal', message: `${command} is not available in demo mode` } };
     }

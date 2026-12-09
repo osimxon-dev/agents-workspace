@@ -1,6 +1,6 @@
 // What the page knows about the speech models: which are installed, the running download (polled), and the consent dialog
 // that must be agreed to before anything is fetched.
-import type { Locale, VoiceStatus } from '@agentlounge/shared';
+import type { Locale, VoiceStatus } from '@teamhouse/shared';
 import { REASONS, type VoiceClock, type VoiceErrorKey, type VoiceState, type VoiceView } from './voiceTypes';
 import type { Bridge } from '../ipc/bridge';
 

@@ -1,6 +1,6 @@
 // The two saved voice settings and the language rule: the voice language follows the interface language until the
 // person picks one on the button; auto-send is off until they turn it on in the menu.
-import type { Locale } from '@agentlounge/shared';
+import type { Locale } from '@teamhouse/shared';
 import type { Bridge } from '../ipc/bridge';
 
 export class VoiceSettings {

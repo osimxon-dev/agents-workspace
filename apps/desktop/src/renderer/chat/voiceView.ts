@@ -1,6 +1,6 @@
 // The push-to-talk button next to the chat box: draws the controller's state and turns pointer, key and focus events into
 // press / release / cancel. All decisions are in voiceController.ts; this file only touches the page.
-import type { Locale } from '@agentlounge/shared';
+import type { Locale } from '@teamhouse/shared';
 import type { Bridge } from '../ipc/bridge';
 import { getLocale, t } from '../i18n';
 import { startMicCapture } from './voiceCapture';

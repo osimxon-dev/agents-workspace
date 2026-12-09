@@ -1,6 +1,6 @@
 // Voice input in the demo bridge (screenshots and the browser preview): the button shows, nothing is recorded.
 // ?voice=nomodel plays "model not downloaded", ?voice=noengine plays "speech engine missing".
-import type { AgentResult } from '@agentlounge/shared';
+import type { AgentResult } from '@teamhouse/shared';
 
 type Lang = 'uz' | 'ru' | 'en';
 

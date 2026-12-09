@@ -2,7 +2,7 @@
 // Protocol: main sends { id, lib, model, pcm }, this process answers { id, text } or { id, error }. One request at a time
 // is enough: main runs a single transcription at once. The loaded model is kept between requests (until main stops us).
 // Nothing is logged: no stdout, no stderr, never the recognised text.
-import { VOICE_SAMPLE_RATE } from '@agentlounge/shared';
+import { VOICE_SAMPLE_RATE } from '@teamhouse/shared';
 import { loadVosk, type VoskModel } from './vosk.js';
 
 interface Request {

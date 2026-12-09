@@ -1,6 +1,6 @@
 // Push-to-talk logic without any DOM: the state machine and the press, release and cancel rules. The page code
 // (voiceView.ts) feeds it pointer, key and focus events and draws what it reports; models and downloads are voiceModels.ts.
-import type { Locale } from '@agentlounge/shared';
+import type { Locale } from '@teamhouse/shared';
 import { VOICE_MAX_MS } from './voiceLimits';
 import { deliver } from './voiceDeliver';
 import { VoiceModels } from './voiceModels';

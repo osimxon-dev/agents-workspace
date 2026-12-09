@@ -1,5 +1,5 @@
 // Every text the push-to-talk button can show exists in uz, en and ru, and every reason main can send has a sentence.
-import { agentErrorReason } from '@agentlounge/shared';
+import { agentErrorReason } from '@teamhouse/shared';
 import { describe, expect, it } from 'vitest';
 import { DICTS, LOCALES } from '../src/renderer/i18n';
 import { REASONS } from '../src/renderer/chat/voiceTypes';

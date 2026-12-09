@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { VOICE_MAX_BYTES, VOICE_MIN_BYTES } from '@agentlounge/shared';
+import { VOICE_MAX_BYTES, VOICE_MIN_BYTES } from '@teamhouse/shared';
 import type { VoiceModel } from '../src/main/voice/catalog';
 import { DownloadAborted } from '../src/main/voice/download';
 import { VoiceError } from '../src/main/voice/errors';
