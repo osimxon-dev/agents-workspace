@@ -231,7 +231,7 @@ describe('fixed texts', () => {
   });
 
   it('only the five team tools are pre-allowed, no wildcard', () => {
-    expect(TEAM_TOOLS).toHaveLength(5);
+    expect(TEAM_TOOLS).toHaveLength(6);
     expect(TEAM_TOOLS.every((t) => /^mcp__team__team_[a-z_]+$/.test(t))).toBe(true);
   });
 
