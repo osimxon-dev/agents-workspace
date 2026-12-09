@@ -187,7 +187,8 @@ describe('G3: delivery to terminals', () => {
     await t.manager.dispose();
     t.store.close();
     const t2 = await setup(join(t.root, 'agentlounge.db'));
-    await t2.call('chat.send', { text: 'while away', mode: 'chat', to: w.id });
+    // the worker is in the history now (not in the list), so only a message to everyone can be written while it is away
+    expect((await t2.call('chat.send', { text: 'while away', mode: 'chat' })).ok).toBe(true);
     await t2.manager.resume(w.id);
     const pty = t2.sp.ptys[0]!;
     await wait(FAST.readySettleMs + 20);

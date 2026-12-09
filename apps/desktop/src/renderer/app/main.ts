@@ -30,6 +30,7 @@ import { $ } from '../utils/dom';
 import { applyLabels } from './labels';
 import { setupMenu } from './menu';
 import { createSoundPlayer } from './sound';
+import { createSoundControl } from './soundControl';
 import { setupTabs } from './tabs';
 import { maybeWelcome, setWelcomed } from './firstOpen';
 
@@ -55,7 +56,10 @@ const welcome = createWelcome($<HTMLDialogElement>('#welcome'), bridge, () => ad
 
 const live = $('#live');
 const announce = (msg: string): void => { live.textContent = msg; };
-const chat = mountChat($<HTMLElement>('#chat'), bridge, (id) => store.get(id)?.name ?? id.slice(0, 8), announce);
+// Workers of earlier runs are not in the store: their old messages keep their name from the history list.
+const pastNames = new Map<string, string>();
+const nameOf = (id: string): string => store.get(id)?.name ?? pastNames.get(id) ?? id.slice(0, 8);
+const chat = mountChat($<HTMLElement>('#chat'), bridge, nameOf, announce);
 
 function select(id: string | null, openTerminal = true): void {
   selectedId = id && store.get(id) ? id : null;
@@ -95,7 +99,7 @@ function paint(): void {
   document.title = `AgentLounge · ${s.total}`;
 }
 
-function labels(): void { applyLabels(bridge.demo, { chat, addDialog, panels, welcome, term }, paint); }
+function labels(): void { applyLabels(bridge.demo, { chat, addDialog, panels, welcome, term }, paint); soundControl.relabel(); }
 
 async function chooseLocale(l: Locale, persist: boolean): Promise<void> {
   setLocale(l);
@@ -118,14 +122,19 @@ $('#btn-stop').addEventListener('click', () => {
 $('#perm-bubble').addEventListener('click', () => panels.open('permissions'));
 $('#perm-bubble-list').addEventListener('click', () => panels.open('permissions'));
 const sound = createSoundPlayer();
+const soundControl = createSoundControl({
+  player: sound,
+  menuBox: $<HTMLInputElement>('#menu-sounds'),
+  chatBtn: $<HTMLButtonElement>('#chat-sound'),
+  persist: (enabled) => { void bridge.invoke('settings.set', { sounds: enabled }); },
+});
+$('#chat-sound').addEventListener('click', () => soundControl.setSounds(!sound.isEnabled(), true));
 setupMenu(
   panels,
   (l) => { void chooseLocale(l, true); },
   (enabled) => { void bridge.invoke('settings.set', { notifications: enabled }); },
-  (enabled) => {
-    sound.setEnabled(enabled);
-    void bridge.invoke('settings.set', { sounds: enabled });
-  },
+  (enabled) => soundControl.setSounds(enabled, true),
+  () => welcome.open(),
 );
 
 const tabs = setupTabs(app, () => selectedId);
@@ -159,14 +168,14 @@ void (async () => {
   if (s.ok) {
     if (!stored) locale = s.data.locale;
     $<HTMLInputElement>('#menu-notifications').checked = s.data.notifications ?? true;
-    const soundsEnabled = s.data.sounds ?? false;
-    sound.setEnabled(soundsEnabled);
-    $<HTMLInputElement>('#menu-sounds').checked = soundsEnabled;
+    soundControl.setSounds(s.data.sounds ?? false, false);
   }
   setLocale(locale);
   tabs.syncTabs();
   labels();
   bridge.onEvent(onEvent);
+  const past = await bridge.invoke('history.list', {});
+  if (past.ok) for (const h of past.data) pastNames.set(h.id, h.name);
   void chat.load();
   void maybeWelcome(bridge, welcome);
   // Demo/screenshot helper: ?panel=permissions|changes|doctor opens a view at start.

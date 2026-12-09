@@ -9,6 +9,7 @@ export function setupMenu(
   chooseLocale: (l: Locale) => void,
   toggleNotifications?: (enabled: boolean) => void,
   toggleSounds?: (enabled: boolean) => void,
+  openWelcome?: () => void,
 ): void {
   $('#menu-changes').addEventListener('click', () => {
     setMenu(false);
@@ -17,6 +18,14 @@ export function setupMenu(
   $('#menu-timeline').addEventListener('click', () => {
     setMenu(false);
     panels.open('timeline');
+  });
+  $('#menu-history').addEventListener('click', () => {
+    setMenu(false);
+    panels.open('history');
+  });
+  $('#menu-welcome').addEventListener('click', () => {
+    setMenu(false);
+    openWelcome?.();
   });
   $('#menu-doctor').addEventListener('click', () => {
     setMenu(false);

@@ -58,27 +58,39 @@ async function dirs() {
 }
 
 describe('stage C: saved workers and snapshot', () => {
-  it('workers alive when the app closes come back in the snapshot as exited, with the same id/name/role/folder', async () => {
+  it('every start begins with an empty office: workers of the last run are not listed, not restarted, but kept in the history', async () => {
     const d = await dirs();
     const a = await appRun(d.db, d.data);
     const w1 = await a.manager.spawn({ projectPath: d.proj, name: 'Ada', role: 'frontend', spriteKey: 'worker-3' });
     const w2 = await a.manager.spawn({ projectPath: d.proj });
-    await a.close(); // = app quit: dispose() kills the ptys, which ends the sessions
+    await a.close(); // = app quit
 
     const b = await appRun(d.db, d.data);
     cleanups.push(b.close);
     const snap = b.manager.snapshot();
     expect(agentEvent.safeParse(snap).success).toBe(true);
     if (snap.type !== 'agents.snapshot') throw new Error('not a snapshot');
-    expect(snap.payload.agents.map((x) => [x.id, x.name, x.role, x.status, x.spriteKey])).toEqual([
-      [w1.id, 'Ada', 'frontend', 'exited', 'worker-3'],
-      [w2.id, 'Agent 2', 'worker', 'exited', 'worker-2'],
-    ]);
-    expect(snap.payload.agents[0]!.projectPath).toBe(w1.projectPath);
-    expect(((await b.call('agents.list')).data as unknown[]).length).toBe(2);
+    expect(snap.payload.agents).toEqual([]);
+    expect(((await b.call('agents.list')).data as unknown[]).length).toBe(0);
+    expect(b.sp.ptys.length).toBe(0); // nothing was started again
+    const hist = (await b.call('history.list')).data as {
+      id: string;
+      name: string;
+      role: string;
+      projectPath: string;
+      endedAt?: string;
+    }[];
+    expect(hist.map((h) => [h.id, h.name, h.role])).toEqual(
+      expect.arrayContaining([
+        [w1.id, 'Ada', 'frontend'],
+        [w2.id, 'Agent 2', 'worker'],
+      ]),
+    );
+    expect(hist).toHaveLength(2);
+    expect(hist.every((h) => h.projectPath === w1.projectPath && typeof h.endedAt === 'string')).toBe(true);
   });
 
-  it('a worker that ended or was killed while the app ran does not come back; quitting does not delete anyone', async () => {
+  it('workers that ended or were killed during a run are in the history too; nobody is lost', async () => {
     const d = await dirs();
     const a = await appRun(d.db, d.data);
     const keep = await a.manager.spawn({ projectPath: d.proj });
@@ -88,14 +100,25 @@ describe('stage C: saved workers and snapshot', () => {
     a.sp.ptys[2]!.close(0); // terminal closed by itself
     await new Promise((r) => setTimeout(r, 20));
     expect(a.manager.list().map((x) => x.id)).toEqual([keep.id]);
+    expect(
+      a.manager
+        .history()
+        .map((x) => x.id)
+        .sort(),
+    ).toEqual([killed.id, closed.id].sort());
     await a.close();
     const b = await appRun(d.db, d.data);
     cleanups.push(b.close);
-    expect(b.manager.list().map((x) => x.id)).toEqual([keep.id]);
-    expect(closed.id).not.toBe(keep.id);
+    expect(b.manager.list()).toEqual([]);
+    expect(
+      b.manager
+        .history()
+        .map((x) => x.id)
+        .sort(),
+    ).toEqual([keep.id, killed.id, closed.id].sort());
   });
 
-  it('survives a crash: rows are written at spawn, not at quit', async () => {
+  it('survives a crash: no dispose() ran, the next start still moves the worker to the history', async () => {
     const d = await dirs();
     const a = await appRun(d.db, d.data);
     const w = await a.manager.spawn({ projectPath: d.proj });
@@ -104,7 +127,8 @@ describe('stage C: saved workers and snapshot', () => {
     cleanups.push(b.close, async () => {
       await a.close();
     });
-    expect(b.manager.list().map((x) => [x.id, x.status])).toEqual([[w.id, 'exited']]);
+    expect(b.manager.list()).toEqual([]);
+    expect(b.manager.history().map((x) => x.id)).toEqual([w.id]);
   });
 
   it('new default names continue after saved ones and a live worker keeps its hook status in the snapshot', async () => {
@@ -119,17 +143,42 @@ describe('stage C: saved workers and snapshot', () => {
     expect(b.manager.list().find((x) => x.id === w.id)?.status).toBe('starting');
   });
 
-  it('removing a saved (not running) worker emits agent.removed and it is gone for good', async () => {
+  it('history.remove takes a worker out of the history for good, but the app still owns its session (no guest in the office)', async () => {
     const d = await dirs();
     const a = await appRun(d.db, d.data);
     const w = await a.manager.spawn({ projectPath: d.proj });
     await a.close();
     const b = await appRun(d.db, d.data);
     cleanups.push(b.close);
-    expect((await b.call('agent.kill', { id: w.id })).ok).toBe(true);
-    expect(b.events.at(-1)).toMatchObject({ type: 'agent.removed', payload: { id: w.id, reason: 'killed' } });
-    expect(b.manager.list()).toEqual([]);
-    expect((await b.call('agent.kill', { id: w.id })).error?.code).toBe('not_found');
+    expect((await b.call('history.remove', { sessionId: w.id })).ok).toBe(true);
+    expect(((await b.call('history.list')).data as unknown[]).length).toBe(0);
+    expect(b.manager.owns(w.id)).toBe(true);
+    expect((await b.call('history.remove', { sessionId: w.id })).error?.code).toBe('not_found');
+    // and it stays removed after another restart
+    await b.close();
+    cleanups.length = 0;
+    const c = await appRun(d.db, d.data);
+    cleanups.push(c.close);
+    expect(c.manager.history()).toEqual([]);
+  });
+
+  it('removing a worker that is stopped (kill) in this run still works through agent.kill', async () => {
+    const d = await dirs();
+    const a = await appRun(d.db, d.data);
+    cleanups.push(a.close);
+    const w = await a.manager.spawn({ projectPath: d.proj });
+    expect((await a.call('agent.kill', { id: w.id })).ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(a.manager.list()).toEqual([]);
+    expect(a.manager.history().map((x) => x.id)).toEqual([w.id]);
+  });
+
+  it('a running worker cannot be removed from the history', async () => {
+    const d = await dirs();
+    const a = await appRun(d.db, d.data);
+    cleanups.push(a.close);
+    const w = await a.manager.spawn({ projectPath: d.proj });
+    expect((await a.call('history.remove', { sessionId: w.id })).error?.code).toBe('conflict');
   });
 });
 
@@ -154,14 +203,17 @@ describe('stage C: agent.resume', () => {
     expect(b.events.map((e) => e.type)).toEqual(['agent.added']);
     expect(b.manager.list()).toHaveLength(1);
     expect(b.manager.list()[0]).toMatchObject({ id: w.id, name: 'Bo', status: 'starting' });
+    // reopened: it left the history (it is open now)
+    expect(b.manager.history()).toEqual([]);
     // a second resume of a running worker is a conflict
     expect((await b.call('agent.resume', { sessionId: w.id })).error?.code).toBe('conflict');
-    // and it is saved again, so another restart still lists it
+    // after another restart it is not open again by itself: it is back in the history
     await b.close();
     cleanups.pop();
     const c = await appRun(d.db, d.data);
     cleanups.push(c.close);
-    expect(c.manager.list().map((x) => x.id)).toEqual([w.id]);
+    expect(c.manager.list()).toEqual([]);
+    expect(c.manager.history().map((x) => x.id)).toEqual([w.id]);
   });
 
   it('unknown id, missing folder and missing Claude conversation give clear errors and leave no session dir', async () => {
@@ -179,7 +231,8 @@ describe('stage C: agent.resume', () => {
       'not_found',
     );
     expect(none.sp.ptys).toHaveLength(0);
-    expect(none.manager.list().map((x) => x.status)).toEqual(['exited']);
+    expect(none.manager.list()).toEqual([]);
+    expect(none.manager.history().map((x) => x.id)).toEqual([w.id]); // a failed resume loses nothing
   });
 
   it('missing project folder is a not_found error that does not leak the full path', async () => {

@@ -585,7 +585,8 @@ export class ChangeTracker {
       if (view) changes.push(view);
     }
     if (rows.length === 0)
-      for (const s of this.store.activeSessions()) if (!sessionId || s.id === sessionId) projects.add(s.projectPath);
+      for (const s of [...this.store.activeSessions(), ...this.store.historySessions()])
+        if (!sessionId || s.id === sessionId) projects.add(s.projectPath);
     let git = true;
     for (const p of projects) if (!(await this.isGit(p))) git = false;
     return {

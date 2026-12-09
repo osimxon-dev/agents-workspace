@@ -13,6 +13,7 @@ import {
   type AgentSession,
   type AgentStatus,
   type GuestSession,
+  type HistoryEntry,
   type LimitWindow,
   type WorkerPermissionMode,
 } from '@agentlounge/shared';
@@ -262,7 +263,8 @@ export class AgentManager {
       this.chat = new TeamChat(
         store,
         {
-          nameOf: (id) => this.list().find((a) => a.id === id)?.name ?? id,
+          // A worker of an earlier run is not in the list any more, but its old messages keep its name.
+          nameOf: (id) => this.list().find((a) => a.id === id)?.name ?? this.opts.store?.getSession(id)?.name ?? id,
           knows: (id) => this.list().some((a) => a.id === id),
           isCoordinator: (id) => this.list().some((a) => a.id === id && a.isCoordinator),
           notice: (kind, text) => this.notice(kind, text),
@@ -277,6 +279,48 @@ export class AgentManager {
       );
       this.team = await startTeamServer(teamApi(this.chat), (msg) => this.opts.log?.warn('team', msg));
     }
+    this.archivePreviousRun();
+  }
+
+  /**
+   * Every start begins with an empty office (owner's rule): workers of an earlier run (closed or crashed app) are not
+   * shown and not restarted. They move to the history (`history.list`), resumable with `agent.resume`. Their open tasks
+   * are handed on or failed, as for any worker that is gone.
+   */
+  private archivePreviousRun(): void {
+    const gone = this.opts.store?.archiveActive('app_closed') ?? [];
+    if (gone.length > 0)
+      this.opts.log?.info('agents', `start: ${gone.length} worker(s) of the last run moved to the history`);
+    for (const g of gone) {
+      try {
+        this.chat?.board.workerLost(g.id, g.name);
+      } catch (e) {
+        this.opts.log?.error('team', `workerLost failed: ${e instanceof Error ? e.message : 'error'}`);
+      }
+    }
+  }
+
+  /** Workers that are not running: earlier runs, and those that ended in this one. Newest first. */
+  history(): HistoryEntry[] {
+    return (this.opts.store?.historySessions() ?? [])
+      .filter((s) => !this.live.has(s.id))
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        role: s.role,
+        projectPath: s.projectPath,
+        spriteKey: s.spriteKey,
+        isCoordinator: s.isCoordinator,
+        startedAt: s.startedAt,
+        ...(s.endedAt ? { endedAt: s.endedAt } : {}),
+      }));
+  }
+
+  /** Takes a worker out of the history. Its saved chat and changes stay (and `owns()` stays true for it). */
+  forget(sessionId: string): void {
+    if (this.live.has(sessionId)) throw new AgentError('conflict', 'this worker is running', 'already_running');
+    if (!this.opts.store?.forgetSession(sessionId))
+      throw new AgentError('not_found', `no worker ${sessionId} in the history`, 'agent_gone');
   }
 
   private notice(kind: NoticeKind, text: string): void {
@@ -462,7 +506,7 @@ export class AgentManager {
     }, this.t.turnTimeoutMs);
   }
 
-  /** Live workers with their hook-driven status, plus saved workers that are not running (status `exited`) until resumed or removed. */
+  /** Live workers with their hook-driven status, plus workers stopped with Stop + kill in this run (status `exited`) until resumed or removed. Earlier runs are in `history()`. */
   list(): AgentSession[] {
     const out = [...this.live.values()].map((l) => l.session);
     for (const s of this.opts.store?.activeSessions() ?? []) {
@@ -740,7 +784,8 @@ export class AgentManager {
     this.live.delete(entry.session.id);
     clearTimeout(entry.retry);
     clearTimeout(entry.startupTimer);
-    // Closing the app is not the user removing a worker: the row stays active and the worker returns next start.
+    // Closing the app is not the user removing a worker: the row stays active (with its close time) and the next start
+    // moves it to the history, where it can be resumed.
     this.team?.unregister(entry.session.id);
     this.lastUsageKey.delete(entry.session.id);
     // Its sub-agents go with it, also when the row stays (Stop with kill emits `agent.updated`, not `agent.removed`).
@@ -751,8 +796,9 @@ export class AgentManager {
       this.opts.emit(this.build('agent.updated', { id: entry.session.id, patch: { status: 'exited' } }));
     } else {
       if (!this.disposing) this.opts.store?.deactivate(entry.session.id, reason);
+      else this.opts.store?.markClosed(entry.session.id);
       this.opts.emit(this.build('agent.removed', { id: entry.session.id, reason }));
-      // Its task must not stay `running` forever. (Not when the whole app is closing: the worker comes back on the next start.)
+      // Its task must not stay `running` forever. (Not when the whole app is closing: the next start hands its tasks on.)
       if (!this.disposing) {
         try {
           this.chat?.board.workerLost(entry.session.id, entry.session.name);

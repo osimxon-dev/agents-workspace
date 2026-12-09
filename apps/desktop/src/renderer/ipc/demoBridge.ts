@@ -1,5 +1,5 @@
 // Demo bridge: plays the fixtures when the page runs without Electron (browser, screenshots, tests).
-import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession } from '@agentlounge/shared';
+import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession, HistoryEntry } from '@agentlounge/shared';
 import type { PlanInfo } from '@agentlounge/shared';
 import { demoGuests, DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from '../fixtures/demo';
 import type { ChatMsg } from '../chat/chatModel';
@@ -21,6 +21,11 @@ export function createDemoBridge(): Bridge {
   let messages: ChatMsg[] = DEMO_MESSAGES.map((m) => ({ ...m }));
   let plan: PlanInfo | undefined = { ...DEMO_PLAN, tasks: DEMO_PLAN.tasks.map((t) => ({ ...t })) };
   let msgSeq = 2;
+  // Workers of an "earlier run" (history panel screenshots and tests).
+  let history: HistoryEntry[] = [
+    { id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e90', name: 'Nodira', role: 'backend', projectPath: '/home/demo/site', spriteKey: 'worker-4', isCoordinator: false, startedAt: '2026-12-08T09:00:00.000Z', endedAt: '2026-12-08T11:20:00.000Z' },
+    { id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e91', name: 'Timur', role: 'tester', projectPath: '/home/demo/agentlounge-project', spriteKey: 'worker-5', isCoordinator: false, startedAt: '2026-12-07T14:00:00.000Z' },
+  ];
 
   let step = 0;
   const tick = (): void => {
@@ -62,6 +67,23 @@ export function createDemoBridge(): Bridge {
         agents = agents.filter((a) => a.id !== id);
         emit({ v: 1, seq: ++seq, ts: ts(), type: 'agent.removed', payload: { id, reason: 'killed' } });
         return out({});
+      }
+      case 'history.list': return out(history.map((h) => ({ ...h })));
+      case 'history.remove': {
+        const id = (input as AgentCommandInput<'history.remove'>).sessionId;
+        if (!history.some((h) => h.id === id)) return { ok: false, error: { code: 'not_found', message: 'not in the history', reason: 'agent_gone' } };
+        history = history.filter((h) => h.id !== id);
+        return out({});
+      }
+      case 'agent.resume': {
+        const id = (input as AgentCommandInput<'agent.resume'>).sessionId;
+        const h = history.find((x) => x.id === id);
+        if (!h) return { ok: false, error: { code: 'not_found', message: 'no saved worker', reason: 'agent_gone' } };
+        history = history.filter((x) => x !== h);
+        const a: AgentSession = { id: h.id, name: h.name, role: h.role, projectPath: h.projectPath, spriteKey: h.spriteKey, isCoordinator: h.isCoordinator, startedAt: h.startedAt, status: 'starting' };
+        agents = [...agents, a];
+        emit({ v: 1, seq: ++seq, ts: ts(), type: 'agent.added', payload: a });
+        return out(a);
       }
       case 'terminal.replay': {
         const id = (input as AgentCommandInput<'terminal.replay'>).id;

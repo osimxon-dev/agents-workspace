@@ -227,6 +227,18 @@ export const changeInfo = z.object({
   reason: z.enum(['not_git', 'too_big', 'dirty_before', 'uncertain', 'gone']).optional(),
   note: z.string().max(300).optional(),
 });
+/** A worker that is not running any more (see `history.list`). `endedAt` = last activity, when known. */
+export const historyEntry = z.object({
+  id: sessionId,
+  name: z.string(),
+  role: z.string(),
+  projectPath: z.string(),
+  spriteKey: z.string(),
+  isCoordinator: z.boolean(),
+  startedAt: z.string(),
+  endedAt: z.string().optional(),
+});
+export type HistoryEntry = z.infer<typeof historyEntry>;
 export const doctorCheck = z.object({
   id: z.enum(['claude_installed', 'claude_logged_in', 'pnpm_installed', 'hooks_work', 'node_pty', 'global_hooks']),
   ok: z.boolean(),
@@ -306,6 +318,13 @@ export const agentCommands = {
   'agents.list': { input: none, output: z.array(agentSession) },
   /** Continues a saved session with `claude --resume`. Same id, comes back as `agent.added`. */
   'agent.resume': { input: z.strictObject({ sessionId }), output: agentSession },
+  /**
+   * Workers that are not running (earlier app runs, or ended in this one), newest first. The app always starts with an
+   * empty office: the workers of the last run are here, resumable with `agent.resume`.
+   */
+  'history.list': { input: none, output: z.array(historyEntry) },
+  /** Hides a worker from the history. Its saved data (chat, changes) stays; it cannot be resumed from the app any more. */
+  'history.remove': { input: z.strictObject({ sessionId }), output: none },
   'terminal.input': { input: z.strictObject({ id: sessionId, data: z.string().max(100_000) }), output: none },
   /**
    * Output so far (last ~200 KB) for a terminal opened after the agent started.

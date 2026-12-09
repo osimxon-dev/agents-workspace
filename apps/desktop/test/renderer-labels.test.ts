@@ -35,6 +35,8 @@ describe('app/labels', () => {
       '#btn-stop',
       '#menu-changes',
       '#menu-timeline',
+      '#menu-history',
+      '#menu-welcome',
       '#menu-doctor',
       '#menu-about',
       '#btn-menu',

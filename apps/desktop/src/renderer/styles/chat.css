@@ -107,8 +107,23 @@
 .composer > p {
   margin: 0;
 }
-.composer > button {
-  justify-self: end;
+.composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted, currentColor);
+}
+.icon-btn[aria-pressed='true'] {
+  color: var(--color-accent);
 }
 .mode-row {
   display: flex;

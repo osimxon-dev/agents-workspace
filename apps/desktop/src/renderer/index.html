@@ -18,6 +18,8 @@
         <div id="menu" role="group" hidden>
           <button type="button" id="menu-changes"></button>
           <button type="button" id="menu-timeline"></button>
+          <button type="button" id="menu-history"></button>
+          <button type="button" id="menu-welcome"></button>
           <button type="button" id="menu-doctor"></button>
           <button type="button" id="menu-about"></button>
           <span id="menu-lang-label"></span>
@@ -76,7 +78,10 @@
           </fieldset>
           <textarea name="text" rows="2" maxlength="20000"></textarea>
           <p data-composer-error class="form-error" role="alert" hidden></p>
-          <button type="submit" class="primary" data-t="chat.send"></button>
+          <div class="composer-actions">
+            <button type="button" id="chat-sound" class="icon-btn" aria-pressed="false"></button>
+            <button type="submit" class="primary" data-t="chat.send"></button>
+          </div>
         </form>
       </section>
       <p id="stale-note" class="muted" hidden></p>

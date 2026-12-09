@@ -42,7 +42,7 @@ describe('welcome steps', () => {
 });
 
 describe('when the welcome shows', () => {
-  const base = { flagSet: false, agents: 0, projects: 0, demo: false, forced: false };
+  const base = { flagSet: false, agents: 0, history: 0, projects: 0, demo: false, forced: false };
   it('a new user sees it once', () => {
     expect(shouldShowWelcome(base)).toBe(true);
     expect(shouldShowWelcome({ ...base, flagSet: true })).toBe(false);
@@ -50,6 +50,9 @@ describe('when the welcome shows', () => {
   it('an existing user (workers or folders saved) never sees it', () => {
     expect(shouldShowWelcome({ ...base, agents: 1 })).toBe(false);
     expect(shouldShowWelcome({ ...base, projects: 2 })).toBe(false);
+  });
+  it('workers that moved to the history count as "has workers": history alone hides it', () => {
+    expect(shouldShowWelcome({ ...base, history: 3 })).toBe(false);
   });
   it('demo only with ?welcome', () => {
     expect(shouldShowWelcome({ ...base, demo: true })).toBe(false);

@@ -15,9 +15,10 @@ function memoryStorage(initial: Record<string, string> = {}): Pick<Storage, 'get
   };
 }
 
-function fakeBridge(demo: boolean, agents: number, projects: number) {
+function fakeBridge(demo: boolean, agents: number, projects: number, history = 0) {
   const invoke = vi.fn(async (command: string) => {
     if (command === 'agents.list') return { ok: true, data: Array.from({ length: agents }, () => ({})) };
+    if (command === 'history.list') return { ok: true, data: Array.from({ length: history }, () => ({})) };
     if (command === 'projects.list') return { ok: true, data: Array.from({ length: projects }, () => ({})) };
     return { ok: false, error: { code: 'internal', message: 'not in this test' } };
   });
@@ -46,7 +47,7 @@ describe('first-open gate', () => {
     const w = fakeWelcome();
     await maybeWelcome(bridge, w);
     expect(w.open).toHaveBeenCalledTimes(1);
-    expect(invoke.mock.calls.map((c) => c[0]).sort()).toEqual(['agents.list', 'projects.list']);
+    expect(invoke.mock.calls.map((c) => c[0]).sort()).toEqual(['agents.list', 'history.list', 'projects.list']);
     expect(storage.getItem(WELCOME_FLAG)).toBeNull();
   });
 
@@ -62,6 +63,15 @@ describe('first-open gate', () => {
       expect(w.open).not.toHaveBeenCalled();
       expect(storage.getItem(WELCOME_FLAG)).toBe('1');
     }
+  });
+
+  it('workers only in the history (the office starts empty) count as "has workers": no welcome, flag set', async () => {
+    const storage = memoryStorage();
+    page('', storage);
+    const w = fakeWelcome();
+    await maybeWelcome(fakeBridge(false, 0, 0, 3).bridge, w);
+    expect(w.open).not.toHaveBeenCalled();
+    expect(storage.getItem(WELCOME_FLAG)).toBe('1');
   });
 
   it('once seen, it does not ask main for anything', async () => {

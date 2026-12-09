@@ -58,6 +58,9 @@
 .row-head > h3 + button {
   margin-left: auto;
 }
+.history-row .path {
+  overflow-wrap: anywhere;
+}
 .row-actions {
   display: flex;
   gap: var(--space-2);

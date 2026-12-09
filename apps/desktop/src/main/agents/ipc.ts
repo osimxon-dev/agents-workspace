@@ -66,6 +66,11 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
     'agent.spawn': (i: { projectPath: string }) => manager.spawn(i),
     'agents.list': () => manager.list(),
     'agent.resume': (i: { sessionId: string }) => manager.resume(i.sessionId),
+    'history.list': () => manager.history(),
+    'history.remove': (i: { sessionId: string }) => {
+      manager.forget(i.sessionId);
+      return {};
+    },
     'agent.kill': (i: { id: string }) => {
       manager.kill(i.id);
       return {};
