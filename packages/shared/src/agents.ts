@@ -202,18 +202,29 @@ export const usage = z.object({
   /** Each window as Claude reports it (status line `rate_limits`). A window Claude does not report is absent. */
   limits: z.object({ fiveHour: limitWindow.optional(), weekly: limitWindow.optional() }).optional(),
 });
-/** One file a worker changed with an editing tool (Edit, Write, MultiEdit, NotebookEdit). Edits made through Bash are not tracked. */
+/**
+ * One file a worker changed with an editing tool (Edit, Write, MultiEdit, NotebookEdit) or with a Bash command. Bash changes are
+ * seen only in a git repository (a `git status` diff around the command).
+ */
 export const changeInfo = z.object({
   sessionId,
   /** Absolute path inside the worker's project folder. */
   path: z.string(),
-  kind: z.enum(['create', 'edit']),
+  kind: z.enum(['create', 'edit', 'delete']),
   /** Unified diff against the file as it was before the worker first touched it. Empty when the copy is missing or the file is binary or too big. */
   diff: z.string(),
   /** False when revert is not possible (see `note`). */
   revertible: z.boolean(),
   /** The file changed after the worker's last edit (you or another worker): revert needs `force`. */
   conflict: z.boolean(),
+  /** Seen through a Bash command rather than an editing tool. */
+  via: z.literal('bash').optional(),
+  /**
+   * Why it cannot be reverted (`not_git`, `too_big`, `dirty_before`: the file already had uncommitted changes before the Bash
+   * command, `gone`: the earlier version is no longer in git) or why revert needs `force` (`uncertain`: another worker was busy
+   * in the same folder at the same time, or the Bash command never reported finishing). The UI translates it; `note` is the English text.
+   */
+  reason: z.enum(['not_git', 'too_big', 'dirty_before', 'uncertain', 'gone']).optional(),
   note: z.string().max(300).optional(),
 });
 export const doctorCheck = z.object({

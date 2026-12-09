@@ -93,3 +93,14 @@ Ishchi `Agent` (2.1 dan oldin `Task`) asbobi bilan sub-agent ishga tushirsa, ofi
 - Hodisa: `subagents.updated { parentId, subagents[] }` — bitta ishchining to'liq ro'yxati (`[]` = qolmadi). Sahifa qayta yuklansa `did-finish-load` da yana yuboriladi.
 - Renderer (`office/subagents.ts`): ishchi bilan bir xil ko'rinish (o'sha `Wardrobe` tartibi), yarim o'lcham, ko'pi bilan 4 ta, qolgani `+N`. Ustiga olib borilsa yoki bosilsa tavsif kartasi chiqadi; bosish ishchining terminalini ochmaydi.
 - Juftlash (bir nechta parallel ishga tushirishda `SubagentStart` → qaysi `PreToolUse`) taxminiy: xato bo'lsa tavsiflar almashib qolishi mumkin, soni esa doim to'g'ri.
+
+## Bash o'zgarishlari (`agents/changes.ts`)
+
+`Edit/Write/MultiEdit/NotebookEdit` fayl nomini hook'da beradi. `Bash` esa bermaydi: buyruq matnidan qaysi fayl o'zgarishini ishonchli bilib bo'lmaydi. Shuning uchun buyruqni emas, natijani solishtiramiz, faqat **git repoda**.
+
+- **PreToolUse (Bash):** `git status --porcelain=v1 -z --untracked-files=all --ignored=matching -- .` va `git rev-parse HEAD`. Iflos fayllarning barmoq izi (hajm, mtime ns, inode) va ignore qilinganlar ro'yxati xotirada, `tool_use_id` bo'yicha saqlanadi. Fayl mazmuni nusxalanmaydi.
+- **PostToolUse (Bash):** yana status. Oldin toza bo'lib endi iflos fayl = shu buyruq o'zgartirgan. Oldin iflos fayl faqat barmoq izi o'zgarsa o'zgargan hisoblanadi (commit/stash o'zgarish emas). HEAD siljigan bo'lsa (`checkout`, `reset --hard`, `pull`) `git diff --name-status <eski> <yangi>` ham qo'shiladi.
+- **Qaytarish manbai:** oldin toza fayl uchun buyruqdan oldingi HEAD (`git cat-file --filters <sha>:<yo'l>`), kerak bo'lganda bir marta nusxa qilinadi, ruxsat bitlari (`100755`) saqlanadi. Oldin iflos fayl: "qaytarib bo'lmaydi" (`reason: dirty_before`). Yangi fayl: o'chiriladi. Oldin ignore qilingan, keyin ko'ringan fayl yangi hisoblanmaydi (hech qachon o'chirilmaydi). Symlink va papkalar (ichki repo, submodule) ro'yxatga kirmaydi.
+- **Aniq emas (`reason: uncertain`):** boshqa ishchi shu papkada shu vaqtda asbob ishlatgan bo'lsa, yoki `PostToolUse` kelmagan bo'lsa (rad etilgan/uzilgan buyruq; `Stop`/`SessionEnd` da hisoblanadi). `conflict: true`, qaytarish faqat `force` bilan.
+- **Tezlik:** har bosqichga 2 s. Oshsa shu Bash kuzatilmaydi, log'ga `changes` ogohlantirishi tushadi, hook kechikmaydi. Git `GIT_OPTIONAL_LOCKS=0` va `GIT_LITERAL_PATHSPECS=1` bilan, faqat `execFile` (shell yo'q).
+- **Chegaralar:** 5 MB, loyiha ichi, bir buyruqqa 200 fayl. Ignore qilingan fayllar, fon (`run_in_background`) buyruqlari va git'siz loyiha kuzatilmaydi (panelda izoh bor).

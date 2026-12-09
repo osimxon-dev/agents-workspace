@@ -26,7 +26,7 @@ import {
   type HookPayload,
   type HookServer,
 } from './hooks.js';
-import { ChangeError, ChangeTracker } from './changes.js';
+import { ChangeError, ChangeTracker, type ChangeNotice } from './changes.js';
 import type { SqliteStore, StoredSession } from '../store.js';
 import type { PtyProc, SpawnPty } from './pty.js';
 import type { Logger } from '../log.js';
@@ -224,6 +224,7 @@ export class AgentManager {
           return s ? { id: s.id, projectPath: s.projectPath } : undefined;
         },
         ...(this.opts.gitCheck ? { git: this.opts.gitCheck } : {}),
+        log: (msg) => this.opts.log?.warn('changes', msg),
       });
     }
     if (this.opts.store && this.opts.teamMcpPath) {
@@ -811,23 +812,32 @@ export class AgentManager {
     } catch (e) {
       this.opts.log?.warn('subagents', `tracking failed: ${e instanceof Error ? e.name : 'error'}`);
     } // a malformed hook must never block the worker
+    const toolUseId = typeof payload['tool_use_id'] === 'string' ? payload['tool_use_id'] : undefined;
     if (event === 'PreToolUse')
-      await this.trackChange(() => this.changes?.before(sessionId, payload.tool_name, payload.tool_input));
+      await this.trackChange(() => this.changes?.before(sessionId, payload.tool_name, payload.tool_input, toolUseId));
     if (event === 'PostToolUse')
-      await this.trackChange(async () => {
-        const done = await this.changes?.after(sessionId, payload.tool_name, payload.tool_input);
-        if (!done) return;
-        const at = new Date().toISOString();
-        this.opts.emit(this.build('file.changed', { sessionId, path: done.path, kind: done.kind, at }));
-        if (done.others.length > 0)
-          this.opts.emit(
-            this.build('conflict.detected', { path: done.path, sessionIds: [sessionId, ...done.others], at }),
-          );
-      });
+      await this.trackChange(async () =>
+        this.emitChanges(
+          sessionId,
+          await this.changes?.after(sessionId, payload.tool_name, payload.tool_input, toolUseId),
+        ),
+      );
+    // A Bash command whose PostToolUse never came (it failed, or was interrupted) is compared when the worker stops.
+    if (event === 'Stop' || event === 'SessionEnd')
+      await this.trackChange(async () => this.emitChanges(sessionId, await this.changes?.settle(sessionId)));
     if (event === 'SessionEnd') void this.remove(entry, entry.killRequested ? 'killed' : 'session_end');
     else this.tryDeliver(entry); // became idle / ready / answered a permission: send the waiting nudge
     if (event === 'PermissionRequest') return this.askPermission(entry, payload);
     return {};
+  }
+
+  private emitChanges(sessionId: string, done: ChangeNotice[] | undefined): void {
+    for (const d of done ?? []) {
+      const at = new Date().toISOString();
+      this.opts.emit(this.build('file.changed', { sessionId, path: d.path, kind: d.kind, at }));
+      if (d.others.length > 0)
+        this.opts.emit(this.build('conflict.detected', { path: d.path, sessionIds: [sessionId, ...d.others], at }));
+    }
   }
 
   private async trackChange(fn: () => Promise<unknown> | undefined): Promise<void> {
