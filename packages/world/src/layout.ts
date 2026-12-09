@@ -188,17 +188,18 @@ function rooms(zx: number, z: Zone, lw: number, lh: number): Pick<Layout, 'rooms
     kw = kitchen.w;
   const right = kx + kw;
   // Kitchen: counter along the back wall (coffee machine on it, fridge at the end), a small round table in the middle.
-  const coffee = { x: kx + 4, y: kitchen.y, w: 12, h: 14 };
+  const coffee = { x: kx + 3, y: kitchen.y - 8, w: 14, h: 22 };
   const tableX = kx + Math.round(kw * 0.5);
+  const tableY = kitchen.y + Math.round(kitchen.h * 0.6);
   const lx = lounge.x,
     lw2 = lounge.w;
   const tv = { x: lx + Math.round(lw2 * 0.3), y: ly + 1, w: 20, h: 13 };
   const radio = { x: Math.max(lx + lw2 - 13, tv.x + tv.w + 2), y: ly + 4, w: 10, h: 8 };
-  const sofaY = Math.min(lh - 6, ld.y + 22);
+  const sofaY = Math.min(lh - 8, tv.y + tv.h + 20);
   const spots: Spot[] = [
-    { room: 'kitchen', x: coffee.x + 6, y: coffee.y + 22, dir: 'N', sit: false },
-    { room: 'kitchen', x: tableX - 9, y: kd.y - 4, dir: 'E', sit: true },
-    { room: 'kitchen', x: Math.min(right - 6, tableX + 10), y: kd.y - 4, dir: 'W', sit: true },
+    { room: 'kitchen', x: coffee.x + 7, y: kitchen.y + 22, dir: 'N', sit: false },
+    { room: 'kitchen', x: tableX - 9, y: tableY + 3, dir: 'E', sit: true },
+    { room: 'kitchen', x: Math.min(right - 6, tableX + 10), y: tableY + 3, dir: 'W', sit: true },
     { room: 'lounge', x: tv.x + 3, y: sofaY, dir: 'N', sit: true },
     { room: 'lounge', x: tv.x + 16, y: sofaY, dir: 'N', sit: true },
     { room: 'lounge', x: Math.min(lx + lw2 - 6, tv.x + 34), y: ld.y + 4, dir: 'E', sit: false },
