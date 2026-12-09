@@ -37,7 +37,7 @@ function raw(
         port: s.port,
         path: o.path,
         method: o.method ?? 'POST',
-        headers: { 'x-agentlounge-token': s.token, ...o.headers },
+        headers: { 'x-teamhouse-token': s.token, ...o.headers },
       },
       (res) => {
         let b = '';
@@ -65,7 +65,7 @@ describe('hook server: token', () => {
       `${t.slice(1)}!`,
       ...(/[a-f]/.test(t) ? [t.toUpperCase()] : []),
     ]) {
-      expect((await raw(server, { path: `/${SID}/Stop`, headers: { 'x-agentlounge-token': bad } })).status, bad).toBe(
+      expect((await raw(server, { path: `/${SID}/Stop`, headers: { 'x-teamhouse-token': bad } })).status, bad).toBe(
         403,
       );
     }
@@ -78,7 +78,7 @@ describe('hook server: token', () => {
     try {
       expect(a.token).not.toBe(b.token);
       expect(a.port).not.toBe(b.port);
-      expect((await raw(b, { path: `/${SID}/Stop`, headers: { 'x-agentlounge-token': a.token } })).status).toBe(403);
+      expect((await raw(b, { path: `/${SID}/Stop`, headers: { 'x-teamhouse-token': a.token } })).status).toBe(403);
     } finally {
       await a.close();
       await b.close();
@@ -133,7 +133,7 @@ describe('hook server: routing', () => {
 
   it('the 404/403 order: a bad path answers 404 before the token is looked at', async () => {
     server = await startHookServer(() => ({}));
-    expect((await raw(server, { path: '/nope', headers: { 'x-agentlounge-token': 'bad' } })).status).toBe(404);
+    expect((await raw(server, { path: '/nope', headers: { 'x-teamhouse-token': 'bad' } })).status).toBe(404);
   });
 });
 
@@ -193,7 +193,7 @@ describe('hook server: bodies and replies', () => {
           port: server!.port,
           path: `/${SID}/Stop`,
           method: 'POST',
-          headers: { 'x-agentlounge-token': server!.token },
+          headers: { 'x-teamhouse-token': server!.token },
         },
         (res) => {
           res.resume();
@@ -227,7 +227,7 @@ describe('session settings file', () => {
   it('wait order: our own wait < curl -m < hook timeout for PermissionRequest; short limits elsewhere; `|| true` everywhere', async () => {
     expect(DEFAULT_PERMISSION_WAIT_MS / 1000).toBeLessThan(PERMISSION_CURL_MAX_S);
     expect(PERMISSION_CURL_MAX_S).toBeLessThan(PERMISSION_HOOK_TIMEOUT_S);
-    const dir = await mkdtemp(join(tmpdir(), 'agentlounge-hooks-'));
+    const dir = await mkdtemp(join(tmpdir(), 'teamhouse-hooks-'));
     const { settingsPath } = await writeSessionSettings({ dir, sessionId: SID, port: 4567, token: 't' });
     const json = await read(settingsPath);
     for (const ev of HOOK_EVENTS) {
@@ -249,7 +249,7 @@ describe('session settings file', () => {
   });
 
   it('a data folder with spaces, quotes and $ is quoted, so the shell sees one header path', async () => {
-    const base = await mkdtemp(join(tmpdir(), 'agentlounge hooks "q" $HOME '));
+    const base = await mkdtemp(join(tmpdir(), 'teamhouse hooks "q" $HOME '));
     const { settingsPath, dir } = await writeSessionSettings({ dir: base, sessionId: SID, port: 1, token: 't' });
     const cmd = (await read(settingsPath)).hooks['Stop']![0]!.hooks[0]!.command;
     expect(cmd).toContain(`-H @${JSON.stringify(join(dir, 'hook-header.txt'))}`);
@@ -257,19 +257,19 @@ describe('session settings file', () => {
   });
 
   it('the session folder is 0700 and settings.json 0600; writing twice replaces the token', async () => {
-    const base = await mkdtemp(join(tmpdir(), 'agentlounge-hooks-'));
+    const base = await mkdtemp(join(tmpdir(), 'teamhouse-hooks-'));
     const first = await writeSessionSettings({ dir: base, sessionId: SID, port: 1, token: 'first-token' });
     const second = await writeSessionSettings({ dir: base, sessionId: SID, port: 2, token: 'second-token' });
     expect(second.dir).toBe(first.dir);
     expect((await stat(second.dir)).mode & 0o777).toBe(0o700);
     expect((await stat(second.settingsPath)).mode & 0o777).toBe(0o600);
     const header = await readFile(join(second.dir, 'hook-header.txt'), 'utf8');
-    expect(header).toBe('x-agentlounge-token: second-token\n');
+    expect(header).toBe('x-teamhouse-token: second-token\n');
     expect(await readFile(second.settingsPath, 'utf8')).toContain('127.0.0.1:2/');
   });
 
   it('removeSessionDir removes only the session folder, and a second call on the gone folder is a no-op', async () => {
-    const base = await mkdtemp(join(tmpdir(), 'agentlounge-hooks-'));
+    const base = await mkdtemp(join(tmpdir(), 'teamhouse-hooks-'));
     const other = await writeSessionSettings({ dir: base, sessionId: SID.replace(/1$/, '2'), port: 1, token: 't' });
     const { dir } = await writeSessionSettings({ dir: base, sessionId: SID, port: 1, token: 't' });
     await removeSessionDir(dir);

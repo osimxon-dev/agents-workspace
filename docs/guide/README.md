@@ -1,4 +1,4 @@
-# AgentLounge foydalanuvchi qo'llanmasi
+# TeamHouse foydalanuvchi qo'llanmasi
 
 Tilni tanlang / Choose your language / Выберите язык:
 

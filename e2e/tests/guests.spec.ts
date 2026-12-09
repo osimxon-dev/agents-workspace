@@ -2,7 +2,7 @@
 // (~/.claude/projects) stands in for that session: no real claude runs and the real ~/.claude is never read.
 import { mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { AgentEvent } from '@agentlounge/shared';
+import type { AgentEvent } from '@teamhouse/shared';
 import { dismissWelcome } from '../helpers/app';
 import { tr } from '../helpers/i18n';
 import { expect, test } from '../helpers/test';
@@ -29,7 +29,7 @@ test('a terminal session is shown as an external guest: info only, and no transc
   await page.addInitScript(() => {
     const w = window as unknown as { __events: unknown[] };
     w.__events = [];
-    window.agentlounge?.agents.onEvent((e) => w.__events.push(e));
+    window.teamhouse?.agents.onEvent((e) => w.__events.push(e));
   });
   await page.reload();
 

@@ -22,7 +22,7 @@ const r = spawnSync(
 );
 if (r.status !== 0 && process.argv.includes('--soft')) {
   console.warn(
-    'rebuild-pty: failed, run "pnpm --filter @agentlounge/desktop rebuild:pty" later (needs a C++ toolchain and network)',
+    'rebuild-pty: failed, run "pnpm --filter @teamhouse/desktop rebuild:pty" later (needs a C++ toolchain and network)',
   );
   process.exit(0);
 }

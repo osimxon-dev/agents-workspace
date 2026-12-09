@@ -1,12 +1,12 @@
 // Demo data for running the UI without Electron or a real claude (browser, screenshots, tests).
-// Shape follows docs/roadmap/00-yagona-reja.md §6. Used only when `window.agentlounge` is absent.
-import type { AgentSession, AgentStatus, GuestSession, PlanInfo } from '@agentlounge/shared';
+// Shape follows docs/roadmap/00-yagona-reja.md §6. Used only when `window.teamhouse` is absent.
+import type { AgentSession, AgentStatus, GuestSession, PlanInfo } from '@teamhouse/shared';
 import type { ChatMsg } from '../chat/chatModel';
 
 const at = '2026-12-02T10:00:00.000Z';
 const uuid = (n: number): string => `3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e${String(n).padStart(2, '0')}`;
 const mk = (n: number, name: string, role: string, spriteKey: string, status: AgentStatus, extra: Partial<AgentSession> = {}): AgentSession => ({
-  id: uuid(n), name, role, projectPath: '/home/demo/agentlounge-project', spriteKey, status, isCoordinator: role === 'coordinator', startedAt: at, ...extra,
+  id: uuid(n), name, role, projectPath: '/home/demo/teamhouse-project', spriteKey, status, isCoordinator: role === 'coordinator', startedAt: at, ...extra,
 });
 
 export const DEMO_AGENTS: AgentSession[] = [
@@ -54,10 +54,10 @@ export const DEMO_PERMISSIONS = [
   { requestId: 'p0000003', sessionId: uuid(54), tool: 'Bash', summary: 'Bash: curl -s https://example.com/data.json', answerable: false, requestedAt: '2026-12-03T09:00:20.000Z' },
 ];
 
-const P = '/home/demo/agentlounge-project';
+const P = '/home/demo/teamhouse-project';
 export const DEMO_CHANGES = [
   { sessionId: uuid(52), path: `${P}/src/App.tsx`, kind: 'edit' as const, revertible: true, conflict: false,
-    diff: ['--- a/src/App.tsx', '+++ b/src/App.tsx', '@@ -1,5 +1,6 @@', " import { Header } from './Header';", '-const title = "Demo";', '+const title = "AgentLounge demo";', '+const subtitle = "Sample";', ' export function App() {', '   return <Header title={title} />;', ' }'].join('\n') },
+    diff: ['--- a/src/App.tsx', '+++ b/src/App.tsx', '@@ -1,5 +1,6 @@', " import { Header } from './Header';", '-const title = "Demo";', '+const title = "TeamHouse demo";', '+const subtitle = "Sample";', ' export function App() {', '   return <Header title={title} />;', ' }'].join('\n') },
   { sessionId: uuid(52), path: `${P}/src/components/Header.tsx`, kind: 'create' as const, revertible: true, conflict: false,
     diff: ['--- /dev/null', '+++ b/src/components/Header.tsx', '@@ -0,0 +1,3 @@', '+export function Header({ title }: { title: string }) {', '+  return <h1>{title}</h1>;', '+}'].join('\n') },
   { sessionId: uuid(54), path: `${P}/server/db.ts`, kind: 'edit' as const, revertible: true, conflict: true,
@@ -85,5 +85,5 @@ export const DEMO_DOCTOR = [
   { id: 'pnpm_installed', ok: true, detail: 'pnpm 12.25.1' },
   { id: 'hooks_work', ok: true, detail: 'hook round trip: 14 ms' },
   { id: 'node_pty', ok: true, detail: 'loaded' },
-  { id: 'global_hooks', ok: false, detail: 'Your global settings define hooks for 12 event types. A blocking hook slows every action. AgentLounge does not change them.' },
+  { id: 'global_hooks', ok: false, detail: 'Your global settings define hooks for 12 event types. A blocking hook slows every action. TeamHouse does not change them.' },
 ] as const;

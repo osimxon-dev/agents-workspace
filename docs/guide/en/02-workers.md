@@ -17,7 +17,7 @@ Each worker is an independent `claude` CLI session running inside the project fo
 
 ## Limits & Startup
 
-- At most **3 workers** can run at the same time (memory limit). If you try to add a fourth, AgentLounge asks you to stop one first.
+- At most **3 workers** can run at the same time (memory limit). If you try to add a fourth, TeamHouse asks you to stop one first.
 - Adding a worker switches to its **Terminal** tab. If Claude has never seen that folder before, it will prompt **"Yes, I trust this folder"** inside the terminal ([08-terminal.md](08-terminal.md)).
 
 ## Stopping & Reopening

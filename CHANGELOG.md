@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **AgentLounge** will be documented in this file.
+All notable changes to **TeamHouse** (formerly AgentLounge) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 First release will be `0.1.0` (not tagged yet).
+
+### Changed
+
+- Renamed the project from AgentLounge to TeamHouse: packages `@teamhouse/*`, CLI command `teamhouse`, `TEAMHOUSE_*` environment variables, `productName` and AppImage name `TeamHouse-<version>-x86_64.AppImage`. On first start the profile `~/.config/@agentlounge/desktop` is copied (not moved) to `~/.config/@teamhouse/desktop`; the old folder stays. The app icon is still the old placeholder until the new logo arrives.
 
 ### Added
 

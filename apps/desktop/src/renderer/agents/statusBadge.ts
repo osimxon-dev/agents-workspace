@@ -1,5 +1,5 @@
 // The state of a worker as a small coloured pixel icon next to the word (colour is never the only signal).
-import type { AgentStatus } from '@agentlounge/shared';
+import type { AgentStatus } from '@teamhouse/shared';
 import { pixelArt } from '../utils/pixelArt';
 
 export type StatusTone = 'work' | 'wait' | 'rest' | 'bad' | 'start';

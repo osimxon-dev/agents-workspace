@@ -3,14 +3,14 @@ import { add, list, open, sendMessage, status } from './commands.js';
 import { CliError, EXIT } from './errors.js';
 import type { Env } from './types.js';
 
-export const HELP = `agentlounge: control the AgentLounge desktop app from a terminal
+export const HELP = `teamhouse: control the TeamHouse desktop app from a terminal
 
 Usage:
-  agentlounge list [--json]                    workers and their status
-  agentlounge add <folder> [--name <name>]     start a worker in a folder
-  agentlounge send <worker> "<text>"           message a worker (id, id prefix or name)
-  agentlounge status [--json]                  app version, worker counts, pending permissions
-  agentlounge open                             start the app, or bring its window to the front
+  teamhouse list [--json]                    workers and their status
+  teamhouse add <folder> [--name <name>]     start a worker in a folder
+  teamhouse send <worker> "<text>"           message a worker (id, id prefix or name)
+  teamhouse status [--json]                  app version, worker counts, pending permissions
+  teamhouse open                             start the app, or bring its window to the front
 
 The app must be running (except for "open"). Permission requests are answered only in the app.
 Exit codes: 0 ok, 1 error, 2 bad arguments, 3 app not running, 4 worker not found, 5 app refused.`;
@@ -58,27 +58,27 @@ export async function main(argv: string[], e: Env, version: string): Promise<num
     };
     switch (cmd) {
       case 'list':
-        only(0, 'agentlounge list [--json]');
+        only(0, 'teamhouse list [--json]');
         noFlags('name');
         await list(e, o);
         break;
       case 'add':
-        only(1, 'agentlounge add <folder> [--name <name>]');
+        only(1, 'teamhouse add <folder> [--name <name>]');
         noFlags('json');
         await add(e, positionals[0], o);
         break;
       case 'send':
-        only(2, 'agentlounge send <worker> "<text>"');
+        only(2, 'teamhouse send <worker> "<text>"');
         noFlags('json', 'name');
         await sendMessage(e, positionals[0], positionals[1]);
         break;
       case 'status':
-        only(0, 'agentlounge status [--json]');
+        only(0, 'teamhouse status [--json]');
         noFlags('name');
         await status(e, o);
         break;
       case 'open':
-        only(0, 'agentlounge open');
+        only(0, 'teamhouse open');
         noFlags('json', 'name');
         await open(e);
         break;

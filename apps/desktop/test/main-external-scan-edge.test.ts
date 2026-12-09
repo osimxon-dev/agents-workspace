@@ -27,7 +27,7 @@ async function transcript(root: string, folder: string, sid: string, body: strin
   await utimes(file, t, t);
   return file;
 }
-const tmpRoot = (): Promise<string> => mkdtemp(join(tmpdir(), 'agentlounge-scan-'));
+const tmpRoot = (): Promise<string> => mkdtemp(join(tmpdir(), 'teamhouse-scan-'));
 const scan = (root: string, extra: Partial<Parameters<typeof scanExternalSessions>[0]> = {}) =>
   scanExternalSessions({ root, now: NOW, isOwn: () => false, ...extra });
 

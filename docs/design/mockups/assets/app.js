@@ -4,7 +4,7 @@
   const pick = (name, allowed, fallback) => (allowed.includes(q.get(name)) ? q.get(name) : fallback);
   const lang = pick('lang', ['uz', 'en', 'ru'], 'uz');
   const theme = pick('theme', ['light', 'dark'], 'dark');
-  const dict = window.AGENTLOUNGE_I18N[lang];
+  const dict = window.TEAMHOUSE_I18N[lang];
   const t = (key) => {
     if (!(key in dict)) console.error('missing i18n key: ' + key);
     return dict[key] ?? key;
@@ -95,5 +95,5 @@
     return state;
   }
 
-  window.AgentLounge = { q, pick, t, lang, esc, translate, href, reload, banner, blank, applyState, toolbar, page };
+  window.TeamHouse = { q, pick, t, lang, esc, translate, href, reload, banner, blank, applyState, toolbar, page };
 })();

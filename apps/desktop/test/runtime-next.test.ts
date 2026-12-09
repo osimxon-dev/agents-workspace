@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { agentEvent, type AgentEvent } from '@agentlounge/shared';
+import { agentEvent, type AgentEvent } from '@teamhouse/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runDoctor, type DoctorDeps } from '../src/main/doctor.js';
 import type { FakePty } from './fakes.js';
@@ -294,7 +294,7 @@ describe('B6: changes and revert', () => {
     const b = join(t.proj, 'b.txt');
     await edit('Write', a, 'a');
     await edit('Write', b, 'b');
-    const outside = await mkdtemp(join(tmpdir(), 'agentlounge-out-'));
+    const outside = await mkdtemp(join(tmpdir(), 'teamhouse-out-'));
     await edit('Write', join(outside, 'x.txt'), 'x');
     await t.hook(pty, w.id, 'PreToolUse', { tool_name: 'Bash', tool_input: { command: 'echo hi > c.txt' } });
     await t.hook(pty, w.id, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'echo hi > c.txt' } });

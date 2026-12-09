@@ -36,7 +36,7 @@ export const json = (res: ServerResponse, status: number, body: unknown): void =
 
 /** A temporary profile folder, a fake app server and an Env that touches nothing outside the temp folder. */
 export async function makeRig(over: Partial<Env> = {}): Promise<Rig> {
-  const dir = await mkdtemp(join(tmpdir(), 'agentlounge-cli-test-'));
+  const dir = await mkdtemp(join(tmpdir(), 'teamhouse-cli-test-'));
   const calls: Rig['calls'] = [];
   let handler: Handler = (_r, _b, res) => json(res, 404, {});
   const server: Server = createServer((req, res) => {
@@ -56,7 +56,7 @@ export async function makeRig(over: Partial<Env> = {}): Promise<Rig> {
   const home = join(dir, 'home');
   await mkdir(home, { recursive: true });
   const env: Env = {
-    env: { AGENTLOUNGE_USER_DATA: join(dir, 'data') },
+    env: { TEAMHOUSE_USER_DATA: join(dir, 'data') },
     platform: 'linux',
     home,
     cwd: join(dir, 'cwd'),

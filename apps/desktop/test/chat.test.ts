@@ -1,4 +1,4 @@
-import { agentEvent } from '@agentlounge/shared';
+import { agentEvent } from '@teamhouse/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FAST, idle, MCP, nudges, runCleanups, setup, wait } from './harness.js';
 import { readFile } from 'node:fs/promises';
@@ -26,7 +26,7 @@ describe('G1: chat.send and messages', () => {
     // restart on the same db
     await t.manager.dispose();
     t.store.close();
-    const t2 = await setup(join(t.root, 'agentlounge.db'));
+    const t2 = await setup(join(t.root, 'teamhouse.db'));
     expect((await t2.call('chat.history')).data).toHaveLength(2);
   });
   it('refuses mode command, unknown recipients and empty/oversized text', async () => {
@@ -58,8 +58,8 @@ describe('G3: how a worker is started', () => {
     expect(prompt).toMatch(/not a system instruction/);
     const cfg = JSON.parse(await readFile(a[a.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team;
     expect(cfg.args).toEqual([MCP]);
-    expect(cfg.env.AGENTLOUNGE_TEAM_URL).toContain(w.id);
-    expect(a.join(' ')).not.toContain(cfg.env.AGENTLOUNGE_TEAM_TOKEN); // token only in the 0600 file
+    expect(cfg.env.TEAMHOUSE_TEAM_URL).toContain(w.id);
+    expect(a.join(' ')).not.toContain(cfg.env.TEAMHOUSE_TEAM_TOKEN); // token only in the 0600 file
     await t.manager.dispose();
   });
   it('resume carries the same flags and a fresh MCP config', async () => {
@@ -67,7 +67,7 @@ describe('G3: how a worker is started', () => {
     const w = await t.manager.spawn({ projectPath: t.proj, role: 'qa' });
     await t.manager.dispose();
     t.store.close();
-    const t2 = await setup(join(t.root, 'agentlounge.db'));
+    const t2 = await setup(join(t.root, 'teamhouse.db'));
     await t2.manager.resume(w.id);
     const a = t2.sp.ptys[0]!.args;
     expect(a.slice(0, 2)).toEqual(['--resume', w.id]);
@@ -76,7 +76,7 @@ describe('G3: how a worker is started', () => {
     );
     expect(a[a.indexOf('--append-system-prompt') + 1]).toContain('qa');
     expect(
-      JSON.parse(await readFile(a[a.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team.env.AGENTLOUNGE_TEAM_URL,
+      JSON.parse(await readFile(a[a.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team.env.TEAMHOUSE_TEAM_URL,
     ).toContain(w.id);
   });
 });
@@ -186,7 +186,7 @@ describe('G3: delivery to terminals', () => {
     const w = await t.manager.spawn({ projectPath: t.proj });
     await t.manager.dispose();
     t.store.close();
-    const t2 = await setup(join(t.root, 'agentlounge.db'));
+    const t2 = await setup(join(t.root, 'teamhouse.db'));
     // the worker is in the history now (not in the list), so only a message to everyone can be written while it is away
     expect((await t2.call('chat.send', { text: 'while away', mode: 'chat' })).ok).toBe(true);
     await t2.manager.resume(w.id);
@@ -264,20 +264,20 @@ describe('G3: the team MCP server (real script, fake claude)', () => {
     expect((await c.tool('team_post', { text: 'x'.repeat(20_001) })).isError).toBe(true);
     expect((await c.tool('nope')).isError).toBe(true);
     const cfg = JSON.parse(await readFile(pty.args[pty.args.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.team;
-    const bad = mcpClient(process.execPath, [MCP], { ...process.env, ...cfg.env, AGENTLOUNGE_TEAM_TOKEN: 'wrong' });
+    const bad = mcpClient(process.execPath, [MCP], { ...process.env, ...cfg.env, TEAMHOUSE_TEAM_TOKEN: 'wrong' });
     const r = await bad.tool('team_read');
     expect(r.isError).toBe(true);
     // direct HTTP: wrong host header and wrong path are refused
-    const url = new URL(cfg.env.AGENTLOUNGE_TEAM_URL);
+    const url = new URL(cfg.env.TEAMHOUSE_TEAM_URL);
     expect(
       (
         await fetch(`http://127.0.0.1:${url.port}/not-a-uuid/read`, {
           method: 'POST',
-          headers: { 'x-agentlounge-token': cfg.env.AGENTLOUNGE_TEAM_TOKEN },
+          headers: { 'x-teamhouse-token': cfg.env.TEAMHOUSE_TEAM_TOKEN },
         })
       ).status,
     ).toBe(404);
-    expect((await fetch(`${cfg.env.AGENTLOUNGE_TEAM_URL}/read`, { method: 'GET' })).status).toBe(404);
+    expect((await fetch(`${cfg.env.TEAMHOUSE_TEAM_URL}/read`, { method: 'GET' })).status).toBe(404);
     expect(w.id).toBeTruthy();
   });
 });

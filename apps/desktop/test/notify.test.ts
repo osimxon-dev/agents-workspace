@@ -1,4 +1,4 @@
-import type { Locale } from '@agentlounge/shared';
+import type { Locale } from '@teamhouse/shared';
 import { describe, expect, it, vi } from 'vitest';
 import {
   createNotifier,

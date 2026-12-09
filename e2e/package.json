@@ -1,5 +1,5 @@
 {
-  "name": "@agentlounge/e2e",
+  "name": "@teamhouse/e2e",
   "license": "MIT",
   "version": "0.0.0",
   "private": true,
@@ -9,7 +9,7 @@
     "e2e": "playwright test"
   },
   "devDependencies": {
-    "@agentlounge/shared": "workspace:*",
+    "@teamhouse/shared": "workspace:*",
     "@playwright/test": "1.65.2",
     "@types/node": "^22.20.7",
     "electron": "45.5.0",

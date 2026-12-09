@@ -1,5 +1,5 @@
-import type { SubAgent } from '@agentlounge/shared';
-import type { Layout, Scene } from '@agentlounge/world';
+import type { SubAgent } from '@teamhouse/shared';
+import type { Layout, Scene } from '@teamhouse/world';
 import { describe, expect, it, vi } from 'vitest';
 import { SUBAGENTS_SHOWN } from '../src/renderer/agents/subagents';
 import { createSubagentPainter, subagentAt, type SubagentHit } from '../src/renderer/office/subagents';

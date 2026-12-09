@@ -5,7 +5,7 @@
 //  - every worker gets at most `rounds` looks at the negotiation and every unclaimed worker at most `nudges` extra nudges, then it ends
 //    and everybody works (a worker without a topic helps a teammate).
 // One worker alone: the protocol never starts.
-import type { Locale } from '@agentlounge/shared';
+import type { Locale } from '@teamhouse/shared';
 
 export const TOPIC_LIMITS = { rounds: 2, nudges: 2, minLen: 3, maxLen: 200 } as const;
 

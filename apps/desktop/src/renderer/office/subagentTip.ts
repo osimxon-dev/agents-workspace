@@ -1,5 +1,5 @@
 // The small card that shows what a sub-agent is doing: on hover, or pinned by a click until the next click.
-import type { SubAgent } from '@agentlounge/shared';
+import type { SubAgent } from '@teamhouse/shared';
 import { t } from '../i18n';
 import type { SubagentHit } from './subagents';
 

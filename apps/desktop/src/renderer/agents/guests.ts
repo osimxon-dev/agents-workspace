@@ -1,5 +1,5 @@
-// Guests: `claude` sessions started in a terminal. AgentLounge only shows them; nothing here can control one.
-import type { GuestSession } from '@agentlounge/shared';
+// Guests: `claude` sessions started in a terminal. TeamHouse only shows them; nothing here can control one.
+import type { GuestSession } from '@teamhouse/shared';
 import { getLocale, t } from '../i18n';
 import { LOCALE_TAG } from './limits';
 

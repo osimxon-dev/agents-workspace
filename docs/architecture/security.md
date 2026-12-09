@@ -1,6 +1,6 @@
 # Xavfsizlik va maxfiylik arxitekturasi
 
-AgentLounge mahalliy ish stoli ilovasi sifatida hujum yuzasini minimallashtirish va foydalanuvchi roziligisiz hech qanday xavfli amal yoki tashqi tarmoq so'rovini bajarmaslik tamoyillariga tayanadi.
+TeamHouse mahalliy ish stoli ilovasi sifatida hujum yuzasini minimallashtirish va foydalanuvchi roziligisiz hech qanday xavfli amal yoki tashqi tarmoq so'rovini bajarmaslik tamoyillariga tayanadi.
 
 ## 1. Electron izolyatsiyasi (`main/index.ts`, `preload/index.ts`, `main/agents/ipc.ts`)
 
@@ -21,7 +21,7 @@ default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src
 ```
 
 - **Nima uchun `style-src 'self' 'unsafe-inline'`?** `@xterm/xterm` 6 ning DOM renderer'i terminal ranglari, shrift va kursorni inline `style` atributi va dinamik `<style>` teglari orqali qo'llaydi (`docs/reports/terminal-csp.md`). `style-src 'self'` bo'lganda terminal matni oq rangda va buzilgan ko'rinardi.
-- **Himoya darajasi:** `script-src 'self'`, `connect-src 'none'`, `img-src 'self' data:` qattiq qolgani uchun tashqi skript, tarmoq chiqishi yoki CSS `url()` orqali ma'lumot sizib chiqishi bloklanadi. Dev rejimida (`apply: 'serve'`) `agentlounge-dev-csp` faqat `connect-src` ga Vite WebSocket'ini qo'shadi.
+- **Himoya darajasi:** `script-src 'self'`, `connect-src 'none'`, `img-src 'self' data:` qattiq qolgani uchun tashqi skript, tarmoq chiqishi yoki CSS `url()` orqali ma'lumot sizib chiqishi bloklanadi. Dev rejimida (`apply: 'serve'`) `teamhouse-dev-csp` faqat `connect-src` ga Vite WebSocket'ini qo'shadi.
 - `apps/desktop/test/csp.test.ts` boshqa direktivalar tasodifan bo'shatilmasligini tekshiradi.
 
 ## 3. Ruxsat rejimi (`default`) va tokenlar himoyasi
@@ -33,14 +33,14 @@ default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src
 
 ## 4. Tashqi ulanishlar yo'qligi va imlo tekshiruvi
 
-- AgentLounge'ning o'zida telemetriya, statistika, `crashReporter` yuklash manzili yoki `autoUpdater` yo'q.
+- TeamHouse'ning o'zida telemetriya, statistika, `crashReporter` yuklash manzili yoki `autoUpdater` yo'q.
 - **Imlo tekshiruvi o'chirilgan (`main/index.ts`):** Linux va Windows'da Chromium sukut bo'yicha Hunspell lug'atini `redirector.gvt1.com` dan yuklaydi. `webPreferences.spellcheck: false` va `setSpellCheckerEnabled(false)` yetarli bo'lmagani tufayli `setSpellCheckerLanguages([])` ham qo'shilgan — shundan keyingina AppImage tarmoq jurnalida tashqi hostlar soni 0 ga tushgan (`docs/reports/ui-c3-c4-d2.md`).
-- Ishchilar rasmiy `claude` CLI orqali ishlagani uchun foydalanuvchi so'rovlari va ishchi o'qigan fayllar Anthropic serverlariga boradi; AgentLounge esa Claude'ning kirish ma'lumotlarini o'qimaydi va `~/.claude/settings.json` ga tegmaydi.
+- Ishchilar rasmiy `claude` CLI orqali ishlagani uchun foydalanuvchi so'rovlari va ishchi o'qigan fayllar Anthropic serverlariga boradi; TeamHouse esa Claude'ning kirish ma'lumotlarini o'qimaydi va `~/.claude/settings.json` ga tegmaydi.
 
 ## 5. Fayl chegarasi va jurnal niqoblashi
 
 - `ChangeTracker` (`src/main/agents/changes.ts`) faqat ishchi loyiha ildizi ichidagi (`realpath` bilan yechilgan) tahrirlarni kuzatadi va symlinksiz chegarani tekshiradi. Qaytarish (`revert`) faqat `git` repoda ishlaydi va foydalanuvchining keyingi tahririni `after_hash` orqali saqlaydi (`force` bo'lmasa tegmaydi).
-- `log.ts` dagi `redact()` foydalanuvchi uy papkasini `~` ga, API kalitlar (`sk-...`), `Bearer`/`Basic` tokenlar, `x-agentlounge-token`, uzun hex/base64 satrlar va elektron pochta manzillarini niqoblaydi (`[key]`, `[token]`, `[email]`).
+- `log.ts` dagi `redact()` foydalanuvchi uy papkasini `~` ga, API kalitlar (`sk-...`), `Bearer`/`Basic` tokenlar, `x-teamhouse-token`, uzun hex/base64 satrlar va elektron pochta manzillarini niqoblaydi (`[key]`, `[token]`, `[email]`).
 - CI'da `.github/workflows/gitleaks.yml` sirli kalitlar sizib chiqishini skanerlaydi.
 
 ## Bildirishnomalar (`apps/desktop/src/main/notify.ts`)
@@ -58,12 +58,12 @@ Renderer uchun `setPermissionRequestHandler` bildirishnoma ruxsatini rad etishda
 
 ## Tashqi (terminal) sessiyalar (`apps/desktop/src/main/external/`)
 
-Terminalda ochilgan `claude` sessiyalari ofisda "tashqi" mehmon bo'lib ko'rinadi. Bu faqat ko'rsatish: AgentLounge ularni boshqarmaydi.
+Terminalda ochilgan `claude` sessiyalari ofisda "tashqi" mehmon bo'lib ko'rinadi. Bu faqat ko'rsatish: TeamHouse ularni boshqarmaydi.
 
 - **Faqat o'qish.** `~/.claude/projects` (yoki `$CLAUDE_CONFIG_DIR/projects`) ichidagi `<uuid>.jsonl` fayllarining nomi va `mtime` vaqti o'qiladi. U yerga hech narsa yozilmaydi va hech narsa o'chirilmaydi.
 - **Mazmundan faqat `cwd`.** Har transkriptdan faqat yuqori darajadagi `cwd` maydoni olinadi. Uning uchun fayl boshidan, topilmasa oxiridan 64 KB gacha o'qiladi. Xabar matni, asbob natijasi va `summary`/sarlavha saqlanmaydi, hech qayerga uzatilmaydi (sarlavhani Claude suhbatdan yasaydi).
 - **Renderer faqat metadata oladi.** `guests.updated` hodisasida har mehmon uchun faqat `{ id, name, projectPath, lastActiveAt }` keladi. `guestSession` sxemasi `z.strictObject`: ortiqcha maydon qo'shilsa kontrakt testi yiqiladi.
 - **Tashqariga chiqmaydi.** Mehmonlar `AgentManager.list()`, `agents.snapshot`, jamoa chati va `team-mcp` ro'yxatiga kirmaydi. Shuning uchun ularning nomi va yo'li hech bir ishchi orqali Claude'ga (va Anthropic serverlariga) bormaydi. Bildirishnoma, jurnal yozuvi va tarmoq so'rovi ham yo'q.
 - **Boshqaruv yo'q.** Mehmon bosilganda faqat ma'lumot oynasi ochiladi: terminal, "To'xtatish", ruxsat yoki chat yo'q. Main'da mehmon id'si bilan ishlaydigan IPC buyruq ham yo'q.
-- **Dublikat yo'q.** AgentLounge o'zi ishga tushirgan sessiyalar `AgentManager.owns()` bilan chiqarib tashlanadi, ularning fayli ochilmaydi ham. Bunga jonli, bazada saqlangan va tugagan sessiyalar kiradi. Ishchi `/clear` qilganda hook xabar qilgan yangi `session_id` ham kiradi.
+- **Dublikat yo'q.** TeamHouse o'zi ishga tushirgan sessiyalar `AgentManager.owns()` bilan chiqarib tashlanadi, ularning fayli ochilmaydi ham. Bunga jonli, bazada saqlangan va tugagan sessiyalar kiradi. Ishchi `/clear` qilganda hook xabar qilgan yangi `session_id` ham kiradi.
 - **Yangilanish.** Skan har 10 soniyada bir marta ishlaydi. Ildiz papka o'zgarsa (rekursiv bo'lmagan `fs.watch`), 1 soniyadan keyin bitta qo'shimcha skan bo'ladi. Ikki skan bir vaqtda ishlamaydi. Hodisa faqat ro'yxat o'zgarganda yuboriladi.

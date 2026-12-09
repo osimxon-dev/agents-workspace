@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentStatus, type AgentSession } from '@agentlounge/shared';
+import { agentStatus, type AgentSession } from '@teamhouse/shared';
 import { drawDesk } from '../src/desk.js';
 import { LOOKS } from '../src/people.js';
 import type { Character } from '../src/sprites.js';

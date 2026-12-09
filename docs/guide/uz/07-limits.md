@@ -9,7 +9,7 @@ Claude Code har bir ishchi sessiyasining `statusLine` chiqishi orqali obuna limi
 - **Qolgan limit: 5 soat 77% (yangilanish 01:36) · hafta 62% (yangilanish 9-dek)**
 - Agar qayta tiklanish vaqti 24 soat ichida bo'lsa — mahalliy soat (`01:36`), undan uzoq bo'lsa — sana (`9-dek`) ko'rsatiladi.
 - Agar Claude faqat bitta oynani bersa, faqat o'sha oyna chiqadi.
-- Agar Claude hali limit haqida xabar bermagan bo'lsa (masalan, birinchi javobdan oldin yoki API kalit bilan ishlayotganda), **«Limit: nomaʼlum»** deb yoziladi. AgentLounge hech qachon taxminiy raqam o'ylab topmaydi.
+- Agar Claude hali limit haqida xabar bermagan bo'lsa (masalan, birinchi javobdan oldin yoki API kalit bilan ishlayotganda), **«Limit: nomaʼlum»** deb yoziladi. TeamHouse hech qachon taxminiy raqam o'ylab topmaydi.
 
 ## Qaydlar va cheklovlar
 

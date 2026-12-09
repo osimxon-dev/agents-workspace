@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentSession } from '@agentlounge/shared';
+import type { AgentSession } from '@teamhouse/shared';
 import { GUEST_ALPHA, OfficeRenderer, hitTest, layoutFor } from '../src/draw.js';
 import { PAL } from '../src/palette.js';
 import { computeLayout } from '../src/layout.js';

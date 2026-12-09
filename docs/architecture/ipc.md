@@ -2,8 +2,8 @@
 
 Main va renderer orasidagi barcha aloqa Electron IPC orqali o'tadi. Barcha buyruqlar va hodisalar `packages/shared/src/agents.ts` faylida `zod` sxemalari bilan tavsiflangan.
 
-- **Renderer → Main (`invoke`):** `agentlounge:<command>` kanallari (`AgentCommand`).
-- **Main → Renderer (`onEvent`):** yagona `agentlounge:agent-event` (`AGENT_EVENT_CHANNEL`) kanali (`AgentEvent`).
+- **Renderer → Main (`invoke`):** `teamhouse:<command>` kanallari (`AgentCommand`).
+- **Main → Renderer (`onEvent`):** yagona `teamhouse:agent-event` (`AGENT_EVENT_CHANNEL`) kanali (`AgentEvent`).
 
 ## Tekshirish va xavfsizlik qoidalari
 
@@ -13,7 +13,7 @@ Main va renderer orasidagi barcha aloqa Electron IPC orqali o'tadi. Barcha buyru
 2. Kiruvchi ma'lumotni `agentCommands[name].input.safeParse(raw)` bilan tekshiradi (noto'g'ri kirish → `validation`).
 3. Natijani har doim `{ ok: true, data }` yoki `{ ok: false, error: { code, message, reason?, detail? } }` shaklida qaytaradi — xatolar tashlanmaydi (`AgentResult<T>`).
 
-Renderer bundle'ida `zod` kutubxonasi bo'lmasligi uchun renderer `@agentlounge/shared` dan faqat TypeScript turlarini import qiladi (`docs/reports/ui-c3-c4-d2.md`).
+Renderer bundle'ida `zod` kutubxonasi bo'lmasligi uchun renderer `@teamhouse/shared` dan faqat TypeScript turlarini import qiladi (`docs/reports/ui-c3-c4-d2.md`).
 
 ## Renderer → Main buyruqlari (`agentCommands`)
 
@@ -39,7 +39,7 @@ Renderer bundle'ida `zod` kutubxonasi bo'lmasligi uchun renderer `@agentlounge/s
 | `projects.pick`     | `{}`                                             | `string \| null`                              | Tizim papka tanlash oynasini ochish (`realpath` yoki bekor bo'lsa `null`)                   |
 | `settings.get`      | `{}`                                             | `{ locale, skipPermissions, permissionMode }` | Saqlangan sozlamalarni olish                                                                |
 | `settings.set`      | `{ locale?, skipPermissions?, permissionMode? }` | `{}`                                          | Sozlamani yangilash (`skipPermissions: true` va xavfsiz bo'lmagan rejimlar rad etiladi)     |
-| `logs.open`         | `{}`                                             | `{}`                                          | `<userData>/logs/agentlounge.log` faylini fayl menejerida ochish                            |
+| `logs.open`         | `{}`                                             | `{}`                                          | `<userData>/logs/teamhouse.log` faylini fayl menejerida ochish                              |
 
 ## Main → Renderer hodisalari (`AgentEvent`)
 

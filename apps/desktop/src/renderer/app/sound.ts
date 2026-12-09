@@ -1,5 +1,5 @@
 // Short synthesized audio cues for important events using Web Audio API (no external audio files).
-import type { AgentEvent } from '@agentlounge/shared';
+import type { AgentEvent } from '@teamhouse/shared';
 
 /** `test` is the one played when the user switches sound on: it ignores the cooldown. */
 export type SoundKind = 'permission' | 'plan' | 'failed' | 'test';

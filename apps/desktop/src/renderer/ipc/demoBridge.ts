@@ -1,5 +1,5 @@
 // Demo bridge: plays the fixtures when the page runs without Electron (browser, screenshots, tests).
-import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession, HistoryEntry, LimitWindow, PlanInfo } from '@agentlounge/shared';
+import type { AgentCommand, AgentCommandInput, AgentCommandOutput, AgentEvent, AgentResult, AgentSession, HistoryEntry, LimitWindow, PlanInfo } from '@teamhouse/shared';
 import { demoGuests, DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO_PERMISSIONS, DEMO_PLAN, DEMO_SCRIPT, DEMO_TASKS, DEMO_TERMINAL } from '../fixtures/demo';
 import type { ChatMsg } from '../chat/chatModel';
 import type { Bridge } from './bridge';
@@ -25,7 +25,7 @@ export function createDemoBridge(): Bridge {
   // Workers of an "earlier run" (history panel screenshots and tests).
   let history: HistoryEntry[] = empty ? [] : [
     { id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e90', name: 'Nodira', role: 'backend', projectPath: '/home/demo/site', spriteKey: 'worker-4', isCoordinator: false, startedAt: '2026-12-08T09:00:00.000Z', endedAt: '2026-12-08T11:20:00.000Z' },
-    { id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e91', name: 'Timur', role: 'tester', projectPath: '/home/demo/agentlounge-project', spriteKey: 'worker-5', isCoordinator: false, startedAt: '2026-12-07T14:00:00.000Z' },
+    { id: '3f6c1a52-8d0e-4b7a-9c11-0a1b2c3d4e91', name: 'Timur', role: 'tester', projectPath: '/home/demo/teamhouse-project', spriteKey: 'worker-5', isCoordinator: false, startedAt: '2026-12-07T14:00:00.000Z' },
   ];
 
   let step = 0;
@@ -151,10 +151,10 @@ export function createDemoBridge(): Bridge {
         const fail = { noclaude: ['claude_installed', 'claude_logged_in'], nologin: ['claude_logged_in'], nopty: ['node_pty'] }[params.get('doctor') ?? ''] ?? [];
         return out({ checks: DEMO_DOCTOR.map((c) => (fail.includes(c.id) ? { ...c, ok: false, detail: 'demo: failed' } : { ...c })) });
       }
-      case 'projects.list': return out([{ path: '/home/demo/agentlounge-project', name: 'agentlounge-project' }, { path: '/home/demo/site', name: 'site' }]);
+      case 'projects.list': return out([{ path: '/home/demo/teamhouse-project', name: 'teamhouse-project' }, { path: '/home/demo/site', name: 'site' }]);
       case 'projects.add': return out({});
       // ?pick=cancel plays a cancelled folder dialog (the field must not change).
-      case 'projects.pick': return out(params.get('pick') === 'cancel' ? null : '/home/demo/agentlounge-project');
+      case 'projects.pick': return out(params.get('pick') === 'cancel' ? null : '/home/demo/teamhouse-project');
       case 'logs.open': return out({});
       case 'settings.get': return out({ locale: 'uz' as const, skipPermissions: false, permissionMode: 'default' as const, notifications: true, sounds: false });
       case 'settings.set': return out({});

@@ -1,5 +1,5 @@
 // Rules for the renderer's folder layout (P3, docs/reports/ui-split.md): short files, the CSS parts in their fixed
-// order, and the preload boundary (no Node in the page; values from @agentlounge/shared would pull zod into the bundle).
+// order, and the preload boundary (no Node in the page; values from @teamhouse/shared would pull zod into the bundle).
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -60,7 +60,7 @@ describe('renderer layout', () => {
 
   it('app/main.ts imports the tokens, then every styles/ part once, in the fixed order', () => {
     const imports = [...read(join(renderer, 'app/main.ts')).matchAll(/^import '([^']+\.css)';$/gm)].map((m) => m[1]);
-    expect(imports).toEqual(['@agentlounge/tokens/tokens.css', ...STYLE_ORDER.map((n) => `../styles/${n}.css`)]);
+    expect(imports).toEqual(['@teamhouse/tokens/tokens.css', ...STYLE_ORDER.map((n) => `../styles/${n}.css`)]);
     expect(readdirSync(join(renderer, 'styles')).sort()).toEqual(STYLE_ORDER.map((n) => `${n}.css`).sort());
     // No other module imports a styles/ part (that would move it in the bundle).
     for (const f of code) if (!f.endsWith('app/main.ts')) expect(read(f), rel(f)).not.toMatch(/styles\/\w+\.css/);
@@ -75,10 +75,10 @@ describe('renderer layout', () => {
     }
   });
 
-  it('imports from @agentlounge/shared are type-only (a value import would bundle zod)', () => {
+  it('imports from @teamhouse/shared are type-only (a value import would bundle zod)', () => {
     let seen = 0;
     for (const f of code) {
-      for (const m of read(f).matchAll(/^import (.*) from '@agentlounge\/shared';$/gm)) {
+      for (const m of read(f).matchAll(/^import (.*) from '@teamhouse\/shared';$/gm)) {
         seen++;
         expect(m[1], rel(f)).toMatch(/^type /);
       }

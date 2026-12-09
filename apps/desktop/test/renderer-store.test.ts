@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentEvent, AgentSession } from '@agentlounge/shared';
+import type { AgentEvent, AgentSession } from '@teamhouse/shared';
 import { AgentStore } from '../src/renderer/state/store';
 import { DICTS, LOCALES, detectLocale, summaryText } from '../src/renderer/i18n';
 import { DEMO_AGENTS } from '../src/renderer/fixtures/demo';

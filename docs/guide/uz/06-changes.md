@@ -1,6 +1,6 @@
 # 06. O'zgarishlar va qaytarish
 
-AgentLounge ishchilar loyiha fayllariga kiritgan tahrirlarni kuzatib boradi va xato qilingan o'zgarishlarni ortga qaytarish imkonini beradi.
+TeamHouse ishchilar loyiha fayllariga kiritgan tahrirlarni kuzatib boradi va xato qilingan o'zgarishlarni ortga qaytarish imkonini beradi.
 
 ## O'zgarishlarni ko'rish
 
@@ -10,7 +10,7 @@ AgentLounge ishchilar loyiha fayllariga kiritgan tahrirlarni kuzatib boradi va x
 
 ## Muhim cheklovlar
 
-- **Bash orqali tahrirlar ko'rinmaydi:** AgentLounge faqat `Edit`, `Write`, `MultiEdit` va `NotebookEdit` asboblari orqali qilingan o'zgarishlarni kuzatadi. Agar ishchi faylni `Bash` buyrug'i (`sed`, `rm`, `>`) bilan o'zgartirgan bo'lsa, bu ro'yxatga tushmaydi.
+- **Bash orqali tahrirlar ko'rinmaydi:** TeamHouse faqat `Edit`, `Write`, `MultiEdit` va `NotebookEdit` asboblari orqali qilingan o'zgarishlarni kuzatadi. Agar ishchi faylni `Bash` buyrug'i (`sed`, `rm`, `>`) bilan o'zgartirgan bo'lsa, bu ro'yxatga tushmaydi.
 - **Git talabi:** o'zgarishlarni ortga qaytarish uchun loyiha papkasi **`git` ombori** bo'lishi shart. Git bo'lmasa, ro'yxat ko'rinadi, lekin **Qaytarish** tugmalari o'chiriladi.
 - **Fayl hajmi:** 5 MB dan katta asl fayllar nusxalanmaydi, shuning uchun ularni qaytarib bo'lmaydi.
 

@@ -1,6 +1,6 @@
 # 07. Limits
 
-Above the worker list in the left pane, AgentLounge shows the remaining Claude subscription limits.
+Above the worker list in the left pane, TeamHouse shows the remaining Claude subscription limits.
 
 ## What Is Displayed
 
@@ -9,7 +9,7 @@ Claude Code reports subscription rate limits through each worker's `statusLine` 
 - **Limit left: 5 h 77% (resets 01:36) · week 62% (resets 9 Dec)**
 - Reset times within 24 hours are shown as local clock time (`01:36`); later ones show the date (`9 Dec`).
 - If Claude only reports one window, only that window is shown.
-- If Claude has not reported any limit yet (for example, before the first API response or when using an API key), the line displays **Limit: unknown**. AgentLounge never guesses or fabricates numbers.
+- If Claude has not reported any limit yet (for example, before the first API response or when using an API key), the line displays **Limit: unknown**. TeamHouse never guesses or fabricates numbers.
 
 ## Notes & Limitations
 

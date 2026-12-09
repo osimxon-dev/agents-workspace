@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// AgentLounge "team" MCP server (stdio, no dependencies). Claude starts it from --mcp-config.
-// It only forwards two tools to the AgentLounge app over 127.0.0.1 with a secret token:
+// TeamHouse "team" MCP server (stdio, no dependencies). Claude starts it from --mcp-config.
+// It only forwards two tools to the TeamHouse app over 127.0.0.1 with a secret token:
 //   team_read  - unread (or recent) team chat messages, wrapped as data
 //   team_post  - write a message to the team chat
 //   team_task_create (coordinator only), team_task_claim, team_task_done - the shared task board
 //   team_claim_topic - the work split: one part of a general task per worker, decided by the server
-// Env: AGENTLOUNGE_TEAM_URL (http://127.0.0.1:<port>/<session id>), AGENTLOUNGE_TEAM_TOKEN (this session's own), AGENTLOUNGE_TEAM_ROLE.
+// Env: TEAMHOUSE_TEAM_URL (http://127.0.0.1:<port>/<session id>), TEAMHOUSE_TEAM_TOKEN (this session's own), TEAMHOUSE_TEAM_ROLE.
 'use strict';
 const readline = require('node:readline');
 
-const URL_BASE = process.env.AGENTLOUNGE_TEAM_URL || process.env.OLAM_TEAM_URL || '';
-const TOKEN = process.env.AGENTLOUNGE_TEAM_TOKEN || process.env.OLAM_TEAM_TOKEN || '';
-const COORDINATOR = (process.env.AGENTLOUNGE_TEAM_ROLE || process.env.OLAM_TEAM_ROLE) === 'coordinator';
+const URL_BASE = process.env.TEAMHOUSE_TEAM_URL || process.env.OLAM_TEAM_URL || '';
+const TOKEN = process.env.TEAMHOUSE_TEAM_TOKEN || process.env.OLAM_TEAM_TOKEN || '';
+const COORDINATOR = (process.env.TEAMHOUSE_TEAM_ROLE || process.env.OLAM_TEAM_ROLE) === 'coordinator';
 
 const TOOLS = [
   {
@@ -126,10 +126,10 @@ const ACTION = {
 const send = (m) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...m })}\n`);
 
 async function call(action, body) {
-  if (!URL_BASE || !TOKEN) throw new Error('AgentLounge team server is not configured');
+  if (!URL_BASE || !TOKEN) throw new Error('TeamHouse team server is not configured');
   const res = await fetch(`${URL_BASE}/${action}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-agentlounge-token': TOKEN },
+    headers: { 'content-type': 'application/json', 'x-teamhouse-token': TOKEN },
     body: JSON.stringify(body),
   });
   const out = await res.json().catch(() => ({}));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentStatus } from '@agentlounge/shared';
+import { agentStatus } from '@teamhouse/shared';
 import { BREAK_AFTER_MS, Breaks, WALK_SPEED, seeded, type Seat } from '../src/breaks.js';
 import { placeFor } from '../src/behavior.js';
 import { computeLayout, routeLength, routeToSpot } from '../src/layout.js';

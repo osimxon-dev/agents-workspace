@@ -1,6 +1,6 @@
 # Agentlar bilan ishlash tartibi
 
-AgentLounge repozitoriysida bir nechta kod agenti parallel ishlashi uchun qat'iy worktree, branch va egalik qoidalari amal qiladi. Asosiy va majburiy qoidalar ildizdagi [AGENTS.md](../../AGENTS.md) faylida yozilgan — ish boshlashdan oldin avval o'sha faylni o'qing.
+TeamHouse repozitoriysida bir nechta kod agenti parallel ishlashi uchun qat'iy worktree, branch va egalik qoidalari amal qiladi. Asosiy va majburiy qoidalar ildizdagi [AGENTS.md](../../AGENTS.md) faylida yozilgan — ish boshlashdan oldin avval o'sha faylni o'qing.
 
 ## Bitta agent = bitta papka = bitta branch = bitta PR
 

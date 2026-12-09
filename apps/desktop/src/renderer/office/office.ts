@@ -1,6 +1,6 @@
 // Mounts the shared office on one canvas that always fills its container.
-import { OfficeRenderer, Scene, layoutFor, type AssetPack, type BoardTask, type Layout } from '@agentlounge/world';
-import type { AgentSession, GuestSession, SubAgent } from '@agentlounge/shared';
+import { OfficeRenderer, Scene, layoutFor, type AssetPack, type BoardTask, type Layout } from '@teamhouse/world';
+import type { AgentSession, GuestSession, SubAgent } from '@teamhouse/shared';
 import { loadAssets } from './assets';
 import { createSubagentPainter, type SubagentHit } from './subagents';
 import { createAgentCard } from './agentCard';
@@ -16,11 +16,11 @@ export interface PerfLog {
 }
 declare global {
   interface Window {
-    __agentloungePerf?: PerfLog;
+    __teamhousePerf?: PerfLog;
   }
 }
 
-/** A guest as the scene sees it: seated and resting. No hook reaches AgentLounge from a terminal session, so no status is invented. */
+/** A guest as the scene sees it: seated and resting. No hook reaches TeamHouse from a terminal session, so no status is invented. */
 export function guestAsSeat(g: GuestSession): AgentSession {
   return {
     id: g.id,
@@ -84,7 +84,7 @@ export function mountOffice(
   let assets: AssetPack | null = null;
   const perf = location.search.includes('perf');
   const log: PerfLog = { frames: [], latency: [], assets: 'pending' };
-  if (perf) window.__agentloungePerf = log;
+  if (perf) window.__teamhousePerf = log;
   // status changes waiting for the first frame that draws them
   const pending = new Map<string, { status: string; t: number; seatedAtChange: boolean }>();
   const lastStatus = new Map<string, string>();

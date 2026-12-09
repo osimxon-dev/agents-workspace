@@ -4,7 +4,7 @@ import { mkdtemp, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { agentCommands, agentErrorReason, type AgentErrorInfo } from '@agentlounge/shared';
+import { agentCommands, agentErrorReason, type AgentErrorInfo } from '@teamhouse/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { registerAgentIpc, type IpcOptions } from '../src/main/agents/ipc.js';
 import { AgentManager } from '../src/main/agents/manager.js';
@@ -28,10 +28,10 @@ afterEach(async () => {
 async function setup(
   opts: { store?: boolean; dbFile?: string; maxWorkers?: number; ipc?: Partial<IpcOptions>; transcript?: boolean } = {},
 ) {
-  const root = await mkdtemp(join(tmpdir(), 'agentlounge-qf-'));
+  const root = await mkdtemp(join(tmpdir(), 'teamhouse-qf-'));
   const proj = join(root, 'proj');
   await mkdir(proj);
-  const store = opts.store === false ? undefined : new SqliteStore(opts.dbFile ?? join(root, 'agentlounge.db'));
+  const store = opts.store === false ? undefined : new SqliteStore(opts.dbFile ?? join(root, 'teamhouse.db'));
   const sp = fakeSpawner();
   const manager = new AgentManager({
     dataDir: join(root, 'sessions'),
@@ -53,7 +53,7 @@ async function setup(
     manager,
     { ...(store ? { store } : {}), ...opts.ipc },
   );
-  const call = (c: string, i: unknown = {}): Promise<Res> => handlers.get(`agentlounge:${c}`)!(own, i);
+  const call = (c: string, i: unknown = {}): Promise<Res> => handlers.get(`teamhouse:${c}`)!(own, i);
   cleanups.push(async () => {
     await manager.dispose();
     store?.close();
@@ -107,8 +107,8 @@ describe('T1: workers start in the `default` permission mode', () => {
     expect(() => s.store!.setSettings({ permissionMode: 'bypassPermissions' as never })).toThrow();
   });
   it('a looser mode written into the database by hand falls back to `default`', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'agentlounge-qf-db-'));
-    const file = join(root, 'agentlounge.db');
+    const root = await mkdtemp(join(tmpdir(), 'teamhouse-qf-db-'));
+    const file = join(root, 'teamhouse.db');
     new SqliteStore(file).close(); // creates the tables
     const raw = new DatabaseSync(file);
     raw.prepare("INSERT INTO settings (key, value) VALUES ('permissionMode', 'bypassPermissions')").run();
@@ -151,7 +151,7 @@ describe('T2: "Choose folder" in the add dialog', () => {
     );
     expect(seen).toEqual(['projects.pick', {}]);
     expect(agentCommands['projects.pick'].input.safeParse(seen[1]).success).toBe(true);
-    expect(await getBridge().invoke('projects.pick', {})).toEqual({ ok: true, data: '/home/demo/agentlounge-project' });
+    expect(await getBridge().invoke('projects.pick', {})).toEqual({ ok: true, data: '/home/demo/teamhouse-project' });
   });
   it('the button is labelled in every language, and the folder error names it', () => {
     for (const l of LOCALES) {
@@ -224,7 +224,7 @@ describe('T3: errors say what happened and what to do, in the user language', ()
     );
   });
   it('a claude that cannot start says so with the system error', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'agentlounge-qf-bad-'));
+    const root = await mkdtemp(join(tmpdir(), 'teamhouse-qf-bad-'));
     const bad = new AgentManager({
       dataDir: join(root, 's'),
       spawnPty: () => {

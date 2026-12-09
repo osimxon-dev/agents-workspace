@@ -1,4 +1,4 @@
-// Guest view: what AgentLounge knows about a terminal session. Information only: no buttons, no terminal, no chat.
+// Guest view: what TeamHouse knows about a terminal session. Information only: no buttons, no terminal, no chat.
 import { t } from '../i18n';
 import { el } from '../utils/dom';
 import { agoText, clockText } from '../agents/guests';

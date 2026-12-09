@@ -1,6 +1,6 @@
 # Komponentlar
 
-Rang, oraliq, radius, harakat faqat `@agentlounge/tokens` dan. Komponentda xom hex yozilmaydi.
+Rang, oraliq, radius, harakat faqat `@teamhouse/tokens` dan. Komponentda xom hex yozilmaydi.
 
 ## Umumiy qoidalar
 

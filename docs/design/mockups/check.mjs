@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 const shots = process.argv[2];
 if (shots) mkdirSync(shots, { recursive: true });
-const profile = mkdtempSync(join(tmpdir(), 'agentlounge-chrome-'));
+const profile = mkdtempSync(join(tmpdir(), 'teamhouse-chrome-'));
 const chrome = spawn(process.env.CHROME ?? 'google-chrome', [
   '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
   '--allow-file-access-from-files', '--no-first-run', 'about:blank',

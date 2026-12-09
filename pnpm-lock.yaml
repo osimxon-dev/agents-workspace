@@ -221,7 +221,7 @@ importers:
 
   apps/desktop:
     dependencies:
-      '@agentlounge/world':
+      '@teamhouse/world':
         specifier: workspace:*
         version: link:../../packages/world
       '@xterm/addon-fit':
@@ -234,13 +234,13 @@ importers:
         specifier: 1.1.0
         version: 1.1.0
     devDependencies:
-      '@agentlounge/shared':
+      '@teamhouse/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@agentlounge/tokens':
+      '@teamhouse/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
-      '@agentlounge/worker':
+      '@teamhouse/worker':
         specifier: workspace:*
         version: link:../worker
       '@types/node':
@@ -295,7 +295,7 @@ importers:
 
   e2e:
     devDependencies:
-      '@agentlounge/shared':
+      '@teamhouse/shared':
         specifier: workspace:*
         version: link:../packages/shared
       '@playwright/test':
@@ -344,7 +344,7 @@ importers:
 
   packages/world:
     dependencies:
-      '@agentlounge/shared':
+      '@teamhouse/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:

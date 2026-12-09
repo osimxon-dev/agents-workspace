@@ -1,7 +1,7 @@
 // Small pure modules at their edges: the worker environment, desktop notifications (cooldown, locale) and the sub-agent
 // tracker's caps. No I/O.
 import { describe, expect, it } from 'vitest';
-import { SUBAGENT_DESCRIPTION_MAX } from '@agentlounge/shared';
+import { SUBAGENT_DESCRIPTION_MAX } from '@teamhouse/shared';
 import { cleanEnv } from '../src/main/agents/env.js';
 import {
   MAX_SUBAGENTS_PER_WORKER,

@@ -1,6 +1,6 @@
-# AgentLounge hujjatlari mundarijasi
+# TeamHouse hujjatlari mundarijasi
 
-AgentLounge — Electron'da piksel ofis ko'rinishida bir nechta haqiqiy `claude` CLI ishchisini boshqaruvchi ish stoli ilovasi. Ushbu sahifa `docs/` papkasidagi barcha bo'limlar uchun umumiy yo'riqnoma vazifasini bajaradi.
+TeamHouse — Electron'da piksel ofis ko'rinishida bir nechta haqiqiy `claude` CLI ishchisini boshqaruvchi ish stoli ilovasi. Ushbu sahifa `docs/` papkasidagi barcha bo'limlar uchun umumiy yo'riqnoma vazifasini bajaradi.
 
 ## Foydalanuvchilar uchun
 
@@ -15,7 +15,7 @@ AgentLounge — Electron'da piksel ofis ko'rinishida bir nechta haqiqiy `claude`
 - **[Arxitektura (`architecture/`)](architecture/README.md)** — jarayonlar (`processes.md`), IPC shartnomasi (`ipc.md`), hook'lar (`hooks.md`), MCP jamoa chati (`team-chat.md`), `node:sqlite` saqlash (`storage.md`), xavfsizlik/CSP (`security.md`) va qadoqlash (`packaging.md`).
 - **[Arxitektura qarorlari — ADR (`adr/`)](adr/README.md)** — asosiy qarorlar jurnali (`0001`–`0011`).
 - **[Umumiy shartnoma (`CONTRACT.md`)](CONTRACT.md)** — dastlabki umumiy shartnoma (hozirgi bosqich ustunliklari `roadmap/00-yagona-reja.md` va `STATUS.md` da).
-- **[Shartnoma so'rovlari (`contract-requests/`)](contract-requests/)** — agentlar o'rtasida `@agentlounge/shared` o'zgarishlari uchun so'rovlar.
+- **[Shartnoma so'rovlari (`contract-requests/`)](contract-requests/)** — agentlar o'rtasida `@teamhouse/shared` o'zgarishlari uchun so'rovlar.
 
 ## Ishlab chiqish va jarayon
 

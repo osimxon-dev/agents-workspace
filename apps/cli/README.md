@@ -1,13 +1,13 @@
-# agentlounge
+# teamhouse
 
-Terminal control for the [AgentLounge](https://github.com/osimxon-dev/agents-workspace) desktop app. This package is only the control tool: install and start the app first.
+Terminal control for the [TeamHouse](https://github.com/osimxon-dev/agents-workspace) desktop app. This package is only the control tool: install and start the app first.
 
 ```
-npx agentlounge list
-npx agentlounge add ~/projects/api --name Dilnoza
-npx agentlounge send Dilnoza "run the tests"
-npx agentlounge status
-npx agentlounge open
+npx teamhouse list
+npx teamhouse add ~/projects/api --name Dilnoza
+npx teamhouse send Dilnoza "run the tests"
+npx teamhouse status
+npx teamhouse open
 ```
 
 Needs Node 22.18 or newer. No dependencies, no telemetry. Permission requests can only be answered in the app.

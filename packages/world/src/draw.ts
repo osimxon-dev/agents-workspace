@@ -26,7 +26,7 @@ export interface DrawOptions {
   assets?: AssetPack | null;
   /** Darkness and light pools. On by default. */
   atmosphere?: boolean;
-  /** Ids of guests: terminal sessions AgentLounge only shows. Drawn see-through, with an "external" mark. */
+  /** Ids of guests: terminal sessions TeamHouse only shows. Drawn see-through, with an "external" mark. */
   guests?: ReadonlySet<string>;
   /** The word under a guest's name ("external" in the user's language). */
   guestLabel?: string;

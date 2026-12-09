@@ -2,9 +2,9 @@
 // -> done. Nothing can be claimed before approval. Who gets which task is decided by apps/worker `allocate`, plans are
 // checked by apps/worker `planProblem`, not by a model.
 import { randomUUID } from 'node:crypto';
-import type { AgentTask, PlanInfo } from '@agentlounge/shared';
-import { allocate, type Bid } from '@agentlounge/worker/orchestrator/allocate';
-import { planProblem } from '@agentlounge/worker/orchestrator/plan';
+import type { AgentTask, PlanInfo } from '@teamhouse/shared';
+import { allocate, type Bid } from '@teamhouse/worker/orchestrator/allocate';
+import { planProblem } from '@teamhouse/worker/orchestrator/plan';
 import type { SqliteStore, StoredPlan, StoredTask } from '../store.js';
 import { LIMITS, type TeamGuard } from './teamLimits.js';
 
@@ -21,7 +21,7 @@ export interface BoardDeps {
   nudge(ids: string[]): void;
   /** Is there a running process for this worker (a saved but exited worker cannot take a task)? */
   isLive(id: string): boolean;
-  /** A short line from AgentLounge itself to the user's chat (a worker ended, a task failed). Never sent to agents as a nudge. */
+  /** A short line from TeamHouse itself to the user's chat (a worker ended, a task failed). Never sent to agents as a nudge. */
   say(text: string, i18n?: { key: string; params?: Record<string, string | number> }): void;
   now(): string;
 }
@@ -274,7 +274,7 @@ export class TaskBoard {
           ...t,
           status: 'failed',
           attempts,
-          result: `AgentLounge: the task failed because ${why} (worker "${name}" ended while ${wasRunning ? 'running it' : 'it was waiting'}).`,
+          result: `TeamHouse: the task failed because ${why} (worker "${name}" ended while ${wasRunning ? 'running it' : 'it was waiting'}).`,
         });
         this.deps.say(
           `Task "${t.key}" failed: worker ${name} ended and ${secondTry ? 'this was already its second try' : 'no other worker is running'}.`,

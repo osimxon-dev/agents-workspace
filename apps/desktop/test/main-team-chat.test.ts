@@ -227,7 +227,7 @@ describe('fixed texts', () => {
   it('nudge lines never carry chat text and say singular/plural right', () => {
     expect(nudgeLine(1)).toContain('New team chat message.');
     expect(nudgeLine(3)).toContain('3 new team chat messages.');
-    expect(teamUpdateLine.startsWith('[AgentLounge] Team update')).toBe(true);
+    expect(teamUpdateLine.startsWith('[TeamHouse] Team update')).toBe(true);
   });
 
   it('only the five team tools are pre-allowed, no wildcard', () => {

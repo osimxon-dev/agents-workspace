@@ -1,4 +1,4 @@
-import type { AgentEvent } from '@agentlounge/shared';
+import type { AgentEvent } from '@teamhouse/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTimelineView } from '../src/renderer/panels/timeline';
 import type { PanelContext } from '../src/renderer/panels/context';

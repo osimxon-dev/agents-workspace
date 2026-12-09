@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentSession, AgentStatus } from '@agentlounge/shared';
+import type { AgentSession, AgentStatus } from '@teamhouse/shared';
 import { ENTER_MS, LEAVE_MS, Scene } from '../src/scene.js';
 
 const agent = (n: number, status: AgentStatus = 'idle'): AgentSession => ({

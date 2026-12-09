@@ -13,7 +13,7 @@ async function seedStorage(page: Page, keys: Record<string, string>): Promise<vo
   }, keys);
 }
 
-test('olam.* settings in browser storage are copied to agentlounge.* and used on the next start', async ({
+test('olam.* settings in browser storage are copied to teamhouse.* and used on the next start', async ({
   launch,
   close,
   profile,
@@ -21,16 +21,16 @@ test('olam.* settings in browser storage are copied to agentlounge.* and used on
   const project = join(profile.root, 'old-project');
   mkdirSync(project);
   const first = await launch();
-  // Wait for the welcome dialog to have opened, so nothing writes agentlounge.welcomed after the seed (it is not closed).
+  // Wait for the welcome dialog to have opened, so nothing writes teamhouse.welcomed after the seed (it is not closed).
   await expect(first.page.locator('#welcome')).toHaveAttribute('open', '');
   await seedStorage(first.page, { 'olam.locale': 'en', 'olam.welcomed': '1', 'olam.lastFolder': project });
   await close(first);
 
   const second = await launch();
   const { page } = second;
-  expect(await storageGet(page, 'agentlounge.locale')).toBe('en');
-  expect(await storageGet(page, 'agentlounge.welcomed')).toBe('1');
-  expect(await storageGet(page, 'agentlounge.lastFolder')).toBe(project);
+  expect(await storageGet(page, 'teamhouse.locale')).toBe('en');
+  expect(await storageGet(page, 'teamhouse.welcomed')).toBe('1');
+  expect(await storageGet(page, 'teamhouse.lastFolder')).toBe(project);
   // The old keys stay where they were.
   expect(await storageGet(page, 'olam.locale')).toBe('en');
   expect(await storageGet(page, 'olam.lastFolder')).toBe(project);
@@ -42,18 +42,15 @@ test('olam.* settings in browser storage are copied to agentlounge.* and used on
   await expect(page.locator('#add-folder')).toHaveValue(project);
 });
 
-test('an agentlounge.* value that already exists is not overwritten by the old olam.* one', async ({
-  launch,
-  close,
-}) => {
+test('a teamhouse.* value that already exists is not overwritten by the old olam.* one', async ({ launch, close }) => {
   const first = await launch();
   await expect(first.page.locator('#welcome')).toHaveAttribute('open', '');
-  await seedStorage(first.page, { 'olam.locale': 'en', 'agentlounge.locale': 'ru', 'olam.welcomed': '1' });
+  await seedStorage(first.page, { 'olam.locale': 'en', 'teamhouse.locale': 'ru', 'olam.welcomed': '1' });
   await close(first);
 
   const second = await launch();
-  expect(await storageGet(second.page, 'agentlounge.locale')).toBe('ru');
-  expect(await storageGet(second.page, 'agentlounge.welcomed')).toBe('1');
+  expect(await storageGet(second.page, 'teamhouse.locale')).toBe('ru');
+  expect(await storageGet(second.page, 'teamhouse.welcomed')).toBe('1');
   await expect(second.page.locator('html')).toHaveAttribute('lang', 'ru');
   await expect(second.page.locator('#btn-add')).toHaveText(tr('ru', 'bar.add'));
 });

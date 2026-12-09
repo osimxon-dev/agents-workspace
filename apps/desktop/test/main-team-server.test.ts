@@ -46,7 +46,7 @@ function send(
         path,
         method: o.method ?? 'POST',
         headers: {
-          ...(o.token !== undefined ? { 'x-agentlounge-token': o.token } : {}),
+          ...(o.token !== undefined ? { 'x-teamhouse-token': o.token } : {}),
           ...(o.host ? { host: o.host } : {}),
         },
       },

@@ -9,8 +9,8 @@ import {
   type AssetPack,
   type Layout,
   type Scene,
-} from '@agentlounge/world';
-import type { SubAgent } from '@agentlounge/shared';
+} from '@teamhouse/world';
+import type { SubAgent } from '@teamhouse/shared';
 import { visibleSubagents } from '../agents/subagents';
 
 /** One thing under the pointer: a sub-agent, or the "+N" tag standing for the hidden ones. CSS pixels. */

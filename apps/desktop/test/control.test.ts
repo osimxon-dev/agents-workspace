@@ -2,7 +2,7 @@ import { request } from 'node:http';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentSession } from '@agentlounge/shared';
+import type { AgentSession } from '@teamhouse/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AgentError } from '../src/main/agents/manager.js';
 import {
@@ -66,7 +66,7 @@ async function start(): Promise<void> {
 }
 
 beforeEach(async () => {
-  tmp = await mkdtemp(join(tmpdir(), 'agentlounge-control-test-'));
+  tmp = await mkdtemp(join(tmpdir(), 'teamhouse-control-test-'));
   agents = [session(A), session(B, 'exited')];
   chats = [];
   spawned = [];
