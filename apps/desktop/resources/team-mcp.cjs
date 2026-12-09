@@ -4,6 +4,7 @@
 //   team_read  - unread (or recent) team chat messages, wrapped as data
 //   team_post  - write a message to the team chat
 //   team_task_create (coordinator only), team_task_claim, team_task_done - the shared task board
+//   team_claim_topic - the work split: one part of a general task per worker, decided by the server
 // Env: AGENTLOUNGE_TEAM_URL (http://127.0.0.1:<port>/<session id>), AGENTLOUNGE_TEAM_TOKEN (this session's own), AGENTLOUNGE_TEAM_ROLE.
 'use strict';
 const readline = require('node:readline');
@@ -50,6 +51,17 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: { id: { type: 'string', description: 'Task id or key (optional)' } },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'team_claim_topic',
+    description:
+      'Work split: when the user gave the whole team one general task, take ONE part of it. The server gives each part to one worker only (first come, first served) and posts "I\'ll take ..." to the team chat for you. If it answers that the part is taken, choose another part.',
+    inputSchema: {
+      type: 'object',
+      properties: { topic: { type: 'string', minLength: 3, maxLength: 200, description: 'Short name of your part' } },
+      required: ['topic'],
       additionalProperties: false,
     },
   },
@@ -108,6 +120,7 @@ const ACTION = {
   team_task_create: 'task_create',
   team_task_claim: 'task_claim',
   team_task_done: 'task_done',
+  team_claim_topic: 'topic_claim',
 };
 
 const send = (m) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...m })}\n`);

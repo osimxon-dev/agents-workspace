@@ -48,7 +48,7 @@ describe('G3: how a worker is started', () => {
     const a = t.sp.ptys[0]!.args;
     expect(a.slice(0, 2)).toEqual(['--session-id', w.id]);
     expect(a[a.indexOf('--allowedTools') + 1]).toBe(
-      'mcp__team__team_read,mcp__team__team_post,mcp__team__team_task_create,mcp__team__team_task_claim,mcp__team__team_task_done',
+      'mcp__team__team_read,mcp__team__team_post,mcp__team__team_task_create,mcp__team__team_task_claim,mcp__team__team_task_done,mcp__team__team_claim_topic',
     );
     expect(a.join(' ')).not.toMatch(/dangerously|skip-permissions|bypass|mcp__team__\*/);
     const prompt = a[a.indexOf('--append-system-prompt') + 1]!;
@@ -72,7 +72,7 @@ describe('G3: how a worker is started', () => {
     const a = t2.sp.ptys[0]!.args;
     expect(a.slice(0, 2)).toEqual(['--resume', w.id]);
     expect(a[a.indexOf('--allowedTools') + 1]).toBe(
-      'mcp__team__team_read,mcp__team__team_post,mcp__team__team_task_create,mcp__team__team_task_claim,mcp__team__team_task_done',
+      'mcp__team__team_read,mcp__team__team_post,mcp__team__team_task_create,mcp__team__team_task_claim,mcp__team__team_task_done,mcp__team__team_claim_topic',
     );
     expect(a[a.indexOf('--append-system-prompt') + 1]).toContain('qa');
     expect(
@@ -199,7 +199,7 @@ describe('G3: delivery to terminals', () => {
 });
 
 describe('G3: the team MCP server (real script, fake claude)', () => {
-  it('lists the four worker tools (no plan creation) and answers initialize', async () => {
+  it('lists the worker tools (no plan creation) and answers initialize', async () => {
     const t = await setup();
     await t.manager.spawn({ projectPath: t.proj });
     const c = await t.mcp(t.sp.ptys[0]!);
@@ -210,6 +210,7 @@ describe('G3: the team MCP server (real script, fake claude)', () => {
       'team_read',
       'team_post',
       'team_task_claim',
+      'team_claim_topic',
       'team_task_done',
     ]);
   });

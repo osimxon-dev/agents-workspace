@@ -16,6 +16,7 @@ const api: TeamApi = {
   taskCreate: (id, b) => rec('taskCreate', id, b),
   taskClaim: (id, b) => rec('taskClaim', id, b),
   taskDone: (id, b) => rec('taskDone', id, b),
+  claimTopic: (id, b) => rec('claimTopic', id, b),
 };
 function rec(fn: string, id: string, body: unknown): string {
   calls.push([fn, id, body]);

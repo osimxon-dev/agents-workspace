@@ -267,6 +267,12 @@ export class AgentManager {
           nameOf: (id) => this.list().find((a) => a.id === id)?.name ?? this.opts.store?.getSession(id)?.name ?? id,
           knows: (id) => this.list().some((a) => a.id === id),
           isCoordinator: (id) => this.list().some((a) => a.id === id && a.isCoordinator),
+          liveWorkers: () =>
+            this.list()
+              .filter((a) => this.live.has(a.id))
+              .map((a) => ({ id: a.id, isCoordinator: a.isCoordinator })),
+          locale: () => this.opts.store?.getSettings().locale ?? 'uz',
+          nudge: (ids) => this.notifyTeam(ids),
           notice: (kind, text) => this.notice(kind, text),
           log: (level, area, msg) => this.opts.log?.[level](area, msg),
           saved: (m, from) => {

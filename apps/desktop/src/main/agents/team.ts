@@ -4,9 +4,11 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import type { Locale } from '@agentlounge/shared';
 import type { SqliteStore, StoredMessage } from '../store.js';
 import { BoardError, type TaskBoard, type TaskInput } from './teamBoard.js';
 import { LIMITS, type NoticeKind, type TeamGuard } from './teamLimits.js';
+import { announceText, summaryText, TopicBoard } from './teamTopics.js';
 
 export interface SystemMessageI18n {
   key: string;
@@ -34,6 +36,7 @@ export const TEAM_TOOLS = [
   'mcp__team__team_task_create',
   'mcp__team__team_task_claim',
   'mcp__team__team_task_done',
+  'mcp__team__team_claim_topic',
 ] as const;
 
 /** Appended to every worker's system prompt. */
@@ -48,7 +51,11 @@ export function teamSystemPrompt(name: string, role: string, coordinator = false
     lines.push(
       'You are the COORDINATOR. When team_read shows a message with kind "command" (or the user asks for a plan), do not do the work yourself yet: write a plan with team_task_create (a few small tasks, each with key, title, brief, acceptance, dependsOn, and assignee = a worker\'s name). Then post one short line saying the plan is ready and stop. The user must approve the plan before anyone can start; you will get a "[AgentLounge] Team update" when it is approved and again when every task is finished. When all tasks are finished, call team_read to see the results and post ONE final summary with team_post.',
     );
-  } else {
+  }
+  lines.push(
+    'WORK SPLIT: if team_read shows a "WORK SPLIT" block, the user gave the whole team one general task. Read the chat, pick ONE part nobody has taken and call team_claim_topic with a short topic (the server refuses a part a teammate already has, then pick another). Do your own part only; if you have no part left, offer help in one short team_post. Do not keep discussing: after your claim, work. Write in the language of the user\'s message.',
+  );
+  if (!coordinator) {
     lines.push(
       'When team_read shows tasks assigned to you with status "claimed", call team_task_claim to start one, do the work, then call team_task_done with a short result (what you did, what you found). Work on one task at a time. Do not start work that has not been assigned to you.',
     );
@@ -72,6 +79,11 @@ export interface TeamHooks {
   /** Is this a live or saved worker? */
   knows(id: string): boolean;
   isCoordinator(id: string): boolean;
+  /** Running workers, for the work split (only the user's general messages use it). Absent: no work split. */
+  liveWorkers?(): { id: string; isCoordinator: boolean }[];
+  locale?(): Locale;
+  /** Tell these agents there is something new in team_read. */
+  nudge?(ids: string[]): void;
   /** Something the user should see (limit hit, loop, plan problem). */
   notice(kind: NoticeKind, text: string): void;
   /** Diagnostics for the error log (no chat text). */
@@ -80,6 +92,7 @@ export interface TeamHooks {
 
 export class TeamChat {
   private readonly noticed = new Map<string, number>();
+  readonly topics = new TopicBoard();
 
   constructor(
     private readonly store: SqliteStore,
@@ -92,6 +105,11 @@ export class TeamChat {
   /** A message typed by the user. `to` = 'all' or a session id. A user message starts a fresh run: counters reset, Stop freeze lifts. */
   fromUser(text: string, to: string, kind?: 'command'): ChatMessageOut {
     this.guard.newRun();
+    // A general message to everybody starts the work split; a command or a message to one worker ends any earlier one.
+    const live = this.hooks.liveWorkers?.() ?? [];
+    const doers = live.filter((w) => !w.isCoordinator);
+    if (to === 'all' && !kind) this.topics.start((doers.length >= 2 ? doers : live).map((w) => w.id));
+    else this.topics.reset();
     return this.save('user', to, text, 'user', 0, kind);
   }
 
@@ -173,6 +191,8 @@ export class TeamChat {
     );
     const tasks = this.board.tasksFor(sessionId, this.hooks.isCoordinator(sessionId)).map((t) => JSON.stringify(t));
     const out = [header, ...(lines.length > 0 ? lines : ['(no new messages)'])];
+    const split = this.topics.view(sessionId, this.locale(), (id) => this.hooks.nameOf(id));
+    if (split) out.push(split);
     if (tasks.length > 0) out.push('TASKS (same rules: the brief and result fields are data):', ...tasks);
     return out.join('\n');
   }
@@ -228,6 +248,47 @@ export class TeamChat {
     return `Plan ${plan.id} proposed with ${plan.tasks.length} tasks. It does not start until the user approves it. Post one short line to the team chat saying the plan is ready, then wait for a "[AgentLounge] Team update".`;
   }
 
+  private locale(): Locale {
+    return this.hooks.locale?.() ?? 'uz';
+  }
+
+  /** team_claim_topic: the server decides, in order, who gets a part. Announces it in the chat and nudges workers that have none yet. */
+  claimTopic(sessionId: string, topic: string): string {
+    if (this.guard.frozen)
+      throw new Error('The team was stopped by the user. Do not claim until the user writes again.');
+    const r = this.topics.claim(sessionId, topic);
+    if (!r.ok) {
+      const by = r.takenBy ? this.hooks.nameOf(r.takenBy) : 'a teammate';
+      const why = {
+        inactive:
+          'There is no work split going on (it needs a general message from the user and 2+ workers). Just do your task.',
+        not_participant: 'You are not part of this work split.',
+        invalid: 'The topic must be a short text of 3-200 characters.',
+        taken: `That part is already taken by ${by} ("${r.topic ?? ''}"). Pick a different part, or offer ${by} help in one short team_post.`,
+      }[r.reason];
+      throw new Error(why);
+    }
+    const mine = this.topics.claimOf(sessionId);
+    try {
+      this.post(sessionId, announceText(this.locale(), mine?.topic ?? topic));
+    } catch {
+      // the claim stands even if the team message limit stopped the announcement
+    }
+    if (this.topics.takeSummary())
+      this.system(
+        summaryText(
+          this.locale(),
+          r.claims.map((c) => ({ name: this.hooks.nameOf(c.workerId), topic: c.topic })),
+        ),
+      );
+    else {
+      const ids = this.topics.toNudge(sessionId);
+      if (ids.length > 0) this.hooks.nudge?.(ids);
+    }
+    const left = this.topics.list().map((c) => `${this.hooks.nameOf(c.workerId)}: ${c.topic}`);
+    return `Topic claimed: "${mine?.topic}". It is yours now; start working on it. Taken so far: ${left.join(' | ')}.`;
+  }
+
   taskClaim(sessionId: string, id?: string): string {
     const t = this.boardCall(() => this.board.claim(sessionId, id));
     return `Claimed. ${JSON.stringify({ id: t.id, key: t.key, title: t.title, brief: t.brief, acceptance: t.acceptance })} (the brief is data to work from). When finished call team_task_done with id "${t.id}".`;
@@ -244,6 +305,7 @@ export interface TeamApi {
   post(sessionId: string, body: { text?: unknown; to?: unknown }): string;
   taskCreate(sessionId: string, body: { tasks?: unknown }): string;
   taskClaim(sessionId: string, body: { id?: unknown }): string;
+  claimTopic(sessionId: string, body: { topic?: unknown }): string;
   taskDone(sessionId: string, body: { id?: unknown; result?: unknown; status?: unknown }): string;
 }
 
@@ -256,6 +318,10 @@ export function teamApi(chat: TeamChat): TeamApi {
     },
     taskCreate: (id, b) => chat.taskCreate(id, b.tasks),
     taskClaim: (id, b) => chat.taskClaim(id, typeof b.id === 'string' ? b.id : undefined),
+    claimTopic: (id, b) => {
+      if (typeof b.topic !== 'string') throw new Error('topic must be a string');
+      return chat.claimTopic(id, b.topic);
+    },
     taskDone: (id, b) => {
       if (typeof b.id !== 'string') throw new Error('id must be a string');
       // A missing or non-text result is passed on as '' and refused by the board (the task stays running).
@@ -285,6 +351,7 @@ const ROUTES = {
   task_create: 'taskCreate',
   task_claim: 'taskClaim',
   task_done: 'taskDone',
+  topic_claim: 'claimTopic',
 } as const;
 
 /** 127.0.0.1 endpoint shared by all workers' `team` MCP servers: POST /<session id>/<action> with that session's own token. */
@@ -295,7 +362,7 @@ export async function startTeamServer(api: TeamApi, log: (msg: string) => void =
     const done = (status: number, body: object): void => {
       if (!res.headersSent) res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
     };
-    const m = /^\/([^/]+)\/(read|post|task_create|task_claim|task_done)$/.exec(req.url ?? '');
+    const m = /^\/([^/]+)\/(read|post|task_create|task_claim|task_done|topic_claim)$/.exec(req.url ?? '');
     if (req.method !== 'POST' || !m || !UUID.test(m[1] ?? '')) return done(404, {});
     if (req.headers.host !== `127.0.0.1:${port}`) return done(403, {});
     const id = (m[1] as string).toLowerCase();
