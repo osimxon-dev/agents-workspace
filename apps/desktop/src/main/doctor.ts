@@ -42,8 +42,10 @@ export async function runDoctor(d: DoctorDeps): Promise<DoctorCheck[]> {
   const out: DoctorCheck[] = [];
   const version = await d.exec('claude', ['--version'], 8000);
   const v = version.stdout.trim().split('\n')[0] ?? '';
+  // Exit 0 with no version line is not a working install: both checks below use this one answer, so they never disagree.
+  const installed = version.ok && v !== '';
   out.push(
-    version.ok && v
+    installed
       ? { id: 'claude_installed', ok: true, detail: v }
       : {
           id: 'claude_installed',
@@ -52,7 +54,7 @@ export async function runDoctor(d: DoctorDeps): Promise<DoctorCheck[]> {
         },
   );
 
-  if (!version.ok) {
+  if (!installed) {
     out.push({ id: 'claude_logged_in', ok: false, detail: 'Claude Code is not installed, so it cannot be logged in.' });
   } else {
     const auth = await d.exec('claude', ['auth', 'status'], 10_000);

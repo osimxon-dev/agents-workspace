@@ -118,6 +118,7 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
       skipPermissions?: boolean;
       permissionMode?: WorkerPermissionMode;
       notifications?: boolean;
+      sounds?: boolean;
     }) => {
       // `--dangerously-skip-permissions` is never enabled (project rule), so turning it on is refused instead of silently ignored.
       // Modes without prompts (bypassPermissions, auto, dontAsk) are not in the schema: they fail validation before this runs.
@@ -132,6 +133,7 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
         ...(i.skipPermissions === false ? { skipPermissions: false } : {}),
         ...(i.permissionMode ? { permissionMode: i.permissionMode } : {}),
         ...(i.notifications !== undefined ? { notifications: i.notifications } : {}),
+        ...(i.sounds !== undefined ? { sounds: i.sounds } : {}),
       });
       return {};
     },

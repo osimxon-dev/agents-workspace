@@ -136,12 +136,21 @@ describe('ipc: validation', () => {
     setup({ store });
     const r = await call('settings.set', { sounds: true });
     expect(r.ok).toBe(true);
-    // KNOWN: src/main/agents/ipc.ts:130-135 builds the setSettings patch from locale, skipPermissions, permissionMode and
-    // notifications only; `sounds` passes the schema (packages/shared agents.ts:381) and the renderer sends it
-    // (renderer/app/main.ts:127), but it is dropped, so the reply is ok and nothing is saved.
-    // Expected: store.getSettings().sounds === true. Actual: false.
+    expect(store.getSettings().sounds).toBe(true);
+    expect((await call('settings.set', { sounds: false })).ok).toBe(true);
     expect(store.getSettings().sounds).toBe(false);
     store.close();
+  });
+
+  it('settings.set {sounds:true} survives closing and reopening the store', async () => {
+    const file = join(await mkdtemp(join(tmpdir(), 'agentlounge-sounds-')), 'store.db');
+    const first = new SqliteStore(file);
+    setup({ store: first });
+    expect((await call('settings.set', { sounds: true })).ok).toBe(true);
+    first.close();
+    const reopened = new SqliteStore(file);
+    expect(reopened.getSettings().sounds).toBe(true);
+    reopened.close();
   });
 });
 

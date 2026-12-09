@@ -89,10 +89,12 @@ describe('doctor: claude', () => {
     const d = deps({ ...base, 'claude --version': { ok: true, stdout: '   \n' } });
     const m = byId(await runDoctor(d));
     expect(m.get('claude_installed')!.ok).toBe(false);
-    // KNOWN: src/main/doctor.ts:46 decides "installed" with `version.ok && v`, but src/main/doctor.ts:55 skips the login
-    // check only on `!version.ok`. With exit 0 and an empty first line the doctor says "Claude Code was not found" and,
-    // in the same list, "Logged in". Expected: claude_logged_in.ok === false ("not installed"). Actual: true.
-    expect(m.get('claude_logged_in')!.ok).toBe(true);
+    expect(m.get('claude_logged_in')).toEqual({
+      id: 'claude_logged_in',
+      ok: false,
+      detail: 'Claude Code is not installed, so it cannot be logged in.',
+    });
+    expect(d.calls.some(([f, a]) => f === 'claude' && a[0] === 'auth')).toBe(false);
   });
 });
 
