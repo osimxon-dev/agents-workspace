@@ -1,0 +1,75 @@
+/* Push-to-talk: one button, one accent colour. The level bar is a native <meter>, so no inline styles. */
+.composer-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.voice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.voice-lang {
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+.voice-mic {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  touch-action: none;
+  user-select: none;
+}
+.voice-mic[data-state='listening'] {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+.voice-mic[data-state='no-model'],
+.voice-mic[data-state='unavailable'] {
+  color: var(--color-text-muted, currentColor);
+}
+.voice-mic[data-state='transcribing'],
+.voice-mic[data-state='downloading'] {
+  opacity: 0.6;
+}
+.voice-mic[data-state='error'] {
+  border-color: var(--color-danger);
+}
+.voice-meter {
+  width: 64px;
+  height: 8px;
+  accent-color: var(--color-accent);
+}
+.voice-meter::-webkit-meter-bar {
+  background: var(--color-surface-2);
+  border: 0;
+  border-radius: 4px;
+}
+.voice-meter::-webkit-meter-optimum-value,
+.voice-meter::-webkit-meter-suboptimum-value,
+.voice-meter::-webkit-meter-even-less-good-value {
+  background: var(--color-accent);
+  border-radius: 4px;
+}
+.voice-note {
+  font-size: var(--text-xs);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.voice-note[data-kind='error'] {
+  color: var(--color-danger);
+}
+@media (max-width: 480px) {
+  .voice-note {
+    display: none;
+  }
+  .voice-note[data-kind='error'] {
+    display: block;
+  }
+}

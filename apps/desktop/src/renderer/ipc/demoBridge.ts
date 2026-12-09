@@ -4,6 +4,7 @@ import { demoGuests, DEMO_AGENTS, DEMO_CHANGES, DEMO_DOCTOR, DEMO_MESSAGES, DEMO
 import type { ChatMsg } from '../chat/chatModel';
 import type { Bridge } from './bridge';
 import { demoSubagents } from '../agents/subagents';
+import { demoVoice } from './demoVoice';
 
 export function createDemoBridge(): Bridge {
   const listeners = new Set<(e: AgentEvent) => void>();
@@ -155,11 +156,10 @@ export function createDemoBridge(): Bridge {
       case 'projects.add': return out({});
       // ?pick=cancel plays a cancelled folder dialog (the field must not change).
       case 'projects.pick': return out(params.get('pick') === 'cancel' ? null : '/home/demo/agentlounge-project');
-      case 'logs.open': return out({});
       case 'settings.get': return out({ locale: 'uz' as const, skipPermissions: false, permissionMode: 'default' as const, notifications: true, sounds: false });
-      case 'settings.set': return out({});
+      case 'settings.set': case 'logs.open': return out({});
       default:
-        return { ok: false, error: { code: 'internal', message: `${command} is not available in demo mode` } };
+        return (demoVoice(command, params) as AgentResult<AgentCommandOutput<C>> | undefined) ?? { ok: false, error: { code: 'internal', message: `${command} is not available in demo mode` } };
     }
   }
   return {

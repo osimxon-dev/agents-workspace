@@ -7,3 +7,5 @@ out/
 *.tsbuildinfo
 # Prototype art with unconfirmed licenses (see LICENSES.md)
 packages/assets/prototype/
+# libvosk (fetched by apps/desktop/scripts/fetch-libvosk.mjs, never committed)
+apps/desktop/resources/vosk/

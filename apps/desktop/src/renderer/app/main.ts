@@ -8,6 +8,7 @@ import '../styles/dialogs.css';
 import '../styles/responsive.css';
 import '../styles/panels.css';
 import '../styles/chat.css';
+import '../styles/voice.css';
 import '../styles/welcome.css';
 import '../styles/limit.css';
 import '../styles/polish.css';

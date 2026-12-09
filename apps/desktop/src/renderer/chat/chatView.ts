@@ -13,6 +13,7 @@ import {
   type ChatMsg,
 } from './chatModel';
 import { mountPlanCard } from './planCard';
+import { mountVoice } from './voiceView';
 import { fillEmpty } from '../utils/emptyState';
 
 export interface ChatView {
@@ -42,6 +43,7 @@ export function mountChat(
   const sendBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
   const composerErr = root.querySelector<HTMLElement>('[data-composer-error]')!;
   const planCard = mountPlanCard(root, bridge, announce);
+  const voice = mountVoice(root, bridge, form, textarea, announce);
 
   let messages: ChatMsg[] = [];
   let sending = false;
@@ -128,6 +130,7 @@ export function mountChat(
 
   return {
     async load() {
+      void voice.load(); // the locale is set by now: the voice language follows it until the person picks one
       const r = await bridge.invoke('chat.history', {});
       if (!r.ok) {
         announce(t('chat.error', { msg: errorText(r.error) }));
@@ -149,6 +152,7 @@ export function mountChat(
       applyStaticLabels();
       renderMessages();
       planCard.render();
+      voice.relabel();
     },
   };
 }

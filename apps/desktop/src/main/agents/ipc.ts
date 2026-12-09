@@ -10,6 +10,7 @@ import {
 import { basename } from 'node:path';
 import type { Logger } from '../log.js';
 import type { SqliteStore } from '../store.js';
+import type { VoiceService } from '../voice/service.js';
 import { AgentError, resolveFolder, type AgentManager } from './manager.js';
 
 export interface IpcLike {
@@ -53,6 +54,8 @@ export interface IpcOptions {
   doctor?: () => Promise<{ id: string; ok: boolean; detail: string }[]>;
   /** Shows the error log file in the system file manager (`logs.open`). */
   openLogs?: () => Promise<void> | void;
+  /** Push-to-talk: models, download and recognition (`voice.*`). */
+  voice?: VoiceService;
   log?: Logger;
 }
 
@@ -61,6 +64,10 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
   const needStore = (): SqliteStore => {
     if (!store) throw new AgentError('internal', 'storage is not available');
     return store;
+  };
+  const needVoice = (): VoiceService => {
+    if (!opts.voice) throw new AgentError('internal', 'voice input is not available');
+    return opts.voice;
   };
   const run: { [C in AgentCommand]?: (input: never) => Promise<unknown> | unknown } = {
     'agent.spawn': (i: { projectPath: string }) => manager.spawn(i),
@@ -124,6 +131,8 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
       permissionMode?: WorkerPermissionMode;
       notifications?: boolean;
       sounds?: boolean;
+      voiceLang?: 'uz' | 'en' | 'ru';
+      voiceAutoSend?: boolean;
     }) => {
       // `--dangerously-skip-permissions` is never enabled (project rule), so turning it on is refused instead of silently ignored.
       // Modes without prompts (bypassPermissions, auto, dontAsk) are not in the schema: they fail validation before this runs.
@@ -139,9 +148,25 @@ export function registerAgentIpc(ipc: IpcLike, manager: AgentManager, opts: IpcO
         ...(i.permissionMode ? { permissionMode: i.permissionMode } : {}),
         ...(i.notifications !== undefined ? { notifications: i.notifications } : {}),
         ...(i.sounds !== undefined ? { sounds: i.sounds } : {}),
+        ...(i.voiceLang ? { voiceLang: i.voiceLang } : {}),
+        ...(i.voiceAutoSend !== undefined ? { voiceAutoSend: i.voiceAutoSend } : {}),
       });
       return {};
     },
+    'voice.status': () => needVoice().status(),
+    'voice.download': (i: { lang: 'uz' | 'en' | 'ru' }) => {
+      needVoice().startDownload(i.lang);
+      return {};
+    },
+    'voice.cancelDownload': () => {
+      needVoice().cancelDownload();
+      return {};
+    },
+    'voice.remove': async (i: { lang: 'uz' | 'en' | 'ru' }) => {
+      await needVoice().remove(i.lang);
+      return {};
+    },
+    'voice.transcribe': (i: { lang: 'uz' | 'en' | 'ru'; pcm: Uint8Array }) => needVoice().transcribe(i.lang, i.pcm),
     'logs.open': async () => {
       if (!opts.openLogs) throw new AgentError('internal', 'the log folder cannot be opened here');
       await opts.openLogs();

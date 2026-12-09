@@ -93,6 +93,10 @@ export interface Settings {
   permissionMode: WorkerPermissionMode;
   notifications: boolean;
   sounds: boolean;
+  /** Language of the push-to-talk button; absent until the user picks one (then it follows `locale`). */
+  voiceLang?: Locale;
+  /** Send dictated text at once. Off when absent. */
+  voiceAutoSend?: boolean;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -534,6 +538,8 @@ export class SqliteStore {
       }
       if (key === 'notifications') out.notifications = value !== 'false';
       if (key === 'sounds') out.sounds = value === 'true';
+      if (key === 'voiceLang' && (value === 'uz' || value === 'en' || value === 'ru')) out.voiceLang = value;
+      if (key === 'voiceAutoSend') out.voiceAutoSend = value === 'true';
     }
     return out;
   }
@@ -547,6 +553,8 @@ export class SqliteStore {
     if (patch.permissionMode !== undefined) put.run('permissionMode', workerPermissionMode.parse(patch.permissionMode));
     if (patch.notifications !== undefined) put.run('notifications', String(patch.notifications));
     if (patch.sounds !== undefined) put.run('sounds', String(patch.sounds));
+    if (patch.voiceLang !== undefined) put.run('voiceLang', patch.voiceLang);
+    if (patch.voiceAutoSend !== undefined) put.run('voiceAutoSend', String(patch.voiceAutoSend));
   }
 }
 

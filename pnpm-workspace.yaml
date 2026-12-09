@@ -13,6 +13,8 @@ allowBuilds:
   electron-winstaller: false
   # node-pty is built for Electron's ABI by apps/desktop/scripts/rebuild-pty.mjs, not for plain node.
   node-pty: false
+  # koffi ships its prebuilt binary in a platform package (@koromix/koffi-*); its install script only compiles as a fallback.
+  koffi: false
 
 minimumReleaseAgeExclude:
   - '@anthropic-ai/sdk@1.15.0'
