@@ -1,5 +1,5 @@
 import { agentEvent } from '@agentlounge/shared';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FakePty } from './fakes.js';
 import { FAST, idle, nudges, runCleanups, setup, wait } from './harness.js';
 import { TeamGuard, LIMITS } from '../src/main/agents/teamLimits.js';
@@ -334,7 +334,7 @@ describe('G4: several agents, one team server', () => {
   });
 
   it('an agent message to a teammate nudges only that teammate, and not more often than the minimum gap', async () => {
-    const { t, wes, wen, pc, pw, pn } = await team({ timing: { nudgeMinMs: 700 } });
+    const { t, wes, wen, pc, pw, pn } = await team({ timing: { nudgeMinMs: 2000 } });
     const wm = await t.mcp(pw);
     await t.call('chat.send', { text: 'hello all', mode: 'chat' });
     await wait(300);
@@ -352,9 +352,9 @@ describe('G4: several agents, one team server', () => {
     await wm.tool('team_read');
     await wm.tool('team_post', { text: 'question for Wen', to: wen.id });
     await wait(100);
-    expect(nudges(pn)).toHaveLength(1); // within 700 ms of the previous nudge: still waiting
-    await wait(700);
-    expect(nudges(pn)).toHaveLength(2);
+    // The gap is 2000 ms, far above the time the steps above take even on a loaded CI machine, so this is still inside it.
+    expect(nudges(pn)).toHaveLength(1);
+    await vi.waitFor(() => expect(nudges(pn)).toHaveLength(2), { timeout: 4000 });
     expect(nudges(pc)).toHaveLength(1);
     expect(nudges(pw)).toHaveLength(1); // not nudged by its own post
   });

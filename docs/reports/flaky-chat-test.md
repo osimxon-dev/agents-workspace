@@ -29,3 +29,11 @@ pnpm install --frozen-lockfile && pnpm lint && pnpm format:check && pnpm typeche
 ```
 
 Natija: barcha bosqichlar muvaffaqiyatli o'tdi (`Test Files 58 passed | 1 skipped (59)`, `Tests 522 passed | 2 skipped (524)`).
+
+## Qo'shimcha: team.test.ts (PR #69 CI)
+
+PR #69 dagi birinchi CI'da `release / build AppImage` job'i yiqildi: `test/team.test.ts` > "G4: ... an agent message to a teammate nudges only that teammate, and not more often than the minimum gap" (`expected [ …(2) ] to have a length of 1 but got 2`, 355-qator). Sabab `chat.test.ts` dagi bilan bir xil turdagi: `nudgeMinMs: 700` oralig'i `wait(300)` va uchta `turn` chaqiruvidan keyin sekin CI'da o'tib ketadi, 2-turtki erta chiqadi.
+
+Tuzatish (faqat test): `nudgeMinMs` 700 → 2000, ikkinchi turtki `vi.waitFor(..., { timeout: 4000 })` bilan kutiladi. Assertion'lar o'zgarmadi: oraliq ichida 1 ta turtki, keyin 2 ta; boshqalar 1 tadan.
+
+Tekshiruv: `team.test.ts` + `chat.test.ts` (38 test) 5 marta oddiy va 5 marta 4 ta `yes` CPU yuki ostida: 10/10 o'tdi. `pnpm lint`, `prettier --check`, `pnpm typecheck` toza.
