@@ -34,11 +34,9 @@ export function applyLabels(
   $('#menu-lang-label').textContent = t('bar.language');
   $('#menu-notifications-label').textContent = t('menu.notifications');
   $('#menu-sounds-label').textContent = t('menu.sounds');
-  $('#tab-chat').textContent = t('tab.chat');
-  $('#tab-office').textContent = t('tab.office');
-  $('#tab-terminal').textContent = t('tab.terminal');
   $('#view-office').textContent = t('tab.office');
   $('#view-terminal').textContent = t('tab.terminal');
+  $('#view-chat').textContent = t('tab.chat');
   chat.relabel();
   $('#stale-note').textContent = t('conn.stale');
   $('#office').setAttribute('aria-label', t('office.label'));
