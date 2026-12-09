@@ -154,10 +154,9 @@ describe('hook server: bodies and replies', () => {
       got.push(p);
     });
     const r = await raw(server, { path: `/${SID}/PreToolUse`, body: '[1,2]' });
-    // KNOWN: src/main/agents/hooks.ts:106 checks only `payload === null || typeof payload !== 'object'`, so an array
-    // passes and the handler receives [1,2] as a HookPayload. Expected: 400 and no handler call. Actual: 200, handler called.
-    expect(r.status).toBe(200);
-    expect(got).toEqual([[1, 2]]);
+    expect(r.status).toBe(400);
+    expect((await raw(server, { path: `/${SID}/PreToolUse`, body: '[]' })).status).toBe(400);
+    expect(got).toEqual([]);
   });
 
   it('a body just under 1 MB is accepted', async () => {

@@ -45,18 +45,29 @@ describe('redact: secrets', () => {
   });
 
   it('environment-style names (PREFIX_API_KEY=, PREFIX_TOKEN=) are masked', () => {
-    // KNOWN: src/main/log.ts:28 starts the key pattern with `\b`, and `_` is a word character, so there is no word
-    // boundary inside ANTHROPIC_API_KEY / GITHUB_TOKEN / DB_PASSWORD and the value is written as is.
-    // Expected: 'ANTHROPIC_API_KEY=[hidden]'. Actual: 'ANTHROPIC_API_KEY=abc123xyz'.
-    expect(redact('ANTHROPIC_API_KEY=abc123xyz')).toBe('ANTHROPIC_API_KEY=abc123xyz');
-    expect(redact('GITHUB_TOKEN=ghp_short1')).toBe('GITHUB_TOKEN=ghp_short1');
-    expect(redact('DB_PASSWORD=hunter2')).toBe('DB_PASSWORD=hunter2');
+    expect(redact('ANTHROPIC_API_KEY=abc123xyz')).toBe('ANTHROPIC_API_KEY=[hidden]');
+    expect(redact('GITHUB_TOKEN=ghp_short1')).toBe('GITHUB_TOKEN=[hidden]');
+    expect(redact('DB_PASSWORD=hunter2')).toBe('DB_PASSWORD=[hidden]');
+    expect(redact('api_key=abc')).toBe('api_key=[hidden]');
+    expect(redact('export MY_SECRET=x1 OTHER_PASSWD: y2')).toBe('export MY_SECRET=[hidden] OTHER_PASSWD: [hidden]');
+  });
+
+  it('ordinary words that only contain a key name stay readable', () => {
+    for (const line of [
+      'secretary=Anna',
+      'tokenizer=bpe',
+      'tokens=1200',
+      'passwords: 3 rules',
+      'mytoken=abc',
+      'the secretary: on leave',
+    ])
+      expect(redact(line), line).toBe(line);
   });
 
   it('a quoted value with a space is masked whole', () => {
-    // KNOWN: src/main/log.ts:28 stops the value at the first space (`[^\s"',;]+`), so only the first word is hidden.
-    // Expected: '"api_key": "[hidden]"'. Actual: '"api_key": "[hidden] def"'.
-    expect(redact('"api_key": "abc def"')).toBe('"api_key": "[hidden] def"');
+    expect(redact('"api_key": "abc def"')).toBe('"api_key": "[hidden]"');
+    expect(redact("password = 'two words' next")).toBe("password = '[hidden]' next");
+    expect(redact('{"token":"a b","x":1}')).toBe('{"token":"[hidden]","x":1}');
   });
 });
 

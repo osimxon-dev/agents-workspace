@@ -103,7 +103,7 @@ export async function startHookServer(handler: HookHandler): Promise<HookServer>
       } catch {
         return reply(res, 400);
       }
-      if (payload === null || typeof payload !== 'object') return reply(res, 400);
+      if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) return reply(res, 400);
       try {
         reply(res, 200, (await handler(m[1] as string, event, payload)) ?? {});
       } catch {

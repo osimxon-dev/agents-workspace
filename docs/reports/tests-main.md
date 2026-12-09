@@ -62,25 +62,25 @@ Barcha testlar vaqtinchalik papkalar (`mkdtemp`), `:memory:` SQLite va 127.0.0.1
 
 `src/` ga tegilmadi. Har biri testda `// KNOWN:` izohi bilan belgilangan va hozirgi (noto'g'ri) xatti-harakatni tasdiqlaydi; tuzatilganda test qizil bo'ladi va kutilgan qiymatga almashtiriladi. Hammasi Runtime egaligida (`apps/desktop/src/main`), **Runtime agentiga** berilishi kerak.
 
-1. **`apps/desktop/src/main/agents/ipc.ts:130-135`: `settings.set` `sounds` ni saqlamaydi** (`test/main-ipc-validation.test.ts`, "settings.set {sounds} is stored").
+1. Tuzatildi (#**PR**, `docs/reports/main-fixes.md`). **`apps/desktop/src/main/agents/ipc.ts:130-135`: `settings.set` `sounds` ni saqlamaydi** (`test/main-ipc-validation.test.ts`, "settings.set {sounds} is stored").
    - Schema `sounds` ni qabul qiladi (`packages/shared/src/agents.ts:381`), renderer uni yuboradi (`apps/desktop/src/renderer/app/main.ts:127`), lekin `setSettings` patchiga faqat `locale`, `skipPermissions`, `permissionMode`, `notifications` qo'shiladi.
    - Kutilgan: `settings.set {sounds:true}` dan keyin `getSettings().sounds === true`. Chiqqan: javob `{ok:true}`, lekin `sounds === false`. Natijada ovozli signal sozlamasi ilova qayta ochilganda o'chib qoladi.
-2. **`apps/desktop/src/main/log.ts:28`: env nomli maxfiy qiymatlar maskalanmaydi** (`test/main-log-redact.test.ts`).
+2. Tuzatildi (#**PR**, `docs/reports/main-fixes.md`). **`apps/desktop/src/main/log.ts:28`: env nomli maxfiy qiymatlar maskalanmaydi** (`test/main-log-redact.test.ts`).
    - Kalit naqshi `\b` bilan boshlanadi, `_` esa so'z belgisi: `ANTHROPIC_API_KEY`, `GITHUB_TOKEN`, `DB_PASSWORD` ichida so'z chegarasi yo'q.
    - Kutilgan: `'ANTHROPIC_API_KEY=[hidden]'`. Chiqqan: `'ANTHROPIC_API_KEY=abc123xyz'` (`GITHUB_TOKEN=ghp_short1`, `DB_PASSWORD=hunter2` ham ochiq qoladi). `sk-…` bilan boshlanadigan va 40+ belgili qiymatlarni boshqa qoidalar ushlaydi, qisqa qiymatlarni esa hech biri ushlamaydi.
-3. **`apps/desktop/src/main/log.ts:28`: bo'sh joyli qiymat qisman ochiq qoladi** (`test/main-log-redact.test.ts`).
+3. Tuzatildi (#**PR**, `docs/reports/main-fixes.md`). **`apps/desktop/src/main/log.ts:28`: bo'sh joyli qiymat qisman ochiq qoladi** (`test/main-log-redact.test.ts`).
    - Qiymat `[^\s"',;]+` — birinchi bo'sh joyda to'xtaydi.
    - Kutilgan: `'"api_key": "[hidden]"'`. Chiqqan: `'"api_key": "[hidden] def"'`.
-4. **`apps/desktop/src/main/doctor.ts:46` va `:55`: o'zaro zid natija** (`test/main-doctor-edge.test.ts`).
+4. Tuzatildi (#**PR**, `docs/reports/main-fixes.md`). **`apps/desktop/src/main/doctor.ts:46` va `:55`: o'zaro zid natija** (`test/main-doctor-edge.test.ts`).
    - "O'rnatilgan" `version.ok && v` bilan aniqlanadi, login tekshiruvi esa faqat `!version.ok` da o'tkazib yuboriladi.
    - `claude --version` 0 kod bilan, lekin bo'sh chiqish bersa: kutilgan `claude_logged_in.ok === false` ("o'rnatilmagan"). Chiqqan: bitta ro'yxatda "Claude Code was not found" va "Logged in".
-5. **`apps/desktop/src/main/agents/hooks.ts:106`: JSON massiv hook payload sifatida qabul qilinadi** (`test/main-hooks-edge.test.ts`).
+5. Tuzatildi (#**PR**, `docs/reports/main-fixes.md`). **`apps/desktop/src/main/agents/hooks.ts:106`: JSON massiv hook payload sifatida qabul qilinadi** (`test/main-hooks-edge.test.ts`).
    - Tekshiruv faqat `payload === null || typeof payload !== 'object'`; massiv ham `object`.
    - Kutilgan: `[1,2]` body → 400, handler chaqirilmaydi. Chiqqan: 200, handler `[1,2]` ni `HookPayload` sifatida oladi. Token kerak bo'lgani uchun xavf past, lekin kod niyatiga zid.
 
 ### Xato emas, kuzatuv
 
-- `apps/desktop/src/main/legacy.ts` `migrateUserData`: eski profil yo'li papka emas, fayl bo'lsa `cpSync` xato otadi (`test/main-legacy-edge.test.ts`). `src/main/index.ts:36-45` uni ushlaydi va ilova migratsiyasiz ochiladi; bunda ro'yxatdagi keyingi eski papka (`Olam`) sinab ko'rilmaydi. Juda kam uchraydigan holat.
+- Keyinga qoldirildi (`docs/reports/main-fixes.md`). `apps/desktop/src/main/legacy.ts` `migrateUserData`: eski profil yo'li papka emas, fayl bo'lsa `cpSync` xato otadi (`test/main-legacy-edge.test.ts`). `src/main/index.ts:36-45` uni ushlaydi va ilova migratsiyasiz ochiladi; bunda ro'yxatdagi keyingi eski papka (`Olam`) sinab ko'rilmaydi. Juda kam uchraydigan holat.
 
 ## Tekshiruv buyruqlari va natijalar
 
