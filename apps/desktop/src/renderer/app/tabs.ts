@@ -1,4 +1,4 @@
-// Tabs: Chat | Office | Terminal at <= 900px; Office | Terminal over the right column when wider (chat is always shown there).
+// Tabs: Chat | Office | Terminal at <= 900px; Office | Terminal over the left column when wider (chat is always shown there).
 // The Terminal tab needs a selected worker.
 export type Tab = 'chat' | 'office' | 'terminal';
 
