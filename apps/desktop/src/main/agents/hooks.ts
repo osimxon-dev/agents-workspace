@@ -21,6 +21,8 @@ export const HOOK_EVENTS = [
 export type HookEvent = (typeof HOOK_EVENTS)[number];
 /** Not a hook but the same channel: Claude's status line command posts its JSON (context size, usage, rate limits) here. */
 export const STATUS_ENDPOINT = 'StatusLine';
+/** Seconds between status line runs of an idle worker (see `writeSessionSettings`). */
+export const STATUS_REFRESH_S = 5;
 export type Endpoint = HookEvent | typeof STATUS_ENDPOINT;
 /**
  * How long a PermissionRequest hook may wait for the user (seconds). Order matters: our own wait (the manager's
@@ -158,8 +160,15 @@ export async function writeSessionSettings(opts: {
       },
     ];
   }
-  // The status line is only a data feed for us: the reply is thrown away and nothing is printed.
-  const statusLine = { type: 'command', command: `${curl(STATUS_ENDPOINT, 4)} >/dev/null 2>&1; true` };
+  // The status line is only a data feed for us: the reply is thrown away and nothing is printed. `refreshInterval`
+  // re-runs it on a timer: Claude fetches the subscription limits about a second after start, after the first status
+  // line, and otherwise runs the command only when a message changes, so an idle worker would never report them
+  // (checked with claude 2.1.341: without it no `rate_limits` in an idle session, with it they arrive after ~4 s).
+  const statusLine = {
+    type: 'command',
+    command: `${curl(STATUS_ENDPOINT, 4)} >/dev/null 2>&1; true`,
+    refreshInterval: STATUS_REFRESH_S,
+  };
   const settingsPath = join(dir, 'settings.json');
   await writeFile(settingsPath, JSON.stringify({ hooks, statusLine }, null, 2), { mode: 0o600 });
   return { settingsPath, dir };
