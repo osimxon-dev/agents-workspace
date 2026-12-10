@@ -40,9 +40,33 @@ Fayllar GitHub'dagi **Releases** sahifasida: `https://github.com/osimxon-dev/tea
 | `teamhouse-cli-macOS-ARM64.zip`       | `teamhouse` buyrug'i (macOS, Apple Silicon) |
 | `teamhouse-cli-Windows-X64.zip`       | `teamhouse` buyrug'i (Windows)              |
 
+## Terminal orqali yuklash (reliz e'lon qilinmaguncha)
+
+Relizlar draft bo'lgani uchun to'g'ridan-to'g'ri havola ishlamaydi. Hozir fayllarni CI artefaktlaridan `gh` bilan olish mumkin (`gh auth login` kerak):
+
+```bash
+mkdir -p ~/Downloads/teamhouse && cd ~/Downloads/teamhouse
+gh run download <CLI-run-id> -R osimxon-dev/team-house -n teamhouse-cli-Linux-X64 -D cli
+gh run download <app-run-id> -R osimxon-dev/team-house -n teamhouse-linux-appimage -D app
+```
+
+`<CLI-run-id>` va `<app-run-id>` ni CI'ning `cli-binaries` va `release` ishlari raqamlari bilan almashtiring (`gh run list -R osimxon-dev/team-house --workflow cli-binaries.yml`). Tarmoq uzilsa, buyruqni qayta ishga tushiring.
+
 ## Ilovani o'rnatish (Linux)
 
 Batafsil qo'llanma: [docs/install.md](docs/install.md).
+
+Terminal orqali yuklangan bo'lsa, AppImage'ni o'rnating:
+
+```bash
+mkdir -p ~/Applications
+cp ~/Downloads/teamhouse/app/TeamHouse-*.AppImage ~/Applications/
+chmod +x ~/Applications/TeamHouse-*.AppImage
+```
+
+Keyin `teamhouse open` ilovani ochadi (u AppImage'ni `~/Applications/` dan topadi).
+
+Relizdan yuklaganda:
 
 1. Relizdan `TeamHouse-<versiya>-x86_64.AppImage` va `SHA256SUMS` ni yuklab, bitta papkaga qo'ying.
 2. Tekshiring (ikkala fayl bir papkada bo'lsin):
