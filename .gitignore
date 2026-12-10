@@ -9,3 +9,5 @@ out/
 packages/assets/prototype/
 # libvosk (fetched by apps/desktop/scripts/fetch-libvosk.mjs, never committed)
 apps/desktop/resources/vosk/
+# Standalone CLI binaries (apps/cli/scripts/build-sea.mjs)
+dist-sea/

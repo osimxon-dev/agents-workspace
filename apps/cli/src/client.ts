@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { userDataDir } from '@teamhouse/shared/profile';
 import { CliError, EXIT } from './errors.js';
 import type { Env } from './types.js';
 
@@ -11,27 +12,6 @@ interface ControlFile {
   token: string;
   pid: number;
   version: string;
-}
-
-/**
- * Electron names the profile folder after the app: `<appData>/<app name>`. The app name is the `name` field of
- * apps/desktop/package.json (`@teamhouse/desktop`), not the `productName` of the installer ("TeamHouse"): that one
- * lives only in the electron-builder config and never reaches the packaged package.json. A test pins this to the file.
- */
-export const APP_NAME = '@teamhouse/desktop';
-
-/** Electron's `appData`: the folder that holds every app's profile. */
-function appDataDir(e: Pick<Env, 'env' | 'platform' | 'home'>): string {
-  if (e.platform === 'darwin') return join(e.home, 'Library', 'Application Support');
-  if (e.platform === 'win32') return e.env['APPDATA'] || join(e.home, 'AppData', 'Roaming');
-  return e.env['XDG_CONFIG_HOME'] || join(e.home, '.config');
-}
-
-/** The app's profile folder (Electron `userData`). TEAMHOUSE_USER_DATA overrides it, like in the app. */
-export function userDataDir(e: Pick<Env, 'env' | 'platform' | 'home'>): string {
-  const override = e.env['TEAMHOUSE_USER_DATA'];
-  if (override) return override;
-  return join(appDataDir(e), APP_NAME);
 }
 
 const NOT_RUNNING = 'TeamHouse is not running. Start it: teamhouse open';
