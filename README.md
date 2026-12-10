@@ -32,13 +32,13 @@ Fayllar GitHub'dagi **Releases** sahifasida: `https://github.com/osimxon-dev/tea
 
 > Relizlar avval **qoralama** (draft) holatida chiqadi: egasi tekshirib e'lon qilmaguncha ular ommaga ko'rinmaydi. Relizlar sahifasida fayl ko'rinmasa, reliz hali e'lon qilinmagan.
 
-| Fayl | Nima uchun |
-| --- | --- |
-| `TeamHouse-<versiya>-x86_64.AppImage` | Ilovaning o'zi (Linux) |
-| `SHA256SUMS` | Yuklangan fayl buzilmaganini tekshirish |
-| `teamhouse-cli-Linux-X64.zip` | `teamhouse` buyrug'i (Linux) |
-| `teamhouse-cli-macOS-ARM64.zip` | `teamhouse` buyrug'i (macOS, Apple Silicon) |
-| `teamhouse-cli-Windows-X64.zip` | `teamhouse` buyrug'i (Windows) |
+| Fayl                                  | Nima uchun                                  |
+| ------------------------------------- | ------------------------------------------- |
+| `TeamHouse-<versiya>-x86_64.AppImage` | Ilovaning o'zi (Linux)                      |
+| `SHA256SUMS`                          | Yuklangan fayl buzilmaganini tekshirish     |
+| `teamhouse-cli-Linux-X64.zip`         | `teamhouse` buyrug'i (Linux)                |
+| `teamhouse-cli-macOS-ARM64.zip`       | `teamhouse` buyrug'i (macOS, Apple Silicon) |
+| `teamhouse-cli-Windows-X64.zip`       | `teamhouse` buyrug'i (Windows)              |
 
 ## Ilovani o'rnatish (Linux)
 
@@ -144,13 +144,13 @@ Ilova ichida xuddi shu matnning qisqa varianti bor: menyu (⋯) → "Ma'lumot".
 
 ## Muammolar
 
-| Belgi | Sabab | Yechim |
-| --- | --- | --- |
-| `libfuse.so.2` xatosi | AppImage uchun `libfuse2` yo'q | `libfuse2t64` ni o'rnating yoki `--appimage-extract-and-run` ishlating |
-| `teamhouse: command not found` | `~/.local/bin` PATH da emas | `export PATH="$HOME/.local/bin:$PATH"` |
-| `teamhouse open`: "app not found" | Ilova kutilgan joyda emas | AppImage'ni `~/Applications/` ga qo'ying yoki `TEAMHOUSE_APP` ni yozing |
-| `teamhouse list`: kod 3 | Ilova ishlamayapti | `teamhouse open` |
-| Ishchi "ishga tushmoqda"da qoladi | Ishonch so'rovi javobsiz | Ishchi terminalida tanlovni o'zingiz bajaring |
+| Belgi                             | Sabab                          | Yechim                                                                  |
+| --------------------------------- | ------------------------------ | ----------------------------------------------------------------------- |
+| `libfuse.so.2` xatosi             | AppImage uchun `libfuse2` yo'q | `libfuse2t64` ni o'rnating yoki `--appimage-extract-and-run` ishlating  |
+| `teamhouse: command not found`    | `~/.local/bin` PATH da emas    | `export PATH="$HOME/.local/bin:$PATH"`                                  |
+| `teamhouse open`: "app not found" | Ilova kutilgan joyda emas      | AppImage'ni `~/Applications/` ga qo'ying yoki `TEAMHOUSE_APP` ni yozing |
+| `teamhouse list`: kod 3           | Ilova ishlamayapti             | `teamhouse open`                                                        |
+| Ishchi "ishga tushmoqda"da qoladi | Ishonch so'rovi javobsiz       | Ishchi terminalida tanlovni o'zingiz bajaring                           |
 
 Batafsil ma'lum muammolar: [docs/install.md](docs/install.md).
 
