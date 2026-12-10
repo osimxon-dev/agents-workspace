@@ -13,13 +13,13 @@ Faqat `apps/desktop/src/renderer/styles/*.css` o'zgardi (polish, motion, limit, 
 ## Skrinshotlar (`docs/reports/unslop/`)
 
 Oldin: `before-office-1440.png`, `before-office-375.png`, `before-chat-1440.png`, `before-limit-1440.png`, `before-welcome-1440.png`.
-Keyin: `after-office-1440.png`, `after-office-375.png`, `after-chat-1440.png`, `after-welcome-1440.png`.
+Sonra: `after-office-1440.png`, `after-office-375.png`, `after-chat-1440.png`, `after-welcome-1440.png`.
 
 Demo rejim (`?hour=14.5&limit=77,12`), yig'ilgan renderer. Terminal ekrani demo rejimda haqiqiy pty yo'qligi uchun olinmadi (`terminal.css` o'zgarmadi). Limit paneli faqat bitta holatda (odatiy + kam) ko'rildi; `critical` ko'zdan kechirilmadi.
 
 ## Tuzatishlar va sabablari
 
-| Qatlam      | Oldin                                                                                          | Keyin                                                                                            | Sabab                                       |
+| Qatlam      | Oldin                                                                                          | Sonra                                                                                            | Sabab                                       |
 | ----------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------- |
 | Bo'shliq    | token qadamlarida                                                                              | o'zgarmadi                                                                                       | tegish kerak emas edi                       |
 | Rang        | limit panelida qattiq `#9ccf7a` yashil va `#ff6656` qizil; holat belgilari pushti va ko'k      | tokenlar: odatiy neytral krem, kam amber, kritik `--color-danger`; kutish amber, dam olish muted | bitta aksent; ma'no belgi va so'zda ham bor |
