@@ -25,7 +25,7 @@
 [data-waiting] {
   margin: 0;
   color: var(--color-accent);
-  font-weight: 600;
+  font-weight: 500;
 }
 .agent-list {
   list-style: none;
@@ -73,7 +73,7 @@
 .agent-row[data-status='waiting_permission'] .agent-status,
 .agent-row[data-status='waiting_input'] .agent-status {
   color: var(--color-accent);
-  font-weight: 600;
+  font-weight: 500;
 }
 /* Guests: terminal sessions TeamHouse only shows. Muted name, amber "external" tag. */
 .guest-row .agent-name {

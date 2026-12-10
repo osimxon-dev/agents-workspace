@@ -18,7 +18,7 @@
 .bubble {
   border-color: var(--color-accent);
   color: var(--color-accent);
-  font-weight: 600;
+  font-weight: 500;
 }
 .office-wrap > .bubble {
   position: absolute;

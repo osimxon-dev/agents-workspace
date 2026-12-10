@@ -1,10 +1,10 @@
 /* Limit gauges in the top bar: one pixel coffee mug per window (5 h, week). The coffee is what is left.
    Colour is never the only sign: each level also shows its own mark (✓ ! !! ?) and word. */
 .limit-panel {
-  /* Local colours. Amber and muted come from the tokens; green and red are local, the tokens have none. */
-  --lim-ok: #9ccf7a;
+  /* Levels use tokens only: neutral when fine, amber when low, danger red when critical. The mark and the word carry the meaning too. */
+  --lim-ok: var(--color-success);
   --lim-low: var(--color-warning);
-  --lim-critical: #ff6656;
+  --lim-critical: var(--color-danger);
   --lim-unknown: var(--color-text-muted);
   --lim-px: 2px;
 
@@ -22,9 +22,9 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
-  border: 1px solid color-mix(in srgb, var(--lim-c) 45%, transparent);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--lim-c) 10%, var(--color-bg));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--color-text);
   font-family: var(--font-mono);
   line-height: var(--leading-tight);
@@ -34,9 +34,11 @@
 }
 .lim[data-level='low'] {
   --lim-c: var(--lim-low);
+  border-color: color-mix(in srgb, var(--lim-c) 50%, transparent);
 }
 .lim[data-level='critical'] {
   --lim-c: var(--lim-critical);
+  border-color: color-mix(in srgb, var(--lim-c) 60%, transparent);
 }
 .lim[data-level='unknown'] {
   border-style: dashed;
@@ -99,7 +101,7 @@
   display: grid;
   place-items: center;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--lim-c);
 }
 
@@ -112,21 +114,20 @@
 }
 .lim-name {
   grid-column: 1 / -1;
-  font-size: 10px;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
-  letter-spacing: 0.04em;
 }
 .lim-value {
   display: inline-flex;
   gap: var(--space-1);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 500;
 }
 .lim-mark {
   color: var(--lim-c);
 }
 .lim-level {
-  font-size: 10px;
+  font-size: var(--text-xs);
   color: var(--lim-c);
 }
 
@@ -140,7 +141,7 @@
   max-width: 280px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-surface-2);
   color: var(--color-text);
   font-family: var(--font-ui);
@@ -160,27 +161,6 @@
 .lim:focus-visible .lim-tip {
   visibility: visible;
   opacity: 1;
-}
-
-/* ---- Soft pulse when it runs low. Only with no-preference: reduced motion gets none (and no tooltip fade) ---- */
-@keyframes lim-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--lim-c) 0%, transparent);
-    background: color-mix(in srgb, var(--lim-c) 10%, var(--color-bg));
-  }
-  50% {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lim-c) 28%, transparent);
-    background: color-mix(in srgb, var(--lim-c) 22%, var(--color-bg));
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .lim[data-level='low'] {
-    animation: lim-pulse 2.6s ease-in-out infinite;
-  }
-  .lim[data-level='critical'] {
-    animation: lim-pulse 1.4s ease-in-out infinite;
-  }
 }
 
 /* ---- Narrow windows: the gauges get their own row under the title; each chip shares the width ---- */

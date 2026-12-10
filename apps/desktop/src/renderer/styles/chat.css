@@ -28,7 +28,7 @@
 }
 .plan-card[data-status='proposed'] .plan-status {
   color: var(--color-accent);
-  font-weight: 600;
+  font-weight: 500;
 }
 .plan-card > p {
   margin: 0;
@@ -90,7 +90,7 @@
   flex-wrap: wrap;
 }
 .chat-who {
-  font-weight: 600;
+  font-weight: 500;
 }
 .chat-kind {
   color: var(--color-accent);

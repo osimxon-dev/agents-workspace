@@ -1,15 +1,13 @@
-/* Small, quick movements. Each one has a job: show a change (tab, dialog, new message) or the state of a worker.
+/* Small, quick movements. Each one has a job: show a change (tab, dialog, new message) or that a worker is busy. Nothing loops except that one slow pulse.
    Under prefers-reduced-motion responsive.css turns every animation and transition off, so nothing here is needed to read the page. */
 button,
 .agent-row,
 .view-tabs button::after {
   transition:
     transform var(--motion-duration-fast) var(--motion-ease-out),
-    box-shadow var(--motion-duration-fast) var(--motion-ease-out),
     background-color var(--motion-duration-fast),
     border-color var(--motion-duration-fast),
-    color var(--motion-duration-fast),
-    filter var(--motion-duration-fast);
+    color var(--motion-duration-fast);
 }
 .view-tabs button::after {
   transition-duration: var(--motion-duration-base);
@@ -28,11 +26,7 @@ button,
 @keyframes dialog-pop {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.92);
-  }
-  60% {
-    opacity: 1;
-    transform: translateY(-2px) scale(1.015);
+    transform: translateY(8px);
   }
 }
 @keyframes fade-in {
@@ -53,42 +47,19 @@ dialog[open]::backdrop {
 @keyframes msg-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.97);
-    box-shadow: var(--glow);
+    transform: translateY(8px);
   }
 }
 .chat-in {
-  animation: msg-in 380ms var(--motion-ease-out);
+  animation: msg-in var(--motion-duration-base) var(--motion-ease-out);
 }
 @keyframes badge-pulse {
   50% {
     opacity: 0.45;
   }
 }
-@keyframes badge-bob {
-  50% {
-    transform: translateY(-2px);
-  }
-}
-@keyframes badge-shake {
-  25% {
-    transform: translateX(-1px);
-  }
-  75% {
-    transform: translateX(1px);
-  }
-}
 .status-badge[data-tone='work'] .px-art {
   animation: badge-pulse 1s steps(2) infinite;
-}
-.status-badge[data-tone='wait'] .px-art {
-  animation: badge-bob 0.8s steps(2) infinite;
-}
-.status-badge[data-tone='bad'] .px-art {
-  animation: badge-shake 0.4s steps(2) infinite;
-}
-.empty-state .px-art {
-  animation: badge-bob 2.4s steps(2) infinite;
 }
 .office-empty {
   animation: pane-in var(--motion-duration-slow) var(--motion-ease-out) both;
