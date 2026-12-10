@@ -3,6 +3,7 @@ import { main } from '../src/cli.js';
 import { userDataDir } from '@teamhouse/shared/profile';
 import { resolveWorker } from '../src/resolve.js';
 import { json, makeRig, TOKEN, worker, type Rig } from './helpers.js';
+import { join } from 'node:path';
 
 const A = '3f9a1c2e-0000-4000-8000-000000000001';
 const B = 'b71d04aa-0000-4000-8000-000000000002';
@@ -38,7 +39,7 @@ describe('app not running', () => {
     expect(await run('list')).toBe(3);
   });
   it('never touches the real home: the profile folder comes from TEAMHOUSE_USER_DATA', () => {
-    expect(userDataDir(rig.env)).toBe(`${rig.dir}/data`);
+    expect(userDataDir(rig.env)).toBe(join(rig.dir, 'data'));
   });
 });
 
@@ -119,7 +120,10 @@ describe('add', () => {
     await rig.writeControl();
     rig.setHandler((_r, _b, res) => json(res, 200, { agent: worker(A, 'Dilnoza', 'starting', '/real/api') }));
     expect(await run('add', 'api', '--name', 'Dilnoza')).toBe(0);
-    expect(JSON.parse(rig.calls[0]?.body ?? '{}')).toEqual({ projectPath: `${rig.dir}/cwd/api`, name: 'Dilnoza' });
+    expect(JSON.parse(rig.calls[0]?.body ?? '{}')).toEqual({
+      projectPath: join(rig.dir, 'cwd', 'api'),
+      name: 'Dilnoza',
+    });
     expect(rig.out[0]).toBe('Added Dilnoza (3f9a1c2e) in /real/api');
   });
   it('a missing folder exits 2', async () => {
@@ -272,6 +276,7 @@ describe('open', () => {
     expect(rig.launched).toHaveLength(0);
   });
   it('finds an AppImage in ~/Applications on Linux', async () => {
+    rig.env.platform = 'linux';
     const appImage = `${rig.env.home}/Applications/TeamHouse-0.1.0-x86_64.AppImage`;
     rig.env.listDir = () => ['notes.txt', 'TeamHouse-0.1.0-x86_64.AppImage'];
     rig.env.exists = (p) => p === appImage;
