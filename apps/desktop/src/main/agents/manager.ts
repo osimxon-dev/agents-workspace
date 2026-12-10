@@ -14,7 +14,6 @@ import {
   type AgentStatus,
   type GuestSession,
   type HistoryEntry,
-  type LimitWindow,
   type WorkerPermissionMode,
 } from '@teamhouse/shared';
 import { cleanEnv } from './env.js';
@@ -45,6 +44,7 @@ import {
 } from './team.js';
 import { BoardError, TaskBoard } from './teamBoard.js';
 import { SubagentTracker, subagentSignal } from './subagents.js';
+import { liveLimits, lowestLeft, mergeLimits, readRateLimits, type LimitWindows } from './limitState.js';
 import { LIMITS, TeamGuard, type NoticeKind } from './teamLimits.js';
 
 /**
@@ -199,6 +199,9 @@ export class AgentManager {
   private readonly pending = new Map<string, PendingPermission>();
   private changes: ChangeTracker | null = null;
   private readonly lastUsageKey = new Map<string, string>();
+  /** Latest token counts per live worker, and the account-wide limit windows merged from every status line. */
+  private readonly lastTokens = new Map<string, { inputTokens: number; outputTokens: number }>();
+  private accountLimits: LimitWindows | undefined;
   /**
    * Other session ids our workers' hooks reported (a worker that ran `/clear` writes a new transcript under a new id,
    * while its hooks still come to its own URL). Owned too, so such a transcript is never shown as a guest.
@@ -794,6 +797,7 @@ export class AgentManager {
     // moves it to the history, where it can be resumed.
     this.team?.unregister(entry.session.id);
     this.lastUsageKey.delete(entry.session.id);
+    this.lastTokens.delete(entry.session.id);
     // Its sub-agents go with it, also when the row stays (Stop with kill emits `agent.updated`, not `agent.removed`).
     if (this.subagents.clear(entry.session.id)) this.opts.emit(this.subagentsEvent(entry.session.id));
     for (const p of [...this.pending.values()]) if (p.ask.sessionId === entry.session.id) p.settle('none', 'terminal');
@@ -1010,28 +1014,16 @@ export class AgentManager {
         this.opts.emit(this.build('agent.updated', { id: entry.session.id, patch: { contextLeftPct: left } }));
       }
     }
-    // The tighter of the 5-hour and 7-day windows. Neither present (API key, no first reply yet, older Claude) = unknown, never a guess.
-    const lefts = ['five_hour', 'seven_day']
-      .map((k) => num(obj(rl[k])['used_percentage']))
-      .filter((x): x is number => x !== undefined)
-      .map((u) => Math.max(0, Math.min(100, 100 - u)));
-    const limitLeftPct = lefts.length > 0 ? Math.round(Math.min(...lefts)) : undefined;
-    // Each window on its own, with its reset time (`resets_at` is Unix seconds per the status line docs). Missing = absent.
-    const windowOf = (k: string): LimitWindow | undefined => {
-      const w = obj(rl[k]);
-      const u = num(w['used_percentage']);
-      if (u === undefined) return undefined;
-      const at = num(w['resets_at']);
-      const resetsAt = at !== undefined && at > 0 && at < 1e11 ? new Date(at * 1000).toISOString() : undefined;
-      return { leftPct: Math.max(0, Math.min(100, Math.round(100 - u))), ...(resetsAt ? { resetsAt } : {}) };
-    };
-    const fiveHour = windowOf('five_hour');
-    const weekly = windowOf('seven_day');
-    const limits =
-      fiveHour || weekly ? { ...(fiveHour ? { fiveHour } : {}), ...(weekly ? { weekly } : {}) } : undefined;
+    // Account-wide: every session reports the same two windows, so reports are merged, not taken one by one (a session
+    // that idled through a reset must not bring back the old number). Neither present (API key, Claude still fetching
+    // them, older Claude) = unknown, never a guess.
+    this.accountLimits = mergeLimits(this.accountLimits, readRateLimits(rl), Date.now());
+    const limits = this.accountLimits;
+    const limitLeftPct = lowestLeft(limits);
     const inputTokens = num(cw['total_input_tokens']);
     const outputTokens = num(cw['total_output_tokens']);
     const key = `${entry.session.id}|${limitLeftPct}|${inputTokens}|${outputTokens}|${JSON.stringify(limits ?? null)}`;
+    this.lastTokens.set(entry.session.id, { inputTokens: inputTokens ?? 0, outputTokens: outputTokens ?? 0 });
     if (
       key === this.lastUsageKey.get(entry.session.id) ||
       (inputTokens === undefined && outputTokens === undefined && limitLeftPct === undefined)
@@ -1047,6 +1039,25 @@ export class AgentManager {
         ...(limits ? { limits } : {}),
       }),
     );
+  }
+
+  /**
+   * What the usage panel needs after the window (re)loaded: the main process sends usage only when it changes, so a
+   * renderer that was not listening at that moment would stay "unknown" for hours. One event per live worker, or a
+   * sessionless one when none is alive; limits that already reset are left out.
+   */
+  usageEvents(): AgentEvent[] {
+    const limits = liveLimits(this.accountLimits, Date.now());
+    const limitLeftPct = lowestLeft(limits);
+    const extra = { ...(limitLeftPct !== undefined ? { limitLeftPct } : {}), ...(limits ? { limits } : {}) };
+    const out: AgentEvent[] = [];
+    for (const [sessionId, tokens] of this.lastTokens) {
+      if (!this.live.has(sessionId)) continue;
+      out.push(this.build('usage.updated', { sessionId, ...tokens, ...extra }));
+    }
+    if (out.length === 0 && limits)
+      out.push(this.build('usage.updated', { inputTokens: 0, outputTokens: 0, ...extra }));
+    return out;
   }
 
   private build<T extends AgentEvent['type']>(

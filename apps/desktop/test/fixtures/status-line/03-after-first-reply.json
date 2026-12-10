@@ -1,0 +1,81 @@
+{
+  "session_id": "00000000-0000-4000-8000-000000000000",
+  "transcript_path": "/work/transcripts/00000000-0000-4000-8000-000000000000.jsonl",
+  "cwd": "/work/project",
+  "scratchpad_dir": "/tmp/scratchpad",
+  "prompt_id": "00000000-0000-4000-8000-000000000001",
+  "effort": {
+    "level": "medium"
+  },
+  "session_name": "Greeting",
+  "model": {
+    "id": "claude-haiku-5-5",
+    "display_name": "Haiku 5.5"
+  },
+  "workspace": {
+    "current_dir": "/work/project",
+    "project_dir": "/work/project",
+    "added_dirs": [],
+    "git_worktree": "project",
+    "repo": {
+      "host": "github.com",
+      "owner": "example",
+      "name": "project"
+    }
+  },
+  "version": "2.1.341",
+  "output_style": {
+    "name": "default"
+  },
+  "cost": {
+    "total_cost_usd": 0.007720500000000001,
+    "total_duration_ms": 14817,
+    "total_api_duration_ms": 1724,
+    "total_lines_added": 0,
+    "total_lines_removed": 0
+  },
+  "context_window": {
+    "total_input_tokens": 53871,
+    "total_output_tokens": 5,
+    "context_window_size": 1000000,
+    "current_usage": {
+      "input_tokens": 2,
+      "output_tokens": 5,
+      "cache_creation_input_tokens": 37129,
+      "cache_read_input_tokens": 16740
+    },
+    "used_percentage": 13,
+    "remaining_percentage": 87
+  },
+  "exceeds_200k_tokens": false,
+  "prompt_cache": {
+    "warm": true,
+    "caching_observed": true,
+    "ttl": "1h",
+    "expires_at": 0,
+    "requests": 1,
+    "misses": 0,
+    "expected_rebuilds": 0,
+    "hit_ratio": 0.31074232889680903,
+    "cache_write_tokens": 37129,
+    "miss_recache_tokens": 0,
+    "last_miss_at": null,
+    "last_miss_cause": null,
+    "miss_causes": {},
+    "recache_tokens_if_cold": 53871
+  },
+  "fast_mode": false,
+  "thinking": {
+    "enabled": true
+  },
+  "rate_limits": {
+    "five_hour": {
+      "used_percentage": 38,
+      "resets_at": 1796923200
+    },
+    "seven_day": {
+      "used_percentage": 66,
+      "resets_at": 1797051600
+    }
+  }
+}

@@ -18,19 +18,20 @@ describe('main: per-window limits from the status line', () => {
     const w = await t.manager.spawn({ projectPath: t.proj });
     const pty = t.sp.ptys[0]!;
     await idle(t, pty, w.id);
+    const [five, week] = [Math.floor(Date.now() / 1000) + 3600, Math.floor(Date.now() / 1000) + 5 * 86400];
     await t.hook(pty, w.id, 'StatusLine', {
       context_window: { used_percentage: 10, total_input_tokens: 5, total_output_tokens: 1 },
       rate_limits: {
-        five_hour: { used_percentage: 23.5, resets_at: 1738425600 },
-        seven_day: { used_percentage: 41.2, resets_at: 1738857600 },
+        five_hour: { used_percentage: 23.5, resets_at: five },
+        seven_day: { used_percentage: 41.2, resets_at: week },
       },
     });
     const u = usageEvents(t.events).at(-1)!;
     expect(agentEvent.safeParse(u).success).toBe(true);
     expect(u.payload.limitLeftPct).toBe(59);
     expect(u.payload.limits).toEqual({
-      fiveHour: { leftPct: 77, resetsAt: '2025-02-01T16:00:00.000Z' },
-      weekly: { leftPct: 59, resetsAt: '2025-02-06T16:00:00.000Z' },
+      fiveHour: { leftPct: 77, resetsAt: new Date(five * 1000).toISOString() },
+      weekly: { leftPct: 59, resetsAt: new Date(week * 1000).toISOString() },
     });
   });
 
@@ -65,10 +66,11 @@ describe('main: per-window limits from the status line', () => {
       context_window: { total_input_tokens: 5, total_output_tokens: 1 },
       rate_limits: { five_hour: { used_percentage: 10, resets_at: at } },
     });
-    await t.hook(pty, w.id, 'StatusLine', line(1738425600));
-    await t.hook(pty, w.id, 'StatusLine', line(1738425600));
+    const base = Math.floor(Date.now() / 1000) + 3600;
+    await t.hook(pty, w.id, 'StatusLine', line(base));
+    await t.hook(pty, w.id, 'StatusLine', line(base));
     expect(usageEvents(t.events)).toHaveLength(1);
-    await t.hook(pty, w.id, 'StatusLine', line(1738443600));
+    await t.hook(pty, w.id, 'StatusLine', line(base + 18000)); // the next window
     expect(usageEvents(t.events)).toHaveLength(2);
   });
 });

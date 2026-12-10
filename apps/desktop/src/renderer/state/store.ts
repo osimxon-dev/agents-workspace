@@ -57,15 +57,23 @@ export class AgentStore {
     return [...this.permMap.values()].sort((a, b) => a.requestedAt.localeCompare(b.requestedAt));
   }
   /** Latest limit left (account-wide; any session carries it). Undefined = unknown. */
-  limitLeftPct(): number | undefined {
+  limitLeftPct(now: Date = new Date()): number | undefined {
+    // With windows known the single number is their lower one (a window that already reset no longer counts).
+    const w = this.limits(now);
+    if (w) return Math.round(Math.min(...[w.fiveHour, w.weekly].flatMap((x) => (x ? [x.leftPct] : []))));
+    if (this.lastLimits) return undefined; // every window reported has reset: unknown, not an old number
     let best: { pct: number } | undefined;
     for (const u of this.usageBySession.values())
       if (u.limitLeftPct !== undefined && (!best || u.limitLeftPct < best.pct)) best = { pct: u.limitLeftPct };
     return best?.pct;
   }
-  /** The latest per-window limits any session reported, or undefined while unknown. */
-  limits(): LimitWindows | undefined {
-    return this.lastLimits;
+  /** The latest per-window limits main reported (already merged across sessions), without windows that already reset. */
+  limits(now: Date = new Date()): LimitWindows | undefined {
+    const live = (w: LimitWindow | undefined): LimitWindow | undefined =>
+      w && !(w.resetsAt && Date.parse(w.resetsAt) <= now.getTime()) ? w : undefined;
+    const fiveHour = live(this.lastLimits?.fiveHour);
+    const weekly = live(this.lastLimits?.weekly);
+    return fiveHour || weekly ? { ...(fiveHour ? { fiveHour } : {}), ...(weekly ? { weekly } : {}) } : undefined;
   }
   usage(): UsageState {
     let i = 0,
@@ -127,6 +135,7 @@ export class AgentStore {
       }
       case 'agent.removed':
         this.map.delete(e.payload.id);
+        this.usageBySession.delete(e.payload.id); // its old numbers are not the account's
         for (const [k, p] of this.permMap) if (p.sessionId === e.payload.id) this.permMap.delete(k);
         break;
       case 'permission.requested':
