@@ -8,6 +8,7 @@ export default defineConfig(
   globalIgnores([
     '**/out/',
     '**/dist/',
+    '**/dist-sea/',
     '**/coverage/',
     'e2e/test-results/',
     'e2e/playwright-report/',

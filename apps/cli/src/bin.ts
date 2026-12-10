@@ -5,8 +5,12 @@ import { homedir } from 'node:os';
 import { main } from './cli.js';
 import type { Env } from './types.js';
 
-const version = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string })
-  .version;
+/** The single-file binary (scripts/build-sea.mjs) has no package.json next to it: the build bakes the version in. */
+declare const __TEAMHOUSE_VERSION__: string | undefined;
+const version =
+  typeof __TEAMHOUSE_VERSION__ === 'string'
+    ? __TEAMHOUSE_VERSION__
+    : (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
 
 const env: Env = {
   env: process.env,
@@ -39,4 +43,7 @@ const env: Env = {
   },
 };
 
-process.exitCode = await main(process.argv.slice(2), env, version);
+// No top-level await: the single-file binary is CommonJS.
+void main(process.argv.slice(2), env, version).then((code) => {
+  process.exitCode = code;
+});

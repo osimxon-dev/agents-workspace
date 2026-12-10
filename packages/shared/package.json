@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./profile": "./src/profile.ts",
     "./fixtures/demo-run.json": "./fixtures/demo-run.json",
     "./fixtures/agents-demo.json": "./fixtures/agents-demo.json"
   },

@@ -3,7 +3,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { main } from '../src/cli.js';
-import { APP_NAME, readControlFile, userDataDir } from '../src/client.js';
+import { APP_NAME } from '@teamhouse/shared/profile';
+import { readControlFile } from '../src/client.js';
 import { json, makeRig, worker, type Rig } from './helpers.js';
 
 const desktopPackage = JSON.parse(
@@ -15,33 +16,6 @@ describe('the profile folder is the one the app really uses', () => {
     // Electron prefers a top-level productName over name. If one is ever added, the folder moves and this test says so.
     expect(desktopPackage.productName).toBeUndefined();
     expect(desktopPackage.name).toBe(APP_NAME);
-  });
-
-  it('builds <appData>/<name> on each platform', () => {
-    const home = '/h';
-    expect(userDataDir({ env: {}, platform: 'linux', home })).toBe('/h/.config/@teamhouse/desktop');
-    expect(userDataDir({ env: { XDG_CONFIG_HOME: '' }, platform: 'linux', home })).toBe(
-      '/h/.config/@teamhouse/desktop',
-    );
-    expect(userDataDir({ env: { XDG_CONFIG_HOME: '/x' }, platform: 'linux', home })).toBe('/x/@teamhouse/desktop');
-    expect(userDataDir({ env: {}, platform: 'darwin', home })).toBe(
-      '/h/Library/Application Support/@teamhouse/desktop',
-    );
-    expect(userDataDir({ env: {}, platform: 'win32', home })).toBe(
-      join('/h', 'AppData', 'Roaming', '@teamhouse', 'desktop'),
-    );
-    expect(userDataDir({ env: { APPDATA: '/a' }, platform: 'win32', home })).toBe('/a/@teamhouse/desktop');
-  });
-
-  it('TEAMHOUSE_USER_DATA wins over the default on every platform', () => {
-    for (const platform of ['linux', 'darwin', 'win32'] as const)
-      expect(
-        userDataDir({
-          env: { TEAMHOUSE_USER_DATA: '/custom', XDG_CONFIG_HOME: '/x', APPDATA: '/a' },
-          platform,
-          home: '/h',
-        }),
-      ).toBe('/custom');
   });
 });
 

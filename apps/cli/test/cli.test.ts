@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { main } from '../src/cli.js';
-import { userDataDir } from '../src/client.js';
+import { userDataDir } from '@teamhouse/shared/profile';
 import { resolveWorker } from '../src/resolve.js';
 import { json, makeRig, TOKEN, worker, type Rig } from './helpers.js';
 
@@ -39,14 +39,6 @@ describe('app not running', () => {
   });
   it('never touches the real home: the profile folder comes from TEAMHOUSE_USER_DATA', () => {
     expect(userDataDir(rig.env)).toBe(`${rig.dir}/data`);
-    expect(userDataDir({ env: {}, platform: 'linux', home: '/h' })).toBe('/h/.config/@teamhouse/desktop');
-    expect(userDataDir({ env: { XDG_CONFIG_HOME: '/x' }, platform: 'linux', home: '/h' })).toBe(
-      '/x/@teamhouse/desktop',
-    );
-    expect(userDataDir({ env: {}, platform: 'darwin', home: '/h' })).toBe(
-      '/h/Library/Application Support/@teamhouse/desktop',
-    );
-    expect(userDataDir({ env: { APPDATA: '/a' }, platform: 'win32', home: '/h' })).toBe('/a/@teamhouse/desktop');
   });
 });
 

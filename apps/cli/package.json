@@ -21,11 +21,15 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc -p tsconfig.build.json",
-    "test": "vitest run"
+    "build": "node scripts/bundle.mjs",
+    "test": "vitest run",
+    "build:bin": "node scripts/build-sea.mjs"
   },
   "devDependencies": {
+    "@teamhouse/shared": "workspace:*",
     "@types/node": "^22.20.7",
+    "esbuild": "0.28.2",
+    "postject": "1.0.0-alpha.6",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2"
   }
