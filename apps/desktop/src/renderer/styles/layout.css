@@ -17,8 +17,7 @@
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-weight: 500;
 }
 .bar-actions {
   display: flex;
