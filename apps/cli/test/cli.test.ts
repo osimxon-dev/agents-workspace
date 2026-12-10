@@ -277,7 +277,7 @@ describe('open', () => {
   });
   it('finds an AppImage in ~/Applications on Linux', async () => {
     rig.env.platform = 'linux';
-    const appImage = `${rig.env.home}/Applications/TeamHouse-0.1.0-x86_64.AppImage`;
+    const appImage = join(rig.env.home, 'Applications', 'TeamHouse-0.1.0-x86_64.AppImage');
     rig.env.listDir = () => ['notes.txt', 'TeamHouse-0.1.0-x86_64.AppImage'];
     rig.env.exists = (p) => p === appImage;
     expect(await run('open')).toBe(0);
