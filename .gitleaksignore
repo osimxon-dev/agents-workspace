@@ -3,3 +3,6 @@
 # Synthetic test values in the desktop main tests (not real secrets), commit 59e7537; removed in 2eb35ad.
 59e753774df9402be5fe1749497fdeeb729956bb:apps/desktop/test/main-log-redact.test.ts:github-pat:35
 59e753774df9402be5fe1749497fdeeb729956bb:apps/desktop/test/main-doctor-edge.test.ts:curl-auth-header:150
+
+# Report text in the unslop pass that matched generic-api-key ("Keyin" + file name), commit 5536ed3, fixed in 97a6bad. Not a secret.
+5536ed31c905b810d76280b1ad37ce75551ca18b:docs/reports/unslop.md:generic-api-key:16
