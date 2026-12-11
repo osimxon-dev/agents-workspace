@@ -45,6 +45,10 @@ const pairs = [
     ['borderStrong', bg, 3],
     ['focus', bg, 3],
   ]),
+  // Provider squares on worker badges, also on a selected row.
+  ...['providerClaude', 'providerCodex', 'providerGemini', 'providerAgy'].flatMap((p) =>
+    [...surfaces, 'accentSoft'].map((bg) => [p, bg, 3]),
+  ),
 ];
 
 let failed = 0;

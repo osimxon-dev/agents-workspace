@@ -72,7 +72,7 @@ function select(id: string | null, openTerminal = true): void {
   office.setSelected(selectedId);
   const a = selectedId ? store.get(selectedId) : undefined;
   // Show the Terminal tab first: xterm measures its box when it opens, and a hidden box is 0 wide.
-  if (a && openTerminal) { tabs.setTab('terminal'); term.open(a.id, a.name); }
+  if (a && openTerminal) { tabs.setTab('terminal'); term.open(a.id, a.name, a.provider); }
   if (!a && openTerminal) term.open(null);
   paint();
 }
@@ -90,7 +90,7 @@ function paint(): void {
   list.render(agents, selectedId, store.guests());
   const a = selectedId ? store.get(selectedId) : undefined;
   $<HTMLButtonElement>('#btn-stop').hidden = !a;
-  if (a) term.setTitle(`${a.name} · ${statusLabel(a.status)}`);
+  if (a) term.setTitle(`${a.name} · ${statusLabel(a.status)}`, a.provider);
   term.setStartupHint(a?.activity?.tool === STARTUP_PROMPT_TOOL);
   $('#stale-note').hidden = !store.stale;
   const pending = store.permissions().length;

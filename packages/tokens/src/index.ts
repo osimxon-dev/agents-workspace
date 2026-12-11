@@ -32,6 +32,12 @@ export const light = {
   statusWorking: '#171717',
   statusReviewing: '#704600',
   statusBlocked: '#a8231c',
+  // The AI tool a worker runs: the square on its badge, always next to the tool's name, never colour alone.
+  // Codex is neutral (black here, white in the dark theme).
+  providerClaude: '#b04a26',
+  providerCodex: '#171717',
+  providerGemini: '#1f5fcc',
+  providerAgy: '#12784f',
   // World placeholder colours; final art belongs to packages/assets.
   worldFloor: '#d9cfb8',
   worldWall: '#9a9a9a',
@@ -71,6 +77,10 @@ export const dark: Record<ColorToken, string> = {
   statusWorking: '#f5d28a',
   statusReviewing: '#e8b454',
   statusBlocked: '#ff9a91',
+  providerClaude: '#e0896a',
+  providerCodex: '#f5f5f5',
+  providerGemini: '#7aa7ff',
+  providerAgy: '#6fd3a6',
   worldFloor: '#3a352a',
   worldWall: '#1f1f1f',
   worldDesk: '#5d4730',

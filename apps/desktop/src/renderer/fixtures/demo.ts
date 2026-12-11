@@ -13,9 +13,9 @@ export const DEMO_AGENTS: AgentSession[] = [
   mk(51, 'Nur', 'coordinator', 'lead', 'thinking'),
   mk(52, 'Ali', 'frontend', 'worker-1', 'typing', { activity: { tool: 'Write', target: 'src/App.tsx' }, contextLeftPct: 72 }),
   mk(53, 'Vali', 'tests', 'worker-2', 'waiting_permission', { activity: { tool: 'Bash', target: 'pnpm test' }, contextLeftPct: 40 }),
-  mk(54, 'Sara', 'backend', 'worker-3', 'reading', { activity: { tool: 'Read', target: 'server/db.ts' } }),
-  mk(55, 'Dilya', 'reviewer', 'worker-4', 'idle'),
-  mk(56, 'Omon', 'docs', 'worker-5', 'running', { activity: { tool: 'Bash', target: 'pnpm build' } }),
+  mk(54, 'Sara', 'backend', 'worker-3', 'reading', { provider: 'codex', activity: { tool: 'Read', target: 'server/db.ts' } }),
+  mk(55, 'Dilya', 'reviewer', 'worker-4', 'idle', { provider: 'gemini' }),
+  mk(56, 'Omon', 'docs', 'worker-5', 'running', { provider: 'agy', activity: { tool: 'Bash', target: 'pnpm build' } }),
 ];
 
 /** Terminal sessions seen by the demo office (`?guests=none` hides them). Times are relative, so "N min ago" reads right. */

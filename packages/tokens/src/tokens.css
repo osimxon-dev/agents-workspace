@@ -28,6 +28,10 @@
   --color-status-working: #f5d28a;
   --color-status-reviewing: #e8b454;
   --color-status-blocked: #ff9a91;
+  --color-provider-claude: #e0896a;
+  --color-provider-codex: #f5f5f5;
+  --color-provider-gemini: #7aa7ff;
+  --color-provider-agy: #6fd3a6;
   --color-world-floor: #3a352a;
   --color-world-wall: #1f1f1f;
   --color-world-desk: #5d4730;
@@ -93,6 +97,10 @@
   --color-status-working: #171717;
   --color-status-reviewing: #704600;
   --color-status-blocked: #a8231c;
+  --color-provider-claude: #b04a26;
+  --color-provider-codex: #171717;
+  --color-provider-gemini: #1f5fcc;
+  --color-provider-agy: #12784f;
   --color-world-floor: #d9cfb8;
   --color-world-wall: #9a9a9a;
   --color-world-desk: #8a6a48;

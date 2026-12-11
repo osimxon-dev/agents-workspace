@@ -2,6 +2,7 @@
 // Also the hover label. Minimal dark card, one amber button, no nesting.
 import type { AgentSession } from '@teamhouse/shared';
 import { statusLabel, t } from '../i18n';
+import { providerBadge, providerName } from '../agents/providerBadge';
 
 export interface CardHandlers {
   onTerminal(id: string): void;
@@ -72,7 +73,7 @@ export function createAgentCard(host: HTMLElement, h: CardHandlers): AgentCard {
     show(a, room, x, y) {
       tip.hidden = true;
       const name = document.createElement('div');
-      name.textContent = a.name;
+      name.append(a.name, providerBadge(a.provider));
       name.style.cssText = 'font-weight:600;color:var(--color-accent)';
       const line = (s: string): HTMLElement => {
         const d = document.createElement('div');
@@ -107,7 +108,7 @@ export function createAgentCard(host: HTMLElement, h: CardHandlers): AgentCard {
         tip.hidden = true;
         return;
       }
-      tip.textContent = `${a.name} · ${stateText(a, room)}`;
+      tip.textContent = `${a.name} · ${providerName(a.provider)} · ${stateText(a, room)}`;
       tip.hidden = false;
       place(host, tip, x, y);
     },

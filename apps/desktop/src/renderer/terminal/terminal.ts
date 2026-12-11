@@ -2,16 +2,17 @@
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
-import type { AgentEvent } from '@teamhouse/shared';
+import type { AgentEvent, AgentProvider } from '@teamhouse/shared';
 import type { Bridge } from '../ipc/bridge';
 import { errorText } from '../ipc/errors';
 import { t } from '../i18n';
+import { providerBadge } from '../agents/providerBadge';
 import { terminalTheme } from './theme';
 
 export interface TerminalPanel {
-  /** Show the terminal for this agent, or hide the panel for `null`. */
-  open(id: string | null, title?: string): void;
-  setTitle(title: string): void;
+  /** Show the terminal for this agent, or hide the panel for `null`. The title ends with the worker's AI tool. */
+  open(id: string | null, title?: string, provider?: AgentProvider): void;
+  setTitle(title: string, provider?: AgentProvider): void;
   /** Shows how to answer a question Claude asks in the terminal before it starts (trust, first run). */
   setStartupHint(show: boolean): void;
   relabel(): void;
@@ -84,7 +85,7 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
   }
 
   const panel: TerminalPanel = {
-    open(id, title) {
+    open(id, title, provider) {
       currentId = id;
       lastSize = '';
       errEl.hidden = true;
@@ -96,7 +97,7 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
         return;
       }
       root.hidden = false;
-      titleEl.textContent = `${t('term.title')} · ${title ?? ''}`;
+      titleEl.replaceChildren(`${t('term.title')} · ${title ?? ''}`, providerBadge(provider));
       refreshButtons();
       const x = ensureTerm();
       x.reset();
@@ -118,8 +119,8 @@ export function createTerminalPanel(root: HTMLElement, bridge: Bridge, onLayoutC
         });
       });
     },
-    setTitle(title) {
-      if (currentId) titleEl.textContent = `${t('term.title')} · ${title}`;
+    setTitle(title, provider) {
+      if (currentId) titleEl.replaceChildren(`${t('term.title')} · ${title}`, providerBadge(provider));
     },
     setStartupHint(show) {
       hintEl.hidden = !show || !currentId;

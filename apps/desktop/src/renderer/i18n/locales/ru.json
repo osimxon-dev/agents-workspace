@@ -325,5 +325,6 @@
   "voice.live.listening": "Слушаю",
   "voice.live.inserted": "Текст из голоса вставлен",
   "voice.live.cancelled": "Запись отменена",
-  "menu.voiceAutosend": "Голос: отправлять текст автоматически"
+  "menu.voiceAutosend": "Голос: отправлять текст автоматически",
+  "provider.runs": "Этот работник использует {name}"
 }

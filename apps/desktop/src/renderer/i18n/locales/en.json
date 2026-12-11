@@ -325,5 +325,6 @@
   "voice.live.listening": "Listening",
   "voice.live.inserted": "Text from voice inserted",
   "voice.live.cancelled": "Recording cancelled",
-  "menu.voiceAutosend": "Voice: send the text automatically"
+  "menu.voiceAutosend": "Voice: send the text automatically",
+  "provider.runs": "This worker runs {name}"
 }
