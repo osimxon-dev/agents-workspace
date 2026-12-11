@@ -7,6 +7,21 @@
     padding: var(--space-2) var(--space-3);
   }
 }
+/* Phones: the menu drops under the header at full width, so it never runs off the left edge. */
+@media (max-width: 600px) {
+  .bar {
+    position: relative;
+  }
+  .menu-wrap {
+    position: static;
+  }
+  #menu {
+    top: calc(100% - var(--space-1));
+    left: var(--space-3);
+    right: var(--space-3);
+    min-width: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

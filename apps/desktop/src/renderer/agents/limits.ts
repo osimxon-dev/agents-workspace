@@ -72,7 +72,7 @@ export function mugCells(pct: number | null | undefined): number {
 }
 
 /** The mark that goes with each level, for people who do not see the colour. */
-export const LEVEL_MARK: Record<LimitLevel, string> = { ok: '✓', low: '!', critical: '!!', unknown: '?' };
+export const LEVEL_MARK: Record<LimitLevel, string> = { ok: '✓', low: '↓', critical: '!', unknown: '?' };
 
 export interface LimitMeter {
   id: 'fiveHour' | 'weekly' | 'any';
