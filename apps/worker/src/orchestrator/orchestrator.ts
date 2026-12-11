@@ -1,4 +1,4 @@
-import { editedTasks, type EditedTasks } from '@teamhouse/worker-contracts';
+import type { EditedTasks } from '@teamhouse/worker-contracts';
 import type { Config } from '../config.js';
 import { TERMINAL_RUN, TERMINAL_TASK, type Run } from '../domain.js';
 import { translator } from '../i18n.js';
@@ -13,8 +13,6 @@ import { planProblem } from './plan.js';
 import { announcePlan, claimTasks, makePlan } from './planning.js';
 import type { StatusTracker } from './status.js';
 import { summarize, unfinishedList } from './summary.js';
-
-export { editedTasks, type EditedTasks };
 
 export interface Deps {
   store: Store;
