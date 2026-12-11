@@ -12,6 +12,7 @@
     "evals": "tsx evals/run.ts"
   },
   "dependencies": {
+    "@teamhouse/worker-contracts": "workspace:*",
     "@anthropic-ai/sdk": "^1.15.0",
     "bullmq": "^6.7.10",
     "zod": "^4.6.7"
