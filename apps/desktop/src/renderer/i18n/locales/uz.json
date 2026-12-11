@@ -325,5 +325,6 @@
   "voice.live.listening": "Tinglayapman",
   "voice.live.inserted": "Ovozdan matn qoʻyildi",
   "voice.live.cancelled": "Yozuv bekor qilindi",
-  "menu.voiceAutosend": "Ovoz: matnni avtomatik yuborish"
+  "menu.voiceAutosend": "Ovoz: matnni avtomatik yuborish",
+  "provider.runs": "Bu ishchi {name} bilan ishlaydi"
 }

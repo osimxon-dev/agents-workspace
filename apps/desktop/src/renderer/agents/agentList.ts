@@ -6,6 +6,7 @@ import { getLocale, statusLabel, summaryText, t } from '../i18n';
 import { guestRow } from './guests';
 import { fillEmpty } from '../utils/emptyState';
 import { statusBadge } from './statusBadge';
+import { providerBadge, providerName } from './providerBadge';
 
 export interface AgentListView {
   /** Guests (terminal sessions) follow the workers; they are not counted in the summary. */
@@ -59,10 +60,10 @@ export function mountAgentList(
         b.className = 'agent-row';
         b.dataset['status'] = a.status;
         b.setAttribute('aria-pressed', String(a.id === selectedId));
-        b.setAttribute('aria-label', t('list.select', { name: a.name }));
+        b.setAttribute('aria-label', `${t('list.select', { name: a.name })}, ${providerName(a.provider)}`);
         const nm = document.createElement('span');
         nm.className = 'agent-name';
-        nm.textContent = a.name;
+        nm.append(a.name, providerBadge(a.provider));
         const role = document.createElement('span');
         role.className = 'agent-role';
         role.textContent = t(`role.${a.role}`) === `role.${a.role}` ? a.role : t(`role.${a.role}`);
