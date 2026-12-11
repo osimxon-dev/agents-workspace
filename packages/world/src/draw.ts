@@ -1,16 +1,17 @@
 // Draws the whole office on a small logical canvas, then scales it up by an integer with no smoothing.
+import type { AgentSession } from '@teamhouse/shared';
 import { behaviorFor, monitorOn, type Bubble } from './behavior.js';
 import { Breaks, type Seat } from './breaks.js';
 import { Effects, clockHour, daylight } from './fx.js';
 import { Cat, catArea } from './cat.js';
 import { drawCat } from './catDraw.js';
 import { drawRoomsFront } from './annex.js';
-import { shirtFor } from './tone.js';
+import { lookOf } from './tone.js';
 import { computeLayout, routeLength, routeTo, walkAlong, WALL_H, type Layout, type PropName } from './layout.js';
 import { PAL } from './palette.js';
 import { drawBand, drawFloor, drawLight, drawWall, drawZone, wallPlan, type BoardTask } from './room.js';
 import { drawDesk } from './desk.js';
-import { drawWalker, hash, lookFor, px, roleMark, type Ctx, type Look } from './people.js';
+import { drawWalker, hash, px, roleMark, type Ctx } from './people.js';
 import { characterFor, drawSpriteWalker, Wardrobe, type AssetPack } from './sprites.js';
 import type { Presence, Scene } from './scene.js';
 
@@ -44,11 +45,6 @@ function drawGuestMark(c: Ctx, x: number, y: number): void {
   for (let i = 0; i < 4; i++) px(c, 'ink', x + 2 + i, y + 6 - i); // shaft
   px(c, 'ink', x + 4, y + 2, 3, 1); // head
   px(c, 'ink', x + 6, y + 2, 1, 3);
-}
-
-/** The worker's look: a body from the id, a shirt colour from the name. */
-function lookOf(a: { id: string; name: string }): Look {
-  return { ...lookFor(a.id), top: shirtFor(a.name) };
 }
 
 /** The clickable furniture under a CSS-pixel point (coffee machine, TV, radio), or null. */
@@ -428,9 +424,10 @@ export class OfficeRenderer {
     main.textAlign = 'center';
     main.textBaseline = 'top';
     const awayIds = new Set(this.away.map((a) => a.id));
-    const dot = (name: string, cx: number, y: number): void => {
+    const dot = (a: AgentSession, cx: number, y: number): void => {
       // a small square in the worker's own shirt colour, left of the name
-      main.fillStyle = PAL[shirtFor(name)];
+      const name = a.name;
+      main.fillStyle = PAL[lookOf(a).top];
       const d = Math.max(3, Math.round(fs * 0.55));
       main.fillRect(Math.round(cx - main.measureText(name).width / 2 - d - 2), Math.round(y + fs * 0.2), d, d);
     };
@@ -444,7 +441,7 @@ export class OfficeRenderer {
       main.fillText(p.agent.name, lx + 1, ly + 1);
       main.fillStyle = guest ? PAL.paper : PAL.white;
       main.fillText(p.agent.name, lx, ly);
-      if (!guest) dot(p.agent.name, lx, ly);
+      if (!guest) dot(p.agent, lx, ly);
       const act = guest ? o.guestLabel : (p.agent.activity?.target ?? p.agent.activity?.tool);
       if (act) {
         main.fillStyle = guest ? PAL.orange : PAL.paper;
@@ -464,7 +461,7 @@ export class OfficeRenderer {
       main.fillText(p.agent.name, lx + 1, ly + 1);
       main.fillStyle = PAL.white;
       main.fillText(p.agent.name, lx, ly);
-      dot(p.agent.name, lx, ly);
+      dot(p.agent, lx, ly);
     }
     main.restore();
   }
