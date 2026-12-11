@@ -26,10 +26,20 @@ export async function pickFolder(
   return { value: r.data ?? current };
 }
 
+/**
+ * The character the dialog starts on: the first one no running worker wears yet, so a new worker looks different
+ * from the rest. The lead (white shirt) comes last; when every look is taken, they repeat in order.
+ */
+export function freeSprite(used: readonly string[]): string {
+  const order = [...SPRITE_KEYS.slice(1), SPRITE_KEYS[0]];
+  return order.find((k) => !used.includes(k)) ?? order[used.length % order.length]!;
+}
+
 export function createAddDialog(
   dialog: HTMLDialogElement,
   bridge: Bridge,
   onAdded: (a: AgentSession) => void,
+  usedSprites: () => readonly string[] = () => [],
 ): AddDialog {
   const $ = <T extends HTMLElement>(sel: string): T => dialog.querySelector<T>(sel)!;
   const form = $<HTMLFormElement>('form');
@@ -152,6 +162,9 @@ export function createAddDialog(
         /* storage unavailable */
       }
       if (!folder.value) folder.value = last;
+      sprite = freeSprite(usedSprites());
+      for (const c of Array.from(sprites.children))
+        c.setAttribute('aria-pressed', String((c as HTMLElement).dataset['sprite'] === sprite));
       void loadRecent();
       dialog.showModal();
       folder.focus();

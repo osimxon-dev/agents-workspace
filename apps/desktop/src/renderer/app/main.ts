@@ -55,7 +55,7 @@ const office = mountOffice($<HTMLCanvasElement>('#office'), pick, { onChat: () =
 const list = mountAgentList($('#team'), (id) => select(id), (id) => panels.openGuest(id));
 const term = createTerminalPanel($('#terminal'), bridge, () => { /* canvas follows its container via ResizeObserver */ });
 // A new worker opens in the Terminal tab: Claude may ask about trusting the folder there before it starts.
-const addDialog = createAddDialog($<HTMLDialogElement>('#add-dialog'), bridge, (a: AgentSession) => { store.upsert(a); select(a.id); });
+const addDialog = createAddDialog($<HTMLDialogElement>('#add-dialog'), bridge, (a: AgentSession) => { store.upsert(a); select(a.id); }, () => store.list().map((a) => a.spriteKey));
 term.onClose(() => { select(null, false); tabs.setTab('office'); });
 const panels = createPanels($<HTMLDialogElement>('#panel'), bridge, store, (id) => store.get(id)?.name ?? id.slice(0, 8));
 const welcome = createWelcome($<HTMLDialogElement>('#welcome'), bridge, () => addDialog.open(), () => panels.open('doctor'), setWelcomed);
