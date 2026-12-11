@@ -35,12 +35,18 @@ export const agentActivity = z.object({
  */
 export const STARTUP_PROMPT_TOOL = 'teamhouse:startup';
 
+/** Which terminal AI tool a worker runs. A worker without one is a Claude worker (sessions saved before this existed). */
+export const agentProviders = ['claude', 'codex', 'gemini', 'agy'] as const;
+export const agentProvider = z.enum(agentProviders);
+export type AgentProvider = z.infer<typeof agentProvider>;
+
 export const agentSession = z.object({
   id: sessionId,
   name: z.string().min(1),
   role: z.string(),
   projectPath: z.string().min(1),
   spriteKey: z.string().min(1),
+  provider: agentProvider.optional(),
   status: agentStatus,
   activity: agentActivity.optional(),
   /** 0..100, from the transcript when available. */
@@ -320,6 +326,7 @@ export const agentCommands = {
       role: z.string().optional(),
       name: z.string().min(1).optional(),
       spriteKey: z.string().optional(),
+      provider: agentProvider.optional(),
     }),
     output: agentSession,
   },
