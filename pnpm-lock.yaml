@@ -285,6 +285,9 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.15.0
         version: 1.15.0(zod@4.6.7)
+      '@teamhouse/worker-contracts':
+        specifier: workspace:*
+        version: link:../../packages/worker-contracts
       bullmq:
         specifier: ^6.7.10
         version: 6.7.10
@@ -353,6 +356,16 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@7.3.8(@types/node@24.19.4)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/worker-contracts:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      typescript:
+        specifier: ~5.9
+        version: 5.9.3
 
   packages/world:
     dependencies:

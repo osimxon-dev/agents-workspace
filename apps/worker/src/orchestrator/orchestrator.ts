@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { editedTasks, type EditedTasks } from '@teamhouse/worker-contracts';
 import type { Config } from '../config.js';
 import { TERMINAL_RUN, TERMINAL_TASK, type Run } from '../domain.js';
 import { translator } from '../i18n.js';
@@ -14,18 +14,7 @@ import { announcePlan, claimTasks, makePlan } from './planning.js';
 import type { StatusTracker } from './status.js';
 import { summarize, unfinishedList } from './summary.js';
 
-export const editedTasks = z.array(
-  z.object({
-    /** An existing task id, or any new string for an added task. */
-    id: z.string(),
-    title: z.string().min(1).max(200),
-    brief: z.string(),
-    acceptance: z.string(),
-    dependsOn: z.array(z.string()),
-    assigneeBotId: z.string(),
-  }),
-);
-export type EditedTasks = z.infer<typeof editedTasks>;
+export { editedTasks, type EditedTasks };
 
 export interface Deps {
   store: Store;

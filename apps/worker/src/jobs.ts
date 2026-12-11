@@ -1,14 +1,10 @@
-// Job payloads belong in `packages/shared` (CONTRACT §7); these are placeholders for them.
-import { z } from 'zod';
+// Job payload schemas and JobName live in `packages/shared` (CONTRACT §7).
+import { approveJob, chatJob, runJob, type JobName } from '@teamhouse/worker-contracts';
 import { createChatReplier } from './chat.js';
-import { createOrchestrator, editedTasks, type Deps } from './orchestrator/orchestrator.js';
+import { createOrchestrator, type Deps } from './orchestrator/orchestrator.js';
 import { createStatusTracker } from './orchestrator/status.js';
 
-const runJob = z.object({ runId: z.string() });
-const approveJob = z.object({ runId: z.string(), tasks: editedTasks.optional() });
-const chatJob = z.object({ roomId: z.string(), messageId: z.string(), voice: z.boolean().optional() });
-
-export type JobName = 'run.start' | 'run.approve' | 'run.cancel' | 'run.resume' | 'chat.reply';
+export type { JobName };
 
 export function createWorker(deps: Omit<Deps, 'status'>) {
   const status = createStatusTracker(deps.store, deps.logger);
