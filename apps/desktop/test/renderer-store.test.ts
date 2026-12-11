@@ -100,12 +100,12 @@ describe('i18n', () => {
         expect(DICTS[l][`status.${s}`]).toBeTruthy();
   });
   it('summary line uses plural forms', () => {
-    expect(summaryText('en', 1, 1)).toBe('1 agent · 1 working');
-    expect(summaryText('en', 6, 3)).toBe('6 agents · 3 working');
-    expect(summaryText('uz', 6, 3)).toBe('6 agent · 3 ishlayapti');
-    expect(summaryText('ru', 1, 1)).toBe('1 агент · 1 работает');
-    expect(summaryText('ru', 2, 2)).toBe('2 агента · 2 работают');
-    expect(summaryText('ru', 5, 11)).toBe('5 агентов · 11 работают');
+    expect(summaryText('en', 1, 1)).toBe('1 worker · 1 working');
+    expect(summaryText('en', 6, 3)).toBe('6 workers · 3 working');
+    expect(summaryText('uz', 6, 3)).toBe('6 ishchi · 3 ishlayapti');
+    expect(summaryText('ru', 1, 1)).toBe('1 работник · 1 работает');
+    expect(summaryText('ru', 2, 2)).toBe('2 работника · 2 работают');
+    expect(summaryText('ru', 5, 11)).toBe('5 работников · 11 работают');
   });
   it('detects locale from storage first, then browser language', () => {
     expect(detectLocale('ru', 'en-US')).toBe('ru');

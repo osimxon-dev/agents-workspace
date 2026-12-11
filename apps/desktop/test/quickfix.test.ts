@@ -212,7 +212,7 @@ describe('T3: errors say what happened and what to do, in the user language', ()
     expect(gone.error).toMatchObject({ code: 'not_found', reason: 'permission_closed' });
     setLocale('ru');
     expect(errorText(gone.error!)).toBe(
-      'Этот запрос больше не ждёт ответа: на него ответили, время вышло или агент остановлен.',
+      'Этот запрос больше не ждёт ответа: на него ответили, время вышло или работник остановлен.',
     );
     // no reason: generic text per code, with main's message as the technical part
     setLocale('en');

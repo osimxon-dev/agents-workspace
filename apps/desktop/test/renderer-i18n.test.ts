@@ -69,15 +69,15 @@ describe('i18n runtime helpers', () => {
 
   it('summaryText handles zero, singular, few, and many across uz, en, and ru', () => {
     expect(summaryText('uz', 0, 0)).toBe(DICTS.uz['summary.none']);
-    expect(summaryText('en', 1, 0)).toBe('1 agent · 0 working');
-    expect(summaryText('en', 3, 2)).toBe('3 agents · 2 working');
-    expect(summaryText('uz', 2, 1)).toBe('2 agent · 1 ishlayapti');
+    expect(summaryText('en', 1, 0)).toBe('1 worker · 0 working');
+    expect(summaryText('en', 3, 2)).toBe('3 workers · 2 working');
+    expect(summaryText('uz', 2, 1)).toBe('2 ishchi · 1 ishlayapti');
 
-    expect(summaryText('ru', 1, 1)).toBe('1 агент · 1 работает');
-    expect(summaryText('ru', 2, 2)).toBe('2 агента · 2 работают');
-    expect(summaryText('ru', 5, 5)).toBe('5 агентов · 5 работают');
-    expect(summaryText('ru', 11, 11)).toBe('11 агентов · 11 работают');
-    expect(summaryText('ru', 21, 21)).toBe('21 агент · 21 работает');
+    expect(summaryText('ru', 1, 1)).toBe('1 работник · 1 работает');
+    expect(summaryText('ru', 2, 2)).toBe('2 работника · 2 работают');
+    expect(summaryText('ru', 5, 5)).toBe('5 работников · 5 работают');
+    expect(summaryText('ru', 11, 11)).toBe('11 работников · 11 работают');
+    expect(summaryText('ru', 21, 21)).toBe('21 работник · 21 работает');
   });
 
   it('statusLabel maps agent statuses in the active locale', () => {

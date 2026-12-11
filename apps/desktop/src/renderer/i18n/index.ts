@@ -15,11 +15,11 @@ const ru: Dict = ruJson;
 
 export const DICTS: Record<Locale, Record<string, string>> = { uz, en, ru };
 
-/** "{n} agent · {m} working", with each language's plural form. */
+/** "{n} workers · {m} working", with each language's plural form. */
 export function summaryText(locale: Locale, total: number, working: number): string {
   if (total === 0) return DICTS[locale]['summary.none'] as string;
-  if (locale === 'uz') return `${total} agent · ${working} ishlayapti`;
-  if (locale === 'en') return `${total} ${total === 1 ? 'agent' : 'agents'} · ${working} working`;
+  if (locale === 'uz') return `${total} ishchi · ${working} ishlayapti`;
+  if (locale === 'en') return `${total} ${total === 1 ? 'worker' : 'workers'} · ${working} working`;
   const word = (n: number, one: string, few: string, many: string): string => {
     const m10 = n % 10,
       m100 = n % 100;
@@ -27,7 +27,7 @@ export function summaryText(locale: Locale, total: number, working: number): str
     if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
     return many;
   };
-  return `${total} ${word(total, 'агент', 'агента', 'агентов')} · ${working} ${word(working, 'работает', 'работают', 'работают')}`;
+  return `${total} ${word(total, 'работник', 'работника', 'работников')} · ${working} ${word(working, 'работает', 'работают', 'работают')}`;
 }
 
 let current: Locale = 'uz';
