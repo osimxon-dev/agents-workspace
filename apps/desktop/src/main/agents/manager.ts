@@ -17,6 +17,7 @@ import {
   type WorkerPermissionMode,
 } from '@teamhouse/shared';
 import { cleanEnv } from './env.js';
+import { PROVIDERS, providerOf } from './providers.js';
 import {
   DEFAULT_PERMISSION_WAIT_MS,
   removeSessionDir,
@@ -536,17 +537,21 @@ export class AgentManager {
     this.checkCapacity();
     this.count += 1;
     const role = input.role?.trim() || 'worker';
+    const provider = providerOf(input.provider);
+    const integrated = PROVIDERS[provider].integrated;
     const session: AgentSession = {
       id,
       name: input.name?.trim() || `Agent ${this.count}`,
       role,
       projectPath,
       spriteKey: input.spriteKey ?? SPRITES[(this.count - 1) % SPRITES.length] ?? 'worker-1',
-      status: 'starting',
+      provider,
+      // A plain terminal has no hook to say it started: it is ready as soon as it runs.
+      status: integrated ? 'starting' : 'idle',
       isCoordinator: role.toLowerCase() === 'coordinator',
       startedAt: new Date().toISOString(),
     };
-    return this.launch(session, ['--session-id', id], !!input.role?.trim());
+    return this.launch(session, integrated ? ['--session-id', id] : [], !!input.role?.trim());
   }
 
   private checkCapacity(): void {
@@ -567,6 +572,9 @@ export class AgentManager {
     this.checkCapacity();
     const saved = this.opts.store?.getSession(sessionId);
     if (!saved) throw new AgentError('not_found', `no saved worker ${sessionId}`, 'agent_gone');
+    const spec = PROVIDERS[providerOf(saved.provider)];
+    if (!spec.integrated)
+      throw new AgentError('conflict', `${spec.label} workers cannot be resumed from TeamHouse yet`);
     const projectPath = await this.checkProject(saved.projectPath);
     const exists = await (this.opts.transcriptExists ?? claudeTranscriptExists)(sessionId);
     if (!exists)
@@ -593,8 +601,11 @@ export class AgentManager {
     // `--permission-mode` with a mode in which Claude still asks (owner's decision: `default`). Nothing that skips
     // prompts, ever: the `skipPermissions` setting is stored but never turned into a flag.
     const mode = this.opts.store?.getSettings().permissionMode ?? this.opts.permissionMode ?? 'default';
-    const args = [...sessionArgs, '--permission-mode', mode, '--settings', settingsPath];
-    if (this.team && this.opts.teamMcpPath) {
+    // Only Claude gets our flags. Other tools start with their own defaults: TeamHouse cannot pass them permission
+    // or team settings it does not know.
+    const spec = PROVIDERS[providerOf(session.provider)];
+    const args = spec.integrated ? [...sessionArgs, '--permission-mode', mode, '--settings', settingsPath] : [];
+    if (spec.integrated && this.team && this.opts.teamMcpPath) {
       const mcpPath = join(dir, 'mcp.json');
       // The token is in this 0600 file (not in argv, so not in `ps`).
       await writeFile(
@@ -619,10 +630,10 @@ export class AgentManager {
       // Only our two tools are pre-allowed. No wildcard and no permission-skipping flag.
       args.push('--mcp-config', mcpPath, '--allowedTools', TEAM_TOOLS.join(','));
       args.push('--append-system-prompt', teamSystemPrompt(session.name, role, session.isCoordinator));
-    } else if (withRole) args.push('--append-system-prompt', `Your role in this team: ${role}.`);
+    } else if (spec.integrated && withRole) args.push('--append-system-prompt', `Your role in this team: ${role}.`);
     let pty: PtyProc;
     try {
-      pty = this.opts.spawnPty(this.opts.claudeBin ?? 'claude', args, {
+      pty = this.opts.spawnPty(spec.integrated ? (this.opts.claudeBin ?? 'claude') : spec.bin, args, {
         cwd: projectPath,
         env: cleanEnv(this.opts.env ?? process.env),
         cols: this.opts.cols ?? 120,
@@ -663,7 +674,8 @@ export class AgentManager {
       this.opts.emit(event);
     });
     pty.onExit(() => void this.remove(entry, entry.killRequested ? 'killed' : 'terminal_closed'));
-    entry.startupTimer = setTimeout(() => this.startupPrompt(entry), this.t.startupPromptMs);
+    // The startup prompt is Claude's (it answers Claude's own first-run question). Other tools have none.
+    if (spec.integrated) entry.startupTimer = setTimeout(() => this.startupPrompt(entry), this.t.startupPromptMs);
     this.opts.emit(this.build('agent.added', session));
     return session;
   }
@@ -1076,6 +1088,7 @@ function toSession(s: StoredSession, status: AgentStatus): AgentSession {
     role: s.role,
     projectPath: s.projectPath,
     spriteKey: s.spriteKey,
+    ...(s.provider ? { provider: s.provider } : {}),
     status,
     isCoordinator: s.isCoordinator,
     startedAt: s.startedAt,

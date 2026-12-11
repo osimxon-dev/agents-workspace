@@ -3,7 +3,13 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { workerPermissionMode, type AgentSession, type Locale, type WorkerPermissionMode } from '@teamhouse/shared';
+import {
+  workerPermissionMode,
+  type AgentProvider,
+  type AgentSession,
+  type Locale,
+  type WorkerPermissionMode,
+} from '@teamhouse/shared';
 
 export interface StoredMessage {
   n: number;
@@ -74,6 +80,8 @@ export interface StoredSession {
   role: string;
   projectPath: string;
   spriteKey: string;
+  /** Missing = Claude (sessions saved before providers existed). */
+  provider?: AgentProvider;
   isCoordinator: boolean;
   startedAt: string;
   /** True while the worker belongs in the list (alive, or alive when the app closed). False once it ended or was removed. */
@@ -168,6 +176,12 @@ export class SqliteStore {
     } catch {
       /* column already there */
     }
+    try {
+      // Which terminal AI tool the worker runs. NULL = Claude (rows from before providers existed).
+      this.db.exec('ALTER TABLE sessions ADD COLUMN provider TEXT');
+    } catch {
+      /* column already there */
+    }
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS changes (
         session_id TEXT NOT NULL, path TEXT NOT NULL, existed INTEGER NOT NULL, snapshot TEXT, after_hash TEXT,
@@ -197,12 +211,22 @@ export class SqliteStore {
   saveSession(s: AgentSession): void {
     this.db
       .prepare(
-        `INSERT INTO sessions (id, name, role, project_path, sprite_key, is_coordinator, started_at, active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+        `INSERT INTO sessions (id, name, role, project_path, sprite_key, is_coordinator, started_at, active, provider)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
        ON CONFLICT(id) DO UPDATE SET name = excluded.name, role = excluded.role, project_path = excluded.project_path,
-         sprite_key = excluded.sprite_key, is_coordinator = excluded.is_coordinator, active = 1, ended_at = NULL, end_reason = NULL, forgotten = 0`,
+         sprite_key = excluded.sprite_key, is_coordinator = excluded.is_coordinator, provider = excluded.provider,
+         active = 1, ended_at = NULL, end_reason = NULL, forgotten = 0`,
       )
-      .run(s.id, s.name, s.role, s.projectPath, s.spriteKey, s.isCoordinator ? 1 : 0, s.startedAt);
+      .run(
+        s.id,
+        s.name,
+        s.role,
+        s.projectPath,
+        s.spriteKey,
+        s.isCoordinator ? 1 : 0,
+        s.startedAt,
+        s.provider ?? 'claude',
+      );
   }
 
   /** Takes a worker out of the list (killed, closed itself, session ended). The row stays: `agent.resume` can still use it. */
@@ -567,6 +591,7 @@ function toSession(r: Row): StoredSession {
     role: str(r['role']),
     projectPath: str(r['project_path']),
     spriteKey: str(r['sprite_key']),
+    ...(typeof r['provider'] === 'string' ? { provider: r['provider'] as AgentProvider } : {}),
     isCoordinator: Number(r['is_coordinator']) === 1,
     startedAt: str(r['started_at']),
     active: Number(r['active']) === 1,
