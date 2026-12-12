@@ -34,7 +34,7 @@ const realGet = (url: URL, signal: AbortSignal): Promise<HttpResponse> =>
   new Promise((resolve, reject) => {
     const req = httpsGet(
       url,
-      { signal, headers: { 'accept-encoding': 'identity', 'user-agent': 'AgentLounge' } },
+      { signal, headers: { 'accept-encoding': 'identity', 'user-agent': 'TeamHouse' } },
       (res: IncomingMessage) => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: res }),
     );
     req.on('error', reject);

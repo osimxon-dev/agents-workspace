@@ -166,7 +166,7 @@ void app.whenReady().then(async () => {
     stt: createUtilityStt({
       fork: () =>
         utilityProcess.fork(join(__dirname, 'sttWorker.js'), [], {
-          serviceName: 'AgentLounge speech',
+          serviceName: 'TeamHouse speech',
           stdio: 'ignore',
         }),
       libPath: enginePath ?? '',
@@ -192,7 +192,6 @@ void app.whenReady().then(async () => {
     log: logger,
     doctor: doctorChecks,
     voice: v,
-    // Selects agentlounge.log in the file manager. Before the first line is written there is no file yet: open its folder instead.
     // Selects teamhouse.log in the file manager. Before the first line is written there is no file yet: open its folder instead.
     openLogs: async () => {
       const file = logger?.file;

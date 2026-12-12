@@ -19,7 +19,7 @@
 | Buyruq                                 | Natija                                                                                                                         |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `pnpm typecheck`                       | exit 0                                                                                                                         |
-| `pnpm test`                            | exit 0: desktop 772 o'tdi + 2 o'tkazib yuborildi (haqiqiy `claude` kerak), world 113, worker 125, boshqa paketlar 105, 44 va 5 |
+| `pnpm test`                            | exit 0: desktop 772 o'tdi + 2 o'tkazib yuborildi (haqiqiy `claude` kerak), world 113, worker 125, shared 105, cli 44, tokens 5 |
 | `pnpm build`                           | exit 0                                                                                                                         |
 | `pnpm lint`, `pnpm knip`               | exit 0                                                                                                                         |
 | `prettier --check` (o'zgargan fayllar) | toza                                                                                                                           |

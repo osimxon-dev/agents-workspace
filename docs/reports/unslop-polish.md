@@ -28,13 +28,13 @@ Fayllar: `styles/layout.css`, `styles/agents.css`, `styles/polish.css`, `styles/
 
 ## Tekshiruv
 
-| Buyruq                                 | Natija                                                                                                                          |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm typecheck`                       | exit 0                                                                                                                          |
-| `pnpm test`                            | exit 0: desktop 769 o'tdi + 2 o'tkazib yuborildi (haqiqiy `claude` kerak), worker 125, shared 111, world 44, boshqalar 105 va 5 |
-| `pnpm build`                           | exit 0                                                                                                                          |
-| `pnpm lint`, `pnpm knip`               | exit 0                                                                                                                          |
-| `prettier --check` (o'zgargan fayllar) | toza                                                                                                                            |
+| Buyruq                                 | Natija                                                                                                                         |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm typecheck`                       | exit 0                                                                                                                         |
+| `pnpm test`                            | exit 0: desktop 769 o'tdi + 2 o'tkazib yuborildi (haqiqiy `claude` kerak), worker 125, world 111, shared 105, cli 44, tokens 5 |
+| `pnpm build`                           | exit 0                                                                                                                         |
+| `pnpm lint`, `pnpm knip`               | exit 0                                                                                                                         |
+| `prettier --check` (o'zgargan fayllar) | toza                                                                                                                           |
 
 Skrinshotlar `unslop-polish/` da, `before-*` va `after-*`: ofis, chat va menyu 1440x900 da; chat va menyu 375px da; ishchi qo'shish oynasi. Demo rejim, qurilgan renderer, Electron + Playwright.
 
