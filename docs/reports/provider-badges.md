@@ -35,15 +35,15 @@ Provaydersiz saqlangan ishchi (#88 dan oldingi) Claude ishchisi deb ko'rsatiladi
 
 ## Tekshiruv
 
-| Buyruq                                 | Natija                                                                                                                                                                 |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install --frozen-lockfile`       | exit 0                                                                                                                                                                 |
-| `pnpm typecheck`                       | exit 0 (9 paket)                                                                                                                                                       |
-| `pnpm test`                            | exit 0: desktop 769 o'tdi + 2 o'tkazib yuborildi (`TEAMHOUSE_REAL=1` talab qiladi), worker 125, shared 111, world 44, tokens (84 juft, hammasi AA), boshqalar 105 va 5 |
-| `pnpm build`                           | exit 0                                                                                                                                                                 |
-| `pnpm lint`                            | exit 0                                                                                                                                                                 |
-| `pnpm knip`                            | exit 0                                                                                                                                                                 |
-| `prettier --check` (o'zgargan fayllar) | toza                                                                                                                                                                   |
+| Buyruq                                 | Natija                                                                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile`       | exit 0                                                                                                                                                        |
+| `pnpm typecheck`                       | exit 0 (9 paket)                                                                                                                                              |
+| `pnpm test`                            | exit 0: desktop 769 o'tdi + 2 o'tkazib yuborildi (`TEAMHOUSE_REAL=1` talab qiladi), worker 125, world 111, shared 105, cli 44, tokens 5 (84 juft, hammasi AA) |
+| `pnpm build`                           | exit 0                                                                                                                                                        |
+| `pnpm lint`                            | exit 0                                                                                                                                                        |
+| `pnpm knip`                            | exit 0                                                                                                                                                        |
+| `prettier --check` (o'zgargan fayllar) | toza                                                                                                                                                          |
 
 Skrinshotlar (`provider-badges-shots/`): qurilgan renderer preload'siz Electron oynasida ochildi (demo rejim, haqiqiy `claude` yo'q), Playwright bilan olindi.
 

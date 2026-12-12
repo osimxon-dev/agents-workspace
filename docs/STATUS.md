@@ -1,6 +1,6 @@
 # Holat (STATUS)
 
-Yagona holat fayli. Sana: 2026-12-05, asos: `main` @ `7a4fde4`. Eskirgan `promptlar/`, `spikes/`, `TOMORROWS-WORK.md`, `docs/ROADMAP.md`, `docs/archive/` (#33) va eski prompt zip'lari (#35) ishchi daraxtdan olib tashlangan (git tarixida saqlanadi).
+Yagona holat fayli. Sana: 2026-12-12, asos: `main` @ `7afaf9d` (#92 gacha). Eskirgan `promptlar/`, `spikes/`, `TOMORROWS-WORK.md`, `docs/ROADMAP.md`, `docs/archive/` (#33) va eski prompt zip'lari (#35) ishchi daraxtdan olib tashlangan (git tarixida saqlanadi).
 Bosqich kodlari (T, C3, C4, D2, C7, R, B, E1, K, F, E2, E3) egasining rejasidan olingan. Har birining ma'nosi pastdagi "Qolgan bosqichlar" jadvalida.
 
 ## Bosqichlar (PR #1–#36)
@@ -27,40 +27,75 @@ Bosqich kodlari (T, C3, C4, D2, C7, R, B, E1, K, F, E2, E3) egasining rejasidan 
 | **K** Tozalash: eski fayllar, CI'da `pnpm -r run test`, STATUS | Tayyor | #33 | `cleanup.md` |
 | **C7** Limit: 5 soatlik va haftalik oyna, qayta tiklanish vaqti | Tayyor (demo/unit; haqiqiy `claude` bilan sinalmagan) | #34 | `limits.md` |
 | `STATUS.md` tozalash, eski prompt zip'larini olib tashlash | Tayyor | #35, #36 | shu fayl |
-| **P3** Renderer mavzuli papkalarga bo'lindi: 15 papka, hech bir fayl 200 qatordan uzun emas, tarjimalar `i18n/locales/*.json` da; ko'rinish o'zgarmagan (32 holatda 0 piksel farq), desktop testlari 189 → 205 | Tayyor (PR ochilgan; haqiqiy Electron'da sinalmagan) | — | `ui-split.md` |
 
 PR #6 (zaxira), #8, #10, #13, #18 hujjat/zaxira; #14 yopilgan (birlashtirilmagan).
+
+## Bosqichlar (PR #37–#92)
+| Bosqich | Holat | PR | Hisobot / manba |
+|---|---|---|---|
+| `STATUS.md` (#34–#36 qo'shildi) | Tayyor | #37 | shu fayl |
+| **C3** birinchi ochilish ekrani, **C4** maxfiylik matni, **D2** terminal alohida tabda | Tayyor | #38 | `ui-c3-c4-d2.md` |
+| Repo: community fayllar, CI, CHANGELOG, CoC, gitleaks; Dependabot yangilashlari | Tayyor | #39, #45; #40–#44, #58 | `CHANGELOG.md` |
+| **R** Nom: Olam → AgentLounge | Tayyor | #46 | `rename.md`, `docs/adr/0011-name-agentlounge.md` |
+| Hujjatlar: to'liq tuzilgan hujjatlar (P6), docs-d, MetroCity izohi | Tayyor | #47, #50, #52 | `docs-d.md`, `LICENSES.md` |
+| **P3** Renderer mavzuli papkalarga bo'lindi (hech bir fayl 200 qatordan uzun emas) | Tayyor | #48 | `ui-split.md` |
+| Testlar: paketlar, e2e (Electron + Playwright), main/preload, renderer, beqaror chat testi | Tayyor | #49, #56, #65, #66, #69 | `tests-packages.md`, `e2e.md`, `tests-main.md`, `tests-renderer.md`, `flaky-chat-test.md` |
+| **P1b** ESLint, Prettier, knip, lint CI | Tayyor | #57 | `lint-p1b.md` |
+| Worker tuzatishlari (toSpeech, metered) | Tayyor | #51 | `worker-fixes.md` |
+| Tizim chat xabarlari uch tilda; "papka" so'zi | Tayyor | #53, #54 | `chat-i18n.md` |
+| Ish stoli bildirishnomalari, ovozli signallar, main tuzatishlari | Tayyor | #55, #63, #67 | `notifications.md`, `sounds.md`, `main-fixes.md` |
+| Ofis: terminal sessiyalari mehmon sifatida, sub-agentlar, oshxona va dam olish xonasi, mushuk, dizayn 2 | Tayyor | #59, #61, #72, #74 | `external-sessions.md`, `subagents.md`, `office-rooms.md`, `design-pass2.md` |
+| Vaqt chizig'i paneli | Tayyor | #60, #62 | `timeline.md` |
+| `Bash` bilan o'zgargan fayllar O'zgarishlar panelida | Tayyor | #64 | `bash-changes.md` |
+| Release metama'lumoti: ikonka, `desktopName` | Tayyor | #68 | `release-prep.md` |
+| Limit paneli (piksel krujkalar) va raqamlar tuzatishi | Tayyor | #70, #87 | `limit-panel.md`, `limits-fix.md` |
+| Boshlanishda bo'sh ofis, Tarix, menyudan "Boshlash ekrani" | Tayyor | #71 | `b-fixes.md` |
+| Umumiy vazifani ishchilar bo'lishadi (`team_claim_topic`) | Tayyor | #73 | `team-negotiate.md` |
+| **G** CLI: reja, `teamhouse` CLI va lokal API, profil yo'li, Linux/macOS/Windows binarlari | Tayyor | #75, #76, #79, #84 | `cli-plan.md`, `cli.md`, `cli-path.md`, `cli-platforms.md` |
+| **G** Ovoz: bosib turib gapirish (PTT), Vosk | Tayyor | #77, #78, #83 | `voice-input.md`, `ptt-plan.md`, `ptt.md` |
+| Chat uchinchi tab (Ofis, Terminal, Chat) | Tayyor | #80, #81 | `layout-chat.md`, `chat-tab.md` |
+| **R2** Nom: AgentLounge → TeamHouse | Tayyor | #82 | `rename-teamhouse.md`, `docs/adr/0012-name-teamhouse.md` |
+| Dizayn: unslop va polish | Tayyor | #85, #91 | `unslop.md`, `unslop-polish.md` |
+| README: yuklab olish, o'rnatish, ishlatish | Tayyor | #86 | `README.md` |
+| Ishchilar Codex, Gemini, Antigravity bilan ham ishlaydi | Tayyor (haqiqiy CLI'lar bilan sinalmagan) | #88 | PR tavsifi |
+| Worker shartnoma tiplari `packages/worker-contracts` ga | Tayyor | #89 | PR tavsifi |
+| Provayder belgisi (har ishchida qaysi AI) | Tayyor (demo) | #90 | `provider-badges.md` |
+| "Personaj" tanlovi ofisda ko'rinadi | Tayyor (demo) | #92 | `sprite-choice.md` |
 
 ## Qolgan bosqichlar (egasining rejasi bo'yicha, tartib bilan)
 | Kod | Mazmuni | Kim | Holat |
 |---|---|---|---|
-| C3 | Birinchi ochilish ekrani: Claude o'rnatilgan, kirilgan, papka tanlash | UI | Boshlanmagan |
-| C4 | Maxfiylik matni: README, `install.md` va ilovadagi "Ma'lumot" | UI + Release | Boshlanmagan |
-| D2 | Terminal alohida tabda, to'liq balandlikda ("Ofis", "Chat", "Terminal") | UI | Boshlanmagan |
-| R | Nom: Olam → AgentLounge (paketlar, `productName`, userData, baza, jurnal, localStorage va `OLAM_*` ko'chirish) | Alohida agent | Tayyor (PR ochilgan; `docs/reports/rename.md`) |
-| R2 | Nom: AgentLounge → TeamHouse (paketlar, `productName`, `teamhouse` CLI, `TEAMHOUSE_*`, profil nusxalash) | Runtime + UI | PR ochilgan; `docs/reports/rename-teamhouse.md`, `docs/adr/0012-name-teamhouse.md` |
+| C3 | Birinchi ochilish ekrani: Claude o'rnatilgan, kirilgan, papka tanlash | UI | Tayyor (#38) |
+| C4 | Maxfiylik matni: README, `install.md` va ilovadagi "Ma'lumot" | UI + Release | Tayyor (#38) |
+| D2 | Terminal alohida tabda, to'liq balandlikda ("Ofis", "Chat", "Terminal") | UI | Tayyor (#38, #81) |
+| R | Nom: Olam → AgentLounge (paketlar, `productName`, userData, baza, jurnal, localStorage va `OLAM_*` ko'chirish) | Alohida agent | Tayyor (#46; `docs/reports/rename.md`) |
+| R2 | Nom: AgentLounge → TeamHouse (paketlar, `productName`, `teamhouse` CLI, `TEAMHOUSE_*`, profil nusxalash) | Runtime + UI | Tayyor (#82; `docs/reports/rename-teamhouse.md`, `docs/adr/0012-name-teamhouse.md`) |
 | B | Haqiqiy sinov: yangi AppImage, papka tanlash, ruxsat, qaytarish, qayta ochish, ranglar | Egasi | T va R dan keyin |
-| E1 | `v0.1.0` teg va qoralama release | Egasi, Release tekshiradi | B dan keyin |
+| E1 | `v0.1.0` teg va qoralama release | Egasi, Release tekshiradi | B dan keyin (2026-12-12: teg ham, release ham yo'q) |
 | F | Yuk sinovi: 3 ishchi, RSS, tsikl va 40 xabar limiti | Runtime, egasi ruxsati bilan | Boshlanmagan |
 | E2 | Litsenziyali art to'plami | UI, egasi to'plamni tanlaydi | Egasi qarori kutilmoqda |
-| E3 | Windows va macOS build (imzosiz) | Release | Boshlanmagan |
-| G | Keyinroq: CLI (`npx teamhouse`), ofis muharriri kodi, ovoz V1–V4 | — | Hozir boshlanmaydi |
+| E3 | Windows va macOS build (imzosiz) | Release | Ilova uchun boshlanmagan (`release.yml` faqat Linux AppImage); CLI binarlari uch platformada (#84) |
+| G | Keyinroq: CLI (`npx teamhouse`), ofis muharriri kodi, ovoz V1–V4 | — | CLI tayyor (#76, #84), ovoz PTT tayyor (#83); ofis muharriri boshlanmagan |
 
 **Hisobotlardagi ochiq texnik bandlar:**
 - Haqiqiy `claude` / Electron sinovlari (egasi ruxsati bilan): A4 yuk (`runtime-next.md`), UI orqali real chat/reja, ruxsat rad/timeout (`ui-next.md`), native papka dialogi (`quickfix.md` T2), C7 da haqiqiy `resets_at` (`limits.md`).
-- O'zgarishlar ro'yxati `Bash` orqali qilingan tahrirlarni ko'rmaydi (`runtime-next.md` B6).
-- Main'dan keladigan tizim chat qatorlari inglizcha (`startup-prompt.md`).
+- ~~O'zgarishlar ro'yxati `Bash` orqali qilingan tahrirlarni ko'rmaydi~~: #64 da tuzatildi.
+- ~~Main'dan keladigan tizim chat qatorlari inglizcha~~: #53 da uch tilga o'tkazildi.
+- Codex, Gemini, Antigravity ishchilari haqiqiy CLI'lar bilan sinalmagan (#88, #90).
+- "Personaj" tanlovi ishlaganidan keyin, eski standart (`worker-1`) bilan saqlangan ishchilar Tarixdan qayta ochilganda bir xil ko'rinadi (`sprite-choice.md`).
+- Ochiq (yorug') tema #91 polishida ko'zdan kechirilmagan (`unslop-polish.md`).
 
-## Tekshiruv (2026-12-05, `main` @ `10d62db`)
+## Tekshiruv (2026-12-12, `main` @ `7afaf9d`)
 `pnpm -r --workspace-concurrency=1 run test` → exit 0:
-- `apps/worker`: 49 (4 fayl)
-- `packages/shared`: 37 (2 fayl)
-- `packages/world`: 22 (1 fayl)
-- `packages/tokens`: `build-css.mjs --check` (`tokens.css is up to date`) va `contrast.mjs` (68 yorug' + 68 qorong'i juftlik WCAG AA)
-- `apps/desktop`: 189 o'tdi (R bilan, shundan 10 ta eski nomni ko'chirish testi), 2 o'tkazib yuborilgan (`test/real.test.ts`, `TEAMHOUSE_REAL=1` talab qiladi)
-- **Jami vitest:** 297 o'tgan, 2 o'tkazib yuborilgan.
+- `apps/desktop`: 772 o'tdi, 2 o'tkazib yuborilgan (`test/real.test.ts`, `TEAMHOUSE_REAL=1` talab qiladi)
+- `apps/worker`: 125
+- `packages/world`: 113
+- `packages/shared`: 105
+- `apps/cli`: 44
+- `packages/tokens`: 5 (`tokens.css is up to date`, har temada 84 juft WCAG AA)
+- **Jami vitest:** 1164 o'tgan, 2 o'tkazib yuborilgan.
 
-#34 o'z branchida: desktop 162, typecheck va build exit 0 (PR tavsifi; `main` da qayta ishga tushirilmagan). `#33` dagi tekshiruv (`fa7240d`): `pnpm install --frozen-lockfile`, `typecheck`, `build` exit 0; desktop 154. Farq (+7): #29 (2 CSP testi) va #31 (5 test).
+GitHub CI (#92): typecheck & test, e2e (Electron, Playwright), eslint/prettier/knip, gitleaks, AppImage build o'tgan.
 
 ## Egasi qarorlari
 **Qabul qilingan:**
